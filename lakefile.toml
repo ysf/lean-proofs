@@ -1,6 +1,6 @@
 name = "lean_proofs"
 version = "0.1.0"
-defaultTargets = ["LeanProofs"]
+defaultTargets = ["LeanProofs", "Challenge", "Solution"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -10,7 +10,15 @@ relaxedAutoImplicit = false
 [[require]]
 name = "formal_conjectures"
 git = "https://github.com/google-deepmind/formal-conjectures.git"
-rev = "main"
+rev = "d4399c9755950c03b62b547218037120d8d73865"
 
 [[lean_lib]]
 name = "LeanProofs"
+
+[[lean_lib]]
+name = "Challenge"
+roots = ["Challenge"]
+
+[[lean_lib]]
+name = "Solution"
+roots = ["Solution"]

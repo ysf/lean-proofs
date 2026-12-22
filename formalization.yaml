@@ -1,0 +1,118 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Disproof of Written on the Wall II Conjecture 107"
+  description: >-
+    A machine-checked Lean 4 disproof of Conjecture 107 from Ermelinda DeLaViña's
+    Written on the Wall II (Graffiti.pc) conjecture register. The conjecture asserts
+    that for every connected finite simple graph G on at least two vertices, the
+    independence number α(G) is bounded above by max_v dist_even(v) times
+    ⌈dist_avg(B, V) / 2⌉, where dist_even(v) counts vertices at even distance from v
+    and dist_avg(B, V) is the average of positive distances from the periphery B to V.
+    We construct an explicit connected 10-vertex, 15-edge counterexample of diameter 3
+    with α(G) ≥ 6, max_v dist_even(v) ≤ 5, and dist_avg(B, V) = 2 (72 positive ordered
+    periphery pairs summing to 144), giving 6 ≤ 5 * ⌈2 / 2⌉ = 5, a contradiction.
+  authors:
+    - "ysf"
+  license: "CC-BY-NC-4.0"
+  responsible_maintainers:
+    - "ysf"
+
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05C12", "05C35", "05C69"]
+
+sources:
+  - title: "Written on the Wall II: Conjectures of Graffiti.pc (Conjecture 107)"
+    authors:
+      - "Ermelinda DeLaViña"
+    id: "https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/index.html"
+    type: "web post"
+    location: "https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/index.html"
+    relationship: "independently-proves"
+    note: >-
+      Conjecture 107 is recorded in the Written on the Wall II register as closed by a
+      counterexample. This formalization constructs and verifies an explicit 10-vertex,
+      15-edge counterexample in Lean 4.
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Formal Conjectures: WrittenOnTheWallII/GraphConjecture107.lean"
+    authors:
+      - "The Formal Conjectures Authors"
+    id: "https://github.com/google-deepmind/formal-conjectures/blob/d4399c9755950c03b62b547218037120d8d73865/FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean"
+    type: "formalization"
+    location: "FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean"
+    relationship: "formalizes"
+    note: >-
+      Exact statement formalized using FormalConjecturesUtil definitions
+      (SimpleGraph.maxEccentricityVertices, SimpleGraph.distEven, SimpleGraph.indepNum).
+    license: "Apache-2.0"
+    author_endorsement: "not-contacted"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/d4399c9755950c03b62b547218037120d8d73865/FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean"
+    relationship: "builds-on"
+    note: >-
+      Supplies the kernel-verified proof for the open-statement entry in
+      google-deepmind/formal-conjectures.
+
+status:
+  scope: >-
+    Complete disproof of Written on the Wall II Conjecture 107 for all connected
+    nontrivial finite simple graphs, stated identically to the upstream
+    formal-conjectures declaration. The repository also contains two unrelated
+    standalone Erdős problem proofs in LeanProofs/ that are outside this Comparator
+    configuration.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: []
+      framework: "custom"
+      tool_setup: >-
+        Finite graph counterexample search combined with AI-assisted Lean 4 proof
+        authoring, automated proof simplification, and official Lean 4 kernel checking.
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "local machine"
+      prompting_notes: >-
+        Automated search found the 10-vertex, 15-edge diameter-3 witness; Lean 4
+        kernel verification checks all distance, independence, even-distance, and
+        periphery average-distance calculations without sorry or custom axioms.
+  spend_usd: "not tracked"
+  notes: >-
+    The counterexample witness and Lean 4 formalization were developed with automated
+    search and AI assistance and verified end to end by the Lean 4 kernel.
+
+fidelity:
+  divergences: "none known"
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "ysf"
+  notes: >-
+    Verified that Challenge.lean matches the upstream formal-conjectures statement
+    verbatim, that the 10-vertex counterexample satisfies all hypotheses (connected,
+    nontrivial, finite simple graph), and that the proof uses only standard Lean
+    axioms [propext, Classical.choice, Quot.sound].
+
+alignment:
+  namespace: "WrittenOnTheWallII.GraphConjecture107"
+  statements:
+    - source: "Written on the Wall II, Conjecture 107"
+      lean: "WrittenOnTheWallII.GraphConjecture107.conjecture107"
+      module: "Challenge"
+      status: "proved"
+      note: >-
+        Disproved by constructing a connected 10-vertex, 15-edge counterexample graph
+        with α(G) ≥ 6, max_v dist_even(v) ≤ 5, and dist_avg(B, V) = 2.
+
+acknowledgements: >-
+  Mathlib4, Lean 4, and google-deepmind/formal-conjectures for the statement
+  formalization and graph-invariant definitions in FormalConjecturesUtil.
