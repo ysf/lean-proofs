@@ -39,23 +39,18 @@ private theorem length_le_path_of_isInducedPath (G : SimpleGraph β) {l : List �
     (hl : G.isInducedPath l) : l.length ≤ G.path := by
   classical
   unfold SimpleGraph.path
-  set induced_paths := Finset.univ.filter (fun s : Finset β =>
-    ∃ l' : List β, l'.toFinset = s ∧ G.isInducedPath l')
-  have hmem : l.toFinset ∈ induced_paths := by
-    simp only [induced_paths, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨l, rfl, hl⟩
-  have hcard : l.toFinset.card = l.length := List.toFinset_card_of_nodup hl.1
-  have himg : l.length ∈ induced_paths.image Finset.card := by
-    rw [← hcard]
-    exact Finset.mem_image_of_mem Finset.card hmem
-  have hle := Finset.le_max himg
-  cases hmax : (induced_paths.image Finset.card).max with
-  | bot =>
-    rw [hmax] at hle
-    exact absurd hle (by simp)
-  | coe m =>
-    rw [hmax] at hle ⊢
-    simpa [WithBot.coe_le_coe] using hle
+  dsimp only
+  set S := (Finset.univ.filter fun s : Finset β =>
+    ∃ l' : List β, l'.toFinset = s ∧ G.isInducedPath l').image Finset.card
+  have himg : l.length ∈ S := by
+    rw [← List.toFinset_card_of_nodup hl.1]
+    exact Finset.mem_image_of_mem Finset.card
+      (Finset.mem_filter.mpr ⟨Finset.mem_univ _, l, rfl, hl⟩)
+  obtain ⟨m, hm⟩ := Finset.max_of_nonempty ⟨l.length, himg⟩
+  have hle : (l.length : WithBot ℕ) ≤ (m : WithBot ℕ) := hm ▸ Finset.le_max himg
+  change l.length ≤ Option.getD S.max 0
+  rw [hm]
+  exact WithBot.coe_le_coe.mp hle
 
 private theorem isPathCover_singletons (G : SimpleGraph β) :
     G.IsPathCover (Finset.univ.image fun v : β => ({v} : Finset β)) := by
@@ -125,12 +120,8 @@ private theorem induce_reachable_of_walk_avoiding {G : SimpleGraph β} {x₀ : �
       x₀ ∉ p.support → (G.induce {z : β | z ≠ x₀}).Reachable ⟨u, hu⟩ ⟨v, hv⟩
   | u, _, .nil, hu, _, _ => SimpleGraph.Reachable.refl (⟨u, hu⟩ : {z : β | z ≠ x₀})
   | u, v, .cons (v := w) hadj rest, hu, hv, havoid => by
-    have hw : w ≠ x₀ := by
-      intro h
-      exact havoid (by simp [h])
-    have hrest : x₀ ∉ rest.support := by
-      intro h
-      exact havoid (by simp [h])
+    have hw : w ≠ x₀ := fun h => havoid (List.mem_cons_of_mem u (h ▸ rest.start_mem_support))
+    have hrest : x₀ ∉ rest.support := fun h => havoid (List.mem_cons_of_mem u h)
     have hstep : (G.induce {z : β | z ≠ x₀}).Adj ⟨u, hu⟩ ⟨w, hw⟩ := hadj
     exact hstep.reachable.trans (induce_reachable_of_walk_avoiding rest hw hv hrest)
 
