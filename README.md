@@ -1,0 +1,32 @@
+# lean-proofs
+
+Kernel-verified Lean 4 proofs targeting unformalized statements from `google-deepmind/formal-conjectures` and related open problem lists.
+
+Every proof in this repository is checked by the official Lean 4 kernel with zero `sorry`s and standard axioms only (`propext`, `Classical.choice`, `Quot.sound`).
+
+## Proofs
+
+| Theorem | Upstream Statement | Status | Lean Proof | Walkthrough |
+| --- | --- | --- | --- | --- |
+| `WrittenOnTheWallII.GraphConjecture107.conjecture107` | [`FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean) | Disproved (10-vertex counterexample, 0 sorry) | [`LeanProofs/WOWII107.lean`](LeanProofs/WOWII107.lean) | [`proofs/WOWII107/PROOF.md`](proofs/WOWII107/PROOF.md) |
+| `Erdos23.erdos_23.variants.n5_tight` | [`FormalConjectures/ErdosProblems/23.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/23.lean) | Proved (`GF(5)` 25-cycle decomposition of `C_5[5]`, 0 sorry) | [`LeanProofs/Erdos23N5Tight.lean`](LeanProofs/Erdos23N5Tight.lean) | [`proofs/Erdos23/PROOF.md`](proofs/Erdos23/PROOF.md) |
+| `Erdos697.density_exists`, `Erdos697.erdos_697.variants.delta_lt` | [`FormalConjectures/ErdosProblems/697.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/697.lean) | Proved (periodic density + harmonic telescope bound, 0 sorry) | [`LeanProofs/Erdos697DeltaLt.lean`](LeanProofs/Erdos697DeltaLt.lean) | [`proofs/Erdos697DeltaLt/PROOF.md`](proofs/Erdos697DeltaLt/PROOF.md) |
+
+## Verification
+
+```bash
+lake exe cache get
+lake build LeanProofs
+```
+
+Axiom audit for `WOWII107`:
+
+```lean
+import LeanProofs.WOWII107
+#print axioms WrittenOnTheWallII.GraphConjecture107.conjecture107
+-- 'WrittenOnTheWallII.GraphConjecture107.conjecture107' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+## License
+
+MIT + NO CLAUDE License (`MITNC-1.0`, `SPDX-License-Identifier: LicenseRef-MITNC-1.0`). See [LICENSE](LICENSE).
