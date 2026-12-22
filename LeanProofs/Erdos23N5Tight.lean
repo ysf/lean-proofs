@@ -6,7 +6,7 @@ Licensed under the Creative Commons Attribution-NonCommercial 4.0 International 
 -/
 module
 
-public import FormalConjecturesUtil
+public import LeanProofs.Defs
 
 /-!
 # Erdős Problem 23 (n = 5 Tightness)
@@ -43,7 +43,6 @@ private def blowupC5_25 : SimpleGraph (Fin 25) where
   loopless := ⟨fun u h => by unfold partAdj at h; omega⟩
 
 /-- `C_5[5]` is triangle-free because `C_5` has no triangles. -/
-@[category API, AMS 5]
 private theorem blowupC5_25_cliqueFree : blowupC5_25.CliqueFree 3 := by
   have hno3 : ∀ p q r : Fin 5, ¬ (partAdj p q ∧ partAdj q r ∧ partAdj r p) := by decide
   intro s hs
@@ -67,7 +66,6 @@ private def nextIdx (i : Fin 5) : Fin 5 := ⟨(i.val + 1) % 5, by omega⟩
 private def cycleEdge (a b i : Fin 5) : Sym2 (Fin 25) :=
   s(cycleVert a b i, cycleVert a b (nextIdx i))
 
-@[category API, AMS 5]
 private theorem cycleEdge_adj (a b i : Fin 5) :
     blowupC5_25.Adj (cycleVert a b i) (cycleVert a b (nextIdx i)) := by
   change partAdj (partOf (cycleVert a b i)) (partOf (cycleVert a b (nextIdx i)))
@@ -77,7 +75,6 @@ private theorem cycleEdge_adj (a b i : Fin 5) :
 /-- The 25 5-cycles indexed by `(a, b) ∈ Fin 5 × Fin 5` are pairwise edge-disjoint:
 comparing vertex parts forces `i₁ = i₂`, and solving the invertible `2 × 2` linear system
 over `ℤ/5ℤ` recovers `(a₁, b₁) = (a₂, b₂)`. -/
-@[category API, AMS 5]
 private theorem cycleEdge_unique_cycle (a₁ b₁ i₁ a₂ b₂ i₂ : Fin 5)
     (h : cycleEdge a₁ b₁ i₁ = cycleEdge a₂ b₂ i₂) : a₁ = a₂ ∧ b₁ = b₂ := by
   have hpart : ∀ a b i : Fin 5, (cycleVert a b i).val / 5 = i.val := by
@@ -101,7 +98,6 @@ private theorem cycleEdge_unique_cycle (a₁ b₁ i₁ a₂ b₂ i₂ : Fin 5)
 
 /-- Every 2-coloring of `Fin 25` must assign equal colors to the endpoints of at least one
 edge of every 5-cycle. -/
-@[category API, AMS 5]
 private theorem exists_monochromatic_cycleEdge (c : Fin 25 → Fin 2) (a b : Fin 5) :
     ∃ i : Fin 5, c (cycleVert a b i) = c (cycleVert a b (nextIdx i)) := by
   by_contra h
@@ -124,7 +120,6 @@ open scoped Classical in
 There exists a triangle-free graph on `Fin 25` such that at least 25 edges must be removed
 to make it bipartite (Erdős Problem 23, `n = 5` tightness).
 -/
-@[category research solved, AMS 5]
 theorem erdos_23.variants.n5_tight :
     ∃ (G : SimpleGraph (Fin 25)), G.CliqueFree 3 ∧ ∀ (H : SimpleGraph (Fin 25)),
         H ≤ G → H.IsBipartite → 25 ≤ (G.edgeFinset \ H.edgeFinset).card := by

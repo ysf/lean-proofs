@@ -3,40 +3,16 @@
  "packagesDir": ".lake/packages",
  "packages": [
   {
-   "url": "https://github.com/google-deepmind/formal-conjectures.git",
-   "type": "git",
-   "subDir": null,
-   "scope": "",
-   "rev": "d4399c9755950c03b62b547218037120d8d73865",
-   "name": "formal_conjectures",
-   "manifestFile": "lake-manifest.json",
-   "inputRev": "d4399c9755950c03b62b547218037120d8d73865",
-   "inherited": false,
-   "configFile": "lakefile.toml"
-  },
-  {
-   "url": "https://github.com/leanprover-community/mathlib4",
+   "url": "https://github.com/leanprover-community/mathlib4.git",
    "type": "git",
    "subDir": null,
    "scope": "leanprover-community",
    "rev": "56a005855ea17e0b0958f73ec801ae140b0a1679",
    "name": "mathlib",
    "manifestFile": "lake-manifest.json",
-   "inputRev": "v4.35.0",
-   "inherited": true,
+   "inputRev": "56a005855ea17e0b0958f73ec801ae140b0a1679",
+   "inherited": false,
    "configFile": "lakefile.lean"
-  },
-  {
-   "url": "https://github.com/TauCetiProject/TauCeti",
-   "type": "git",
-   "subDir": null,
-   "scope": "",
-   "rev": "1f9b4414105d86e487a4ac4c3d3397076a44d0d2",
-   "name": "TauCeti",
-   "manifestFile": "lake-manifest.json",
-   "inputRev": "v4.35.0",
-   "inherited": true,
-   "configFile": "lakefile.toml"
   },
   {
    "url": "https://github.com/leanprover-community/plausible",

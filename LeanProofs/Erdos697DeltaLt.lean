@@ -6,7 +6,7 @@ Licensed under the Creative Commons Attribution-NonCommercial 4.0 International 
 -/
 module
 
-public import FormalConjecturesUtil
+public import LeanProofs.Defs
 
 /-!
 # Erdős Problem 697 (`density_exists` and `variants.delta_lt`)

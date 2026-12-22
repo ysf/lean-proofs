@@ -6,7 +6,7 @@ Licensed under the Creative Commons Attribution-NonCommercial 4.0 International 
 -/
 module
 
-public import FormalConjecturesUtil
+public import LeanProofs.Defs
 
 /-!
 # Written on the Wall II: Conjecture 107
@@ -54,7 +54,6 @@ private def posPairsFn : Finset (Fin 10 × Fin 10) :=
   (peripheryFn ×ˢ Finset.univ).filter fun p => 0 < distFn p.1 p.2
 
 /-- Every vertex is either `6`, adjacent to `6`, or adjacent to `9` (which is adjacent to `6`). -/
-@[category API, AMS 5]
 private theorem counterexampleGraph_connected : counterexampleGraph.Connected := by
   have hcover : ∀ w : Fin 10,
       w = 6 ∨ counterexampleGraph.Adj w 6 ∨
@@ -67,11 +66,9 @@ private theorem counterexampleGraph_connected : counterexampleGraph.Connected :=
     · exact hw9.reachable.trans h96.reachable
   exact SimpleGraph.Connected.mk fun u v => (h6 u).trans (h6 v).symm
 
-@[category API, AMS 5]
 private theorem distFn_le_three (u v : Fin 10) : distFn u v ≤ 3 := by revert u v; decide
 
 /-- The graph distance agrees with the 3-hop formula `distFn` on every pair of vertices. -/
-@[category API, AMS 5]
 private theorem dist_eq_distFn (u v : Fin 10) : counterexampleGraph.dist u v = distFn u v := by
   apply le_antisymm
   · have h0 : ∀ a b : Fin 10, distFn a b = 0 → a = b := by decide
@@ -105,13 +102,11 @@ private theorem dist_eq_distFn (u v : Fin 10) : counterexampleGraph.dist u v = d
         simp only [SimpleGraph.Walk.length_cons]
         omega
 
-@[category API, AMS 5]
 private theorem edist_eq_distFn (u v : Fin 10) :
     counterexampleGraph.edist u v = (distFn u v : ℕ∞) := by
   rw [← (counterexampleGraph_connected.preconnected u v).coe_dist_eq_edist, dist_eq_distFn]
 
 /-- `{0, 1, 2, 3, 4, 5}` is an independent set of size 6, so `6 ≤ α(G)`. -/
-@[category API, AMS 5]
 private theorem six_le_indepNum : 6 ≤ counterexampleGraph.indepNum := by
   let S : Finset (Fin 10) := {0, 1, 2, 3, 4, 5}
   have hdec : ∀ u ∈ S, ∀ v ∈ S, u ≠ v → ¬ counterexampleGraph.Adj u v := by decide
@@ -121,7 +116,6 @@ private theorem six_le_indepNum : 6 ≤ counterexampleGraph.indepNum := by
   exact hS.card_le_indepNum
 
 /-- Every vertex has at most 5 vertices at even distance (in fact, exactly 5). -/
-@[category API, AMS 5]
 private theorem distEven_le_five (v : Fin 10) : counterexampleGraph.distEven v ≤ 5 := by
   unfold SimpleGraph.distEven
   have heq :
@@ -130,7 +124,6 @@ private theorem distEven_le_five (v : Fin 10) : counterexampleGraph.distEven v �
     ext w; simp [dist_eq_distFn, Nat.even_iff]
   rw [heq]; clear heq; revert v; decide
 
-@[category API, AMS 5]
 private theorem eccent_eq_eccFn (u : Fin 10) : counterexampleGraph.eccent u = (eccFn u : ℕ∞) := by
   apply le_antisymm
   · rw [SimpleGraph.eccent_le_iff]; intro v; rw [edist_eq_distFn]
@@ -140,7 +133,6 @@ private theorem eccent_eq_eccFn (u : Fin 10) : counterexampleGraph.eccent u = (e
     rw [show eccFn u = distFn u v from hv, ← edist_eq_distFn]
     exact SimpleGraph.edist_le_eccent
 
-@[category API, AMS 5]
 private theorem ediam_eq_three : counterexampleGraph.ediam = (3 : ℕ∞) := by
   apply le_antisymm
   · rw [SimpleGraph.ediam_le_iff]; intro u v; rw [edist_eq_distFn]
@@ -150,16 +142,13 @@ private theorem ediam_eq_three : counterexampleGraph.ediam = (3 : ℕ∞) := by
       rfl
     exact h05 ▸ SimpleGraph.edist_le_ediam
 
-@[category API, AMS 5]
 private theorem posPairsFn_sum : (∑ p ∈ posPairsFn, distFn p.1 p.2) = 144 := by decide
 
-@[category API, AMS 5]
 private theorem posPairsFn_card : posPairsFn.card = 72 := by decide
 
 open scoped Classical in
 /-- Over the 8 periphery vertices (`B = {0,1,2,3,4,5,7,8}`), the 72 positive distances sum to 144,
 so `dist_avg(B, V) = 144 / 72 = 2`. -/
-@[category API, AMS 5]
 private theorem avgB_eq_two :
     let B := Finset.univ.filter fun v => v ∈ counterexampleGraph.maxEccentricityVertices
     let PB := (B ×ˢ Finset.univ).filter fun p => 0 < counterexampleGraph.dist p.1 p.2
@@ -185,7 +174,6 @@ private theorem avgB_eq_two :
 
 open scoped Classical in
 /-- Disproof of Written on the Wall II Conjecture 107. -/
-@[category research solved, AMS 5]
 theorem conjecture107 :
     ¬ ∀ (α : Type) [Fintype α] [DecidableEq α] [Nontrivial α]
       (G : SimpleGraph α) [DecidableRel G.Adj],

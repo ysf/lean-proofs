@@ -45,8 +45,8 @@ sources:
     location: "FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean"
     relationship: "formalizes"
     note: >-
-      Exact statement formalized using FormalConjecturesUtil definitions
-      (SimpleGraph.maxEccentricityVertices, SimpleGraph.distEven, SimpleGraph.indepNum).
+      Exact statement formalized using pure Mathlib4 definitions matching FormalConjecturesUtil
+      (SimpleGraph.eccent, SimpleGraph.ediam, SimpleGraph.dist, SimpleGraph.indepNum).
     license: "Apache-2.0"
     author_endorsement: "not-contacted"
 
@@ -106,7 +106,7 @@ alignment:
   namespace: "WrittenOnTheWallII.GraphConjecture107"
   statements:
     - source: "Written on the Wall II, Conjecture 107"
-      lean: "WrittenOnTheWallII.GraphConjecture107.conjecture107"
+      lean: "WrittenOnTheWallII.GraphConjecture107.conjecture107_disproof"
       module: "Challenge"
       status: "proved"
       note: >-

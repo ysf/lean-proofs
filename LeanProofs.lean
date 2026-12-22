@@ -6,6 +6,7 @@ Licensed under the Creative Commons Attribution-NonCommercial 4.0 International 
 -/
 module
 
+public import LeanProofs.Defs
 public import LeanProofs.WOWII107
 public import LeanProofs.Erdos23N5Tight
 public import LeanProofs.Erdos697DeltaLt
