@@ -50,6 +50,24 @@ def IsPathCover (G : SimpleGraph α) (P : Finset (Finset α)) : Prop :=
 noncomputable def pathCoverNumber (G : SimpleGraph α) : ℕ :=
   sInf { k | ∃ P : Finset (Finset α), P.card = k ∧ IsPathCover G P }
 
+/-- `Ls G` is the maximum number of leaves over all spanning trees of `G`.
+It is defined to be `0` when `G` is not connected. -/
+noncomputable def Ls (G : SimpleGraph α) [DecidableRel G.Adj] : ℝ :=
+  open scoped Classical in
+  letI spanningTrees := { T : Subgraph G | T.IsSpanning ∧ IsTree T.coe }
+  letI leaves (T : Subgraph G) := T.verts.toFinset.filter (fun v => T.degree v = 1)
+  letI num_leaves (T : Subgraph G) := (leaves T).card
+  sSup (Set.image (fun T => (num_leaves T : ℝ)) spanningTrees)
+
+/-- The set of pendant vertices (leaves) of `G`: vertices of degree 1. -/
+noncomputable def pendantVertices (G : SimpleGraph α) [DecidableRel G.Adj] : Finset α :=
+  Finset.univ.filter (fun v => G.degree v = 1)
+
+/-- Edges of `G` whose two endpoints lie in `S`. -/
+def internalEdges (G : SimpleGraph α) [DecidableRel G.Adj] (S : Finset α) :
+    Finset (Sym2 α) :=
+  G.edgeFinset.filter fun e => e.toFinset ⊆ S
+
 end SimpleGraph
 
 namespace Set
