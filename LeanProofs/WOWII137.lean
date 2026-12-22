@@ -54,7 +54,7 @@ private theorem length_le_path_of_isInducedPath (G : SimpleGraph β) {l : List �
     rw [hmax] at hle
     exact absurd hle (by simp)
   | coe m =>
-    rw [hmax] at hle
+    rw [hmax] at hle ⊢
     simpa [WithBot.coe_le_coe] using hle
 
 private theorem isPathCover_singletons (G : SimpleGraph β) :
@@ -77,6 +77,7 @@ private theorem one_le_pathCoverNumber [Nontrivial β] (G : SimpleGraph β) :
   have hne : { k | ∃ P : Finset (Finset β), P.card = k ∧ G.IsPathCover P }.Nonempty :=
     ⟨_, _, rfl, isPathCover_singletons G⟩
   obtain ⟨P, hcard, hcov⟩ := Nat.sInf_mem hne
+  change P.card = G.pathCoverNumber at hcard
   by_contra hlt
   have hzero : G.pathCoverNumber = 0 := by omega
   rw [hzero] at hcard
@@ -96,7 +97,7 @@ private theorem two_le_path [Nontrivial β] (G : SimpleGraph β) (hG : G.Connect
     have h2 : G.isInducedPath [u, w] := by
       refine ⟨by simp [hadj.ne], ?_⟩
       intro i j
-      fin_cases i <;> fin_cases j <;> simp [hadj, hadj.symm, hadj.ne, hadj.ne']
+      fin_cases i <;> fin_cases j <;> simp [hadj, hadj.symm]
     exact length_le_path_of_isInducedPath G h2
 
 private theorem connected_of_pathCoverNumber_eq_one [Nonempty β] (G : SimpleGraph β)
@@ -104,6 +105,7 @@ private theorem connected_of_pathCoverNumber_eq_one [Nonempty β] (G : SimpleGra
   have hne : { k | ∃ P : Finset (Finset β), P.card = k ∧ G.IsPathCover P }.Nonempty :=
     ⟨_, _, rfl, isPathCover_singletons G⟩
   obtain ⟨P, hcard, hcov⟩ := Nat.sInf_mem hne
+  change P.card = G.pathCoverNumber at hcard
   rw [h1] at hcard
   obtain ⟨s, rfl⟩ := Finset.card_eq_one.mp hcard
   obtain ⟨u, v, p, -, hs⟩ := hcov.2.2 s (Finset.mem_singleton_self s)
@@ -116,17 +118,23 @@ private theorem connected_of_pathCoverNumber_eq_one [Nonempty β] (G : SimpleGra
     exact ⟨p.takeUntil x hx⟩
   exact SimpleGraph.Connected.mk fun x y => (hreach_u x).symm.trans (hreach_u y)
 
+omit [Fintype β] [DecidableEq β] in
 /-- A walk in `G` whose support avoids `x₀` yields reachability in `G.induce {z | z ≠ x₀}`. -/
 private theorem induce_reachable_of_walk_avoiding {G : SimpleGraph β} {x₀ : β} :
     ∀ {u v : β} (p : G.Walk u v) (hu : u ≠ x₀) (hv : v ≠ x₀),
       x₀ ∉ p.support → (G.induce {z : β | z ≠ x₀}).Reachable ⟨u, hu⟩ ⟨v, hv⟩
-  | _, _, .nil, hu, _, _ => SimpleGraph.Reachable.refl ⟨_, hu⟩
+  | u, _, .nil, hu, _, _ => SimpleGraph.Reachable.refl (⟨u, hu⟩ : {z : β | z ≠ x₀})
   | u, v, .cons (v := w) hadj rest, hu, hv, havoid => by
-    have hw : w ≠ x₀ := fun h => havoid (by simp [h])
-    have hrest : x₀ ∉ rest.support := fun h => havoid (by simp [h])
+    have hw : w ≠ x₀ := by
+      intro h
+      exact havoid (by simp [h])
+    have hrest : x₀ ∉ rest.support := by
+      intro h
+      exact havoid (by simp [h])
     have hstep : (G.induce {z : β | z ≠ x₀}).Adj ⟨u, hu⟩ ⟨w, hw⟩ := hadj
     exact hstep.reachable.trans (induce_reachable_of_walk_avoiding rest hw hv hrest)
 
+omit [Fintype β] [DecidableEq β] in
 /-- Any walk in `K` starting away from `x₀` that visits `x₀` has a vertex immediately before
     the first visit to `x₀` that is reachable in `K.induce {z | z ≠ x₀}` and adjacent to `x₀`. -/
 private theorem exists_pre_hit_avoiding {K : SimpleGraph β} {x₀ : β} :
@@ -149,7 +157,7 @@ private theorem exists_pre_hit_avoiding {K : SimpleGraph β} {x₀ : β} :
 /-- Along any walk from a vertex satisfying `P` to a vertex violating `P`, there is an edge
     crossing from `P` to `¬P`. -/
 private theorem exists_edge_crossing {γ : Type*} {K : SimpleGraph γ} (P : γ → Prop) :
-    ∀ {u v : γ} (p : K.Walk u v), P u → ¬ P v →
+    ∀ {u v : γ} (_p : K.Walk u v), P u → ¬ P v →
       ∃ a b : γ, K.Reachable u a ∧ K.Adj a b ∧ P a ∧ ¬ P b
   | _, _, .nil, hPu, hPv => absurd hPu hPv
   | u, _, .cons (v := w) hadj rest, hPu, hPv => by
@@ -158,12 +166,18 @@ private theorem exists_edge_crossing {γ : Type*} {K : SimpleGraph γ} (P : γ �
       exact ⟨a, b, hadj.reachable.trans hra, hab, hPa, hPb⟩
     · exact ⟨u, w, SimpleGraph.Reachable.refl u, hadj, hPu, hPw⟩
 
+private theorem walk_pos_length_of_ne {γ : Type*} {G : SimpleGraph γ} {a b : γ}
+    (q : G.Walk a b) (hab : a ≠ b) : 0 < q.length := by
+  cases q with
+  | nil => exact absurd rfl hab
+  | cons _ _ => simp
+
 /-- Every connected graph on at least 2 vertices has a non-cut-vertex `x₀` (a vertex of
     maximum distance from a fixed root `r`), so deleting `x₀` leaves a connected graph. -/
 private theorem exists_noncut_vertex (G : SimpleGraph β) (hG : G.Connected)
     (hcard : 2 ≤ Fintype.card β) :
     ∃ x₀ : β, (G.induce {z : β | z ≠ x₀}).Connected := by
-  haveI : Nontrivial β := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+  have : Nontrivial β := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
   obtain ⟨r⟩ := (inferInstance : Nonempty β)
   obtain ⟨x₀, -, hx₀_max⟩ := Finset.exists_max_image Finset.univ (G.dist r) Finset.univ_nonempty
   refine ⟨x₀, ?_⟩
@@ -174,7 +188,7 @@ private theorem exists_noncut_vertex (G : SimpleGraph β) (hG : G.Connected)
     intro heq
     rw [heq, SimpleGraph.dist_self] at hle
     omega
-  haveI : Nonempty {z : β | z ≠ x₀} := ⟨⟨r, hx₀_ne_r.symm⟩⟩
+  have : Nonempty {z : β | z ≠ x₀} := ⟨⟨r, hx₀_ne_r.symm⟩⟩
   have hreach_r : ∀ y : {z : β | z ≠ x₀},
       (G.induce {z : β | z ≠ x₀}).Reachable ⟨r, hx₀_ne_r.symm⟩ y := by
     intro y
@@ -183,10 +197,8 @@ private theorem exists_noncut_vertex (G : SimpleGraph β) (hG : G.Connected)
       intro hmem
       have hsplit : (p.takeUntil x₀ hmem).length + (p.dropUntil x₀ hmem).length = p.length := by
         rw [← SimpleGraph.Walk.length_append, SimpleGraph.Walk.take_spec]
-      have hdrop_pos : 0 < (p.dropUntil x₀ hmem).length := by
-        cases hd : p.dropUntil x₀ hmem with
-        | nil => exact absurd rfl y.2.symm
-        | cons _ _ => simp
+      have hdrop_pos : 0 < (p.dropUntil x₀ hmem).length :=
+        walk_pos_length_of_ne (p.dropUntil x₀ hmem) y.2.symm
       have hdist_le : G.dist r x₀ ≤ (p.takeUntil x₀ hmem).length := SimpleGraph.dist_le _
       have hmax : G.dist r y.1 ≤ G.dist r x₀ := hx₀_max y.1 (Finset.mem_univ y.1)
       omega
@@ -197,7 +209,7 @@ private theorem exists_noncut_vertex (G : SimpleGraph β) (hG : G.Connected)
 private theorem three_le_card_of_connected_and_compl {γ : Type u} [Fintype γ] [DecidableEq γ]
     (G : SimpleGraph γ) (h2 : 2 ≤ Fintype.card γ) (hG : G.Connected) (hGc : Gᶜ.Connected) :
     3 ≤ Fintype.card γ := by
-  haveI : Nontrivial γ := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+  have : Nontrivial γ := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
   obtain ⟨u, v, huv⟩ := exists_pair_ne γ
   obtain ⟨p⟩ := hG u v
   cases p with
@@ -243,9 +255,10 @@ private theorem exists_induced_P4_aux :
     let S : Set γ := {z : γ | z ≠ x₀}
     let H : SimpleGraph S := G.induce S
     have hScard : Fintype.card S = n - 1 := by
-      have hcompl : Fintype.card {z : γ // z ≠ x₀} = Fintype.card γ - 1 :=
-        Fintype.card_subtype_compl (fun z : γ => z = x₀)
-      simpa [S, hcard] using hcompl
+      have h1 := Fintype.card_subtype_compl (fun z : γ => z = x₀)
+      have h2 : Fintype.card {z : γ // z = x₀} = 1 := Fintype.card_unique
+      change Fintype.card {z : γ // ¬ z = x₀} = n - 1
+      rw [h1, h2, hcard]
     by_cases hHc : Hᶜ.Connected
     · -- Case 1: `Hᶜ` is also connected -> apply IH to `H` on `n - 1 ≥ 2` vertices!
       have hlt : n - 1 < n := by omega
@@ -259,7 +272,7 @@ private theorem exists_induced_P4_aux :
         have hij := hP4.2 i j
         fin_cases i <;> fin_cases j <;> simpa [H, SimpleGraph.induce_adj] using hij
     · -- Case 2: `Hᶜ` is disconnected -> build an induced `P₄ = [x₀, a, c, b]` directly!
-      haveI : Nontrivial γ := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+      have : Nontrivial γ := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
       -- Pick a neighbor `u ∈ S` of `x₀` in `G`.
       obtain ⟨y₀, hy₀⟩ := exists_ne x₀
       obtain ⟨pu⟩ := hG x₀ y₀
@@ -268,9 +281,10 @@ private theorem exists_induced_P4_aux :
         | nil => exact absurd rfl hy₀.symm
         | @cons _ w _ hadj _ => exact ⟨⟨w, hadj.ne.symm⟩, hadj⟩
       -- Since `Hᶜ` is disconnected (and `S` is nonempty via `u`), pick `z ∈ S` not reachable from `u` in `Hᶜ`.
-      have hnot_pre : ¬ Hᶜ.Preconnected := fun hpre => hHc ⟨hpre, ⟨u⟩⟩
+      have : Nonempty S := ⟨u⟩
+      have hnot_pre : ¬ Hᶜ.Preconnected := fun hpre => hHc (SimpleGraph.Connected.mk hpre)
       unfold SimpleGraph.Preconnected at hnot_pre
-      push_neg at hnot_pre
+      push Not at hnot_pre
       obtain ⟨p₁, p₂, hp₁₂⟩ := hnot_pre
       have ⟨z, huz⟩ : ∃ z : S, ¬ Hᶜ.Reachable u z := by
         by_cases h1 : Hᶜ.Reachable u p₁
@@ -279,7 +293,7 @@ private theorem exists_induced_P4_aux :
       -- Walk in `Gᶜ` from `u.1` to `z.1` must visit `x₀` (else `u` reaches `z` in `Hᶜ`).
       obtain ⟨pw⟩ := hGc u.1 z.1
       have hx₀_in_pw : x₀ ∈ pw.support := by
-        intro havoid
+        by_contra havoid
         have hreach_ind : (Gᶜ.induce S).Reachable u z :=
           induce_reachable_of_walk_avoiding pw u.2 z.2 havoid
         rw [← compl_induce_eq] at hreach_ind
@@ -320,6 +334,9 @@ private theorem exists_induced_P4_aux :
           rw [compl_induce_eq]
           exact ⟨fun h => hbc_ne (Subtype.ext h), fun h => hnot h.symm⟩
         exact huc (hub.trans hstep.reachable)
+      have hnot_cx : ¬ G.Adj c.1 x₀ := fun h => hnot_xc h.symm
+      have hnot_bx : ¬ G.Adj b.1 x₀ := fun h => hnot_xb h.symm
+      have hnot_ba : ¬ G.Adj b.1 a.1 := fun h => hnot_ab h.symm
       refine ⟨x₀, a.1, c.1, b.1, ?_⟩
       refine ⟨?_, ?_⟩
       · simp [a.2.symm, c.2.symm, b.2.symm, Subtype.coe_ne_coe.mpr hac_ne,
@@ -327,9 +344,7 @@ private theorem exists_induced_P4_aux :
       · intro i j
         fin_cases i <;> fin_cases j <;>
           simp [hxa, hxa.symm, hac, hac.symm, hcb, hcb.symm,
-            hnot_xc, fun h : G.Adj c.1 x₀ => hnot_xc h.symm,
-            hnot_xb, fun h : G.Adj b.1 x₀ => hnot_xb h.symm,
-            hnot_ab, fun h : G.Adj b.1 a.1 => hnot_ab h.symm]
+            hnot_xc, hnot_cx, hnot_xb, hnot_bx, hnot_ab, hnot_ba]
 
 end Helpers
 
