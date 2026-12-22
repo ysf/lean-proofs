@@ -70,8 +70,10 @@ private theorem isPathCover_singletons (G : SimpleGraph β) :
 
 /-- Every finite graph admits a path cover realizing `G.pathCoverNumber`. -/
 private theorem exists_min_pathCover (G : SimpleGraph β) :
-    ∃ P : Finset (Finset β), P.card = G.pathCoverNumber ∧ G.IsPathCover P :=
-  Nat.sInf_mem ⟨_, _, rfl, isPathCover_singletons G⟩
+    ∃ P : Finset (Finset β), P.card = G.pathCoverNumber ∧ G.IsPathCover P := by
+  have hne : { k | ∃ P : Finset (Finset β), P.card = k ∧ G.IsPathCover P }.Nonempty :=
+    ⟨_, _, rfl, isPathCover_singletons G⟩
+  exact Nat.sInf_mem hne
 
 /-- In a connected nontrivial graph, every vertex has a neighbor. -/
 private theorem exists_neighbor_of_connected {γ : Type*} [Nontrivial γ] {G : SimpleGraph γ}
@@ -119,7 +121,7 @@ omit [Fintype β] [DecidableEq β] in
 private theorem induce_reachable_of_walk_avoiding {G : SimpleGraph β} {x₀ : β} :
     ∀ {u v : β} (p : G.Walk u v) (hu : u ≠ x₀) (hv : v ≠ x₀),
       x₀ ∉ p.support → (G.induce {z : β | z ≠ x₀}).Reachable ⟨u, hu⟩ ⟨v, hv⟩
-  | u, _, .nil, hu, _, _ => SimpleGraph.Reachable.refl ⟨u, hu⟩
+  | u, _, .nil, hu, _, _ => SimpleGraph.Reachable.refl (⟨u, hu⟩ : {z : β | z ≠ x₀})
   | u, v, .cons (v := w) hadj rest, hu, hv, havoid => by
     have hw : w ≠ x₀ := fun h => havoid (List.mem_cons_of_mem u (h ▸ rest.start_mem_support))
     have hrest : x₀ ∉ rest.support := fun h => havoid (List.mem_cons_of_mem u h)
@@ -158,6 +160,12 @@ private theorem exists_edge_crossing {γ : Type*} {K : SimpleGraph γ} (P : γ �
       exact ⟨a, b, hadj.reachable.trans hra, hab, hPa, hPb⟩
     · exact ⟨u, w, SimpleGraph.Reachable.refl u, hadj, hPu, hPw⟩
 
+private theorem walk_pos_length_of_ne {γ : Type*} {G : SimpleGraph γ} {a b : γ}
+    (q : G.Walk a b) (hab : a ≠ b) : 0 < q.length := by
+  cases q with
+  | nil => exact absurd rfl hab
+  | cons _ _ => simp
+
 /-- Every connected graph on at least 2 vertices has a non-cut-vertex `x₀` (a vertex of
     maximum distance from a root `r`), so `G - x₀` remains connected. -/
 private theorem exists_noncut_vertex (G : SimpleGraph β) (hG : G.Connected)
@@ -182,10 +190,8 @@ private theorem exists_noncut_vertex (G : SimpleGraph β) (hG : G.Connected)
       intro hmem
       have hsplit : (p.takeUntil x₀ hmem).length + (p.dropUntil x₀ hmem).length = p.length := by
         rw [← SimpleGraph.Walk.length_append, SimpleGraph.Walk.take_spec]
-      have hdrop_pos : 0 < (p.dropUntil x₀ hmem).length := by
-        cases hq : p.dropUntil x₀ hmem with
-        | nil => exact absurd rfl y.2.symm
-        | cons _ _ => simp
+      have hdrop_pos : 0 < (p.dropUntil x₀ hmem).length :=
+        walk_pos_length_of_ne (p.dropUntil x₀ hmem) y.2.symm
       have hdist_le : G.dist r x₀ ≤ (p.takeUntil x₀ hmem).length := SimpleGraph.dist_le _
       have hmax : G.dist r y.1 ≤ G.dist r x₀ := hx₀_max y.1 (Finset.mem_univ y.1)
       omega
@@ -214,7 +220,7 @@ private theorem three_le_card_of_connected_and_compl {γ : Type u} [Fintype γ] 
 private theorem compl_induce_eq {γ : Type u} (G : SimpleGraph γ) (S : Set γ) :
     (G.induce S)ᶜ = Gᶜ.induce S := by
   ext ⟨a, ha⟩ ⟨b, hb⟩
-  simp [SimpleGraph.compl_adj, SimpleGraph.induce_adj]
+  simp [SimpleGraph.compl_adj]
 
 /-- Seinsche's Theorem (1974): if both a finite nontrivial simple graph `G` and its
     complement `Gᶜ` are connected, then `G` contains an induced `P₄`. -/
@@ -241,7 +247,8 @@ private theorem exists_induced_P4 :
     · -- Step 2 (Case A): `Hᶜ` is also connected; apply the induction hypothesis to `H`.
       obtain ⟨a, b, c, d, hP4⟩ := ih (n - 1) (by omega) H hScard (by omega) hH_conn hHc
       refine ⟨a.1, b.1, c.1, d.1, by simpa [Subtype.ext_iff] using hP4.1, fun i j => ?_⟩
-      fin_cases i <;> fin_cases j <;> simpa [H, SimpleGraph.induce_adj] using hP4.2 i j
+      have hij := hP4.2 i j
+      fin_cases i <;> fin_cases j <;> simpa [H, SimpleGraph.induce_adj] using hij
     · -- Step 3 (Case B): `Hᶜ` is disconnected; construct an induced `P₄ = [x₀, a, c, b]`.
       have : Nontrivial γ := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
       -- Pick a `G`-neighbor `u ∈ S` of `x₀`, and a vertex `z ∈ S` in another `Hᶜ`-component.
