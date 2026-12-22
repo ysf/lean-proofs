@@ -47,7 +47,8 @@ private theorem length_le_path_of_isInducedPath (G : SimpleGraph β) {l : List �
     exact Finset.mem_image_of_mem Finset.card
       (Finset.mem_filter.mpr ⟨Finset.mem_univ _, l, rfl, hl⟩)
   obtain ⟨m, hm⟩ := Finset.max_of_nonempty ⟨l.length, himg⟩
-  have hle : (l.length : WithBot ℕ) ≤ (m : WithBot ℕ) := hm ▸ Finset.le_max himg
+  have hle := Finset.le_max himg
+  rw [hm] at hle
   change l.length ≤ Option.getD S.max 0
   rw [hm]
   exact WithBot.coe_le_coe.mp hle
