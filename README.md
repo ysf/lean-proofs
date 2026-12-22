@@ -29,4 +29,4 @@ import LeanProofs.WOWII107
 
 ## License
 
-MIT + NO CLAUDE License (`MITNC-1.0`, `SPDX-License-Identifier: LicenseRef-MITNC-1.0`). See [LICENSE](LICENSE).
+Creative Commons Attribution-NonCommercial 4.0 International (`CC-BY-NC-4.0`, `SPDX-License-Identifier: CC-BY-NC-4.0`). See [LICENSE](LICENSE).
