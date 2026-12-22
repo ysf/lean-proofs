@@ -25,7 +25,7 @@ The inequality is **true** and follows from a clean dichotomy on $p(\overline{G}
 3. **Case $p(\overline{G}) = 1$ (`connected_of_pathCoverNumber_eq_one`):**
    A single path in $\overline{G}$ covers all of $V(G)$, so $\overline{G}$ is **connected**.
 
-4. **Seinsche's Theorem (`exists_induced_P4_aux`):**
+4. **Seinsche's Theorem (`exists_induced_P4`):**
    *Every finite simple graph $G$ on $|V| \ge 2$ vertices with both $G$ and $\overline{G}$ connected contains an induced $P_4$.*
 
    We prove this by strong induction on $n = |V(G)|$:
