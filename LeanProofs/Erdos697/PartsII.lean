@@ -1407,7 +1407,7 @@ theorem erdos_697.parts.ii {α : ℝ} (hα : 1 / Real.log (2 : ℝ) < α) :
           ((Finset.range (Q₁ * Q₂)).filter (fun n => Good₁ n ∧ ∃ q ∈ B n, q ∣ n)).card :=
         congrArg Finset.card (Finset.filter_congr fun _ _ => Iff.rfl)
       rw [hcard_eq]
-      exact card_crt_good_eq hQ₁_pos hQ₂_pos hQ₁₂_cop Good₁ B (fun _ => Finset.filter_subset _ _)
+      convert card_crt_good_eq hQ₁_pos hQ₂_pos hQ₁₂_cop Good₁ B (fun _ => Finset.filter_subset _ _)
         (fun n => by
           have hP1_eq := hP1_mod (Nat.mod_modEq n Q₁).symm
           simp only [Good₁, ProbCRT.omegaIn, A, hP1_eq]; rfl)
