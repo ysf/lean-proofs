@@ -71,112 +71,77 @@ private lemma partialDensity_eq_filter_card (S : Set ℕ) (N : ℕ) :
     simp
   rw [h1, Set.ncard_coe_finset, h2]
 
+/-- For any `L`-periodic predicate `P` on `ℕ`, counting `P` over `[0, k * L)` multiplies the
+single-period count by `k`. -/
+private lemma periodic_card_mul {P : ℕ → Prop} [DecidablePred P] {L : ℕ}
+    (hper : ∀ n, P (n + L) ↔ P n) (k : ℕ) :
+    ((Finset.range (k * L)).filter P).card = k * ((Finset.range L).filter P).card := by
+  have hadd : ∀ M : ℕ, ((Finset.range (M + L)).filter P).card =
+      ((Finset.range M).filter P).card + ((Finset.range L).filter P).card := by
+    intro M
+    have hunion : (Finset.range (M + L)).filter P =
+        (Finset.range L).filter P ∪ ((Finset.range M).filter P).image (· + L) := by
+      ext x
+      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_union, Finset.mem_image]
+      constructor
+      · rintro ⟨hx, hxP⟩
+        rcases lt_or_ge x L with hlt | hge
+        · exact Or.inl ⟨hlt, hxP⟩
+        · refine Or.inr ⟨x - L, ⟨by omega, ?_⟩, Nat.sub_add_cancel hge⟩
+          exact (hper (x - L)).mp (by rwa [Nat.sub_add_cancel hge])
+      · rintro (⟨hxL, hxP⟩ | ⟨y, ⟨hyM, hyP⟩, rfl⟩)
+        · exact ⟨by omega, hxP⟩
+        · exact ⟨by omega, (hper y).mpr hyP⟩
+    have hdisj : Disjoint ((Finset.range L).filter P)
+        (((Finset.range M).filter P).image (· + L)) := by
+      rw [Finset.disjoint_left]
+      intro x hx1 hx2
+      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image] at hx1 hx2
+      rcases hx2 with ⟨y, _, rfl⟩
+      omega
+    rw [hunion, Finset.card_union_of_disjoint hdisj,
+      Finset.card_image_of_injective _ (fun _ _ h => Nat.add_right_cancel h), add_comm]
+  induction k with
+  | zero => simp
+  | succ k ih => rw [Nat.add_mul, Nat.one_mul, hadd, ih, Nat.add_mul, Nat.one_mul]
+
 /-- Every `L`-periodic subset of `ℕ` (`L > 0`) admits natural density `|(S ∩ [0, L))| / L`. -/
 private lemma hasDensity_of_periodic {S : Set ℕ} {L : ℕ} (hL : 0 < L)
     (hper : ∀ n, n + L ∈ S ↔ n ∈ S) :
     HasDensity S (((S ∩ Set.Iio L).ncard : ℝ) / (L : ℝ)) := by
   classical
-  have hper_mul : ∀ k r, k * L + r ∈ S ↔ r ∈ S := by
-    intro k r
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      have : (k + 1) * L + r = (k * L + r) + L := by ring
-      rw [this, hper, ih]
   set c : ℕ := ((Finset.range L).filter (· ∈ S)).card
   have hc_eq : (S ∩ Set.Iio L).ncard = c := by
-    have hset : S ∩ Set.Iio L = ↑((Finset.range L).filter (· ∈ S)) := by
-      ext x
-      simp [Set.mem_Iio, and_comm]
-    rw [hset, Set.ncard_coe_finset]
+    rw [show S ∩ Set.Iio L = ↑((Finset.range L).filter (· ∈ S)) by
+      ext x; simp [Set.mem_Iio, and_comm], Set.ncard_coe_finset]
   rw [hc_eq, HasDensity]
   have hcount : ∀ N : ℕ,
       (N / L) * c ≤ ((Finset.range N).filter (· ∈ S)).card ∧
-      ((Finset.range N).filter (· ∈ S)).card ≤ (N / L) * c + L := by
+      ((Finset.range N).filter (· ∈ S)).card ≤ (N / L + 1) * c := by
     intro N
-    set q := N / L
-    set r := N % L
-    have hqL : q * L + r = N := by
-      simpa [mul_comm] using Nat.div_add_mod N L
-    have hblock : ∀ k, ((Finset.Ico (k * L) ((k + 1) * L)).filter (· ∈ S)).card = c := by
-      intro k
-      have himg : (Finset.Ico (k * L) ((k + 1) * L)).filter (· ∈ S) =
-          ((Finset.range L).filter (· ∈ S)).image (fun j => k * L + j) := by
-        ext x
-        simp only [Finset.mem_filter, Finset.mem_Ico, Finset.mem_image, Finset.mem_range]
-        constructor
-        · rintro ⟨⟨hx1, hx2⟩, hxS⟩
-          have hkx : x < k * L + L := by linarith
-          refine ⟨x - k * L, ⟨by omega, ?_⟩, by omega⟩
-          have : k * L + (x - k * L) = x := by omega
-          exact (hper_mul k (x - k * L)).mp (this.symm ▸ hxS)
-        · rintro ⟨j, ⟨hj, hjS⟩, rfl⟩
-          exact ⟨⟨by omega, by nlinarith⟩, (hper_mul k j).mpr hjS⟩
-      rw [himg, Finset.card_image_of_injective _ (fun _ _ h => by omega)]
-    have hblocks_card : ∀ m : ℕ, ((Finset.range (m * L)).filter (· ∈ S)).card = m * c := by
-      intro m
-      induction m with
-      | zero => simp
-      | succ m ih =>
-        have hsplit : (Finset.range ((m + 1) * L)).filter (· ∈ S) =
-            ((Finset.range (m * L)).filter (· ∈ S)) ∪
-            ((Finset.Ico (m * L) ((m + 1) * L)).filter (· ∈ S)) := by
-          ext x
-          simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
-          constructor
-          · rintro ⟨hx, hxS⟩
-            by_cases hlt : x < m * L
-            · exact Or.inl ⟨hlt, hxS⟩
-            · exact Or.inr ⟨⟨by omega, hx⟩, hxS⟩
-          · rintro (⟨hx, hxS⟩ | ⟨⟨_, hx⟩, hxS⟩)
-            · exact ⟨by nlinarith, hxS⟩
-            · exact ⟨hx, hxS⟩
-        have hdisj : Disjoint ((Finset.range (m * L)).filter (· ∈ S))
-            ((Finset.Ico (m * L) ((m + 1) * L)).filter (· ∈ S)) := by
-          rw [Finset.disjoint_left]
-          intro x hx1 hx2
-          simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico] at hx1 hx2
-          omega
-        rw [hsplit, Finset.card_union_of_disjoint hdisj, ih, hblock m]
-        ring
-    have hsub : (Finset.range (q * L)).filter (· ∈ S) ⊆ (Finset.range N).filter (· ∈ S) :=
-      Finset.filter_subset_filter _ (Finset.range_mono (by omega))
-    have hlow : q * c ≤ ((Finset.range N).filter (· ∈ S)).card := by
-      rw [← hblocks_card q]
-      exact Finset.card_le_card hsub
-    have hsup : (Finset.range N).filter (· ∈ S) ⊆
-        (Finset.range (q * L)).filter (· ∈ S) ∪ Finset.Ico (q * L) N := by
-      intro x hx
-      simp only [Finset.mem_filter, Finset.mem_range] at hx
-      simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
-      by_cases hlt : x < q * L
-      · exact Or.inl ⟨hlt, hx.2⟩
-      · exact Or.inr ⟨by omega, hx.1⟩
-    have hhi : ((Finset.range N).filter (· ∈ S)).card ≤ q * c + L := by
-      calc ((Finset.range N).filter (· ∈ S)).card
-          ≤ ((Finset.range (q * L)).filter (· ∈ S) ∪ Finset.Ico (q * L) N).card :=
-            Finset.card_le_card hsup
-        _ ≤ ((Finset.range (q * L)).filter (· ∈ S)).card + (Finset.Ico (q * L) N).card :=
-            Finset.card_union_le _ _
-        _ = q * c + (N - q * L) := by rw [hblocks_card q, Nat.card_Ico]
-        _ ≤ q * c + L := by have := Nat.mod_lt N hL; omega
-    exact ⟨hlow, hhi⟩
-  -- Squeeze `partialDensity` between `c / L - c / N` and `c / L + L / N`.
+    have hmono : ∀ {a b}, a ≤ b →
+        ((Finset.range a).filter (· ∈ S)).card ≤ ((Finset.range b).filter (· ∈ S)).card :=
+      fun hab => Finset.card_le_card (Finset.filter_subset_filter _ (Finset.range_mono hab))
+    have hN_hi : N ≤ (N / L + 1) * L := by
+      have := Nat.div_add_mod N L
+      have := Nat.mod_lt N hL
+      nlinarith
+    exact ⟨periodic_card_mul hper (N / L) ▸ hmono (Nat.div_mul_le_self N L),
+      (hmono hN_hi).trans_eq (periodic_card_mul hper (N / L + 1))⟩
+  -- Squeeze `partialDensity` between `c / L - c / N` and `c / L + c / N`.
   have hzero_c : Tendsto (fun N : ℕ => (c : ℝ) / (N : ℝ)) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
-  have hzero_L : Tendsto (fun N : ℕ => (L : ℝ) / (N : ℝ)) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
   have hlower_tendsto :
       Tendsto (fun N : ℕ => (c : ℝ) / (L : ℝ) - (c : ℝ) / (N : ℝ)) atTop (𝓝 ((c : ℝ) / (L : ℝ))) := by
     simpa using tendsto_const_nhds.sub hzero_c
   have hupper_tendsto :
-      Tendsto (fun N : ℕ => (c : ℝ) / (L : ℝ) + (L : ℝ) / (N : ℝ)) atTop (𝓝 ((c : ℝ) / (L : ℝ))) := by
-    simpa using tendsto_const_nhds.add hzero_L
+      Tendsto (fun N : ℕ => (c : ℝ) / (L : ℝ) + (c : ℝ) / (N : ℝ)) atTop (𝓝 ((c : ℝ) / (L : ℝ))) := by
+    simpa using tendsto_const_nhds.add hzero_c
+  have hL_pos : (0 : ℝ) < (L : ℝ) := by exact_mod_cast hL
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlower_tendsto hupper_tendsto ?_ ?_
   · filter_upwards [eventually_ge_atTop 1] with N hN
     have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN
-    have hL_pos : (0 : ℝ) < (L : ℝ) := by exact_mod_cast hL
-    rw [partialDensity_eq_filter_card]
+    rw [partialDensity_eq_filter_card, le_div_iff₀ hN_pos]
     have hlow : ((N / L : ℕ) : ℝ) * (c : ℝ) ≤ (((Finset.range N).filter (· ∈ S)).card : ℝ) := by
       exact_mod_cast (hcount N).1
     have hdiv_ge : (N : ℝ) / (L : ℝ) - 1 ≤ ((N / L : ℕ) : ℝ) := by
@@ -185,53 +150,41 @@ private lemma hasDensity_of_periodic {S : Set ℕ} {L : ℕ} (hL : 0 < L)
         have := Nat.mod_lt N hL
         nlinarith
       have hremR : (N : ℝ) < (((N / L : ℕ) : ℝ) + 1) * (L : ℝ) := by exact_mod_cast hrem
-      have := (div_lt_iff₀ hL_pos).mpr hremR
-      linarith
-    have hc_nn : (0 : ℝ) ≤ (c : ℝ) := Nat.cast_nonneg c
-    have hnum : ((N : ℝ) / (L : ℝ) - 1) * (c : ℝ) ≤ (((Finset.range N).filter (· ∈ S)).card : ℝ) :=
-      (mul_le_mul_of_nonneg_right hdiv_ge hc_nn).trans hlow
-    rw [le_div_iff₀ hN_pos]
-    have hrewrite : ((c : ℝ) / (L : ℝ) - (c : ℝ) / (N : ℝ)) * (N : ℝ) =
+      linarith [(div_lt_iff₀ hL_pos).mpr hremR]
+    have hnum := (mul_le_mul_of_nonneg_right hdiv_ge (Nat.cast_nonneg c)).trans hlow
+    have hrew : ((c : ℝ) / (L : ℝ) - (c : ℝ) / (N : ℝ)) * (N : ℝ) =
         ((N : ℝ) / (L : ℝ) - 1) * (c : ℝ) := by
       field_simp [hN_pos.ne', hL_pos.ne']
     linarith
   · filter_upwards [eventually_ge_atTop 1] with N hN
     have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN
-    have hL_pos : (0 : ℝ) < (L : ℝ) := by exact_mod_cast hL
-    rw [partialDensity_eq_filter_card]
-    have hhi : (((Finset.range N).filter (· ∈ S)).card : ℝ) ≤ ((N / L : ℕ) : ℝ) * (c : ℝ) + (L : ℝ) := by
+    rw [partialDensity_eq_filter_card, div_le_iff₀ hN_pos]
+    have hhi : (((Finset.range N).filter (· ∈ S)).card : ℝ) ≤ (((N / L : ℕ) : ℝ) + 1) * (c : ℝ) := by
       exact_mod_cast (hcount N).2
     have hdiv_le : ((N / L : ℕ) : ℝ) ≤ (N : ℝ) / (L : ℝ) := by
       rw [le_div_iff₀ hL_pos]
       exact_mod_cast Nat.div_mul_le_self N L
-    have hc_nn : (0 : ℝ) ≤ (c : ℝ) := Nat.cast_nonneg c
-    have hmul_le : ((N / L : ℕ) : ℝ) * (c : ℝ) ≤ (N : ℝ) / (L : ℝ) * (c : ℝ) :=
-      mul_le_mul_of_nonneg_right hdiv_le hc_nn
-    rw [div_le_iff₀ hN_pos]
-    have hrewrite : ((c : ℝ) / (L : ℝ) + (L : ℝ) / (N : ℝ)) * (N : ℝ) =
-        (N : ℝ) / (L : ℝ) * (c : ℝ) + (L : ℝ) := by
+    have hnum : (((Finset.range N).filter (· ∈ S)).card : ℝ) ≤ ((N : ℝ) / (L : ℝ) + 1) * (c : ℝ) :=
+      hhi.trans (mul_le_mul_of_nonneg_right (by linarith) (Nat.cast_nonneg c))
+    have hrew : ((c : ℝ) / (L : ℝ) + (c : ℝ) / (N : ℝ)) * (N : ℝ) =
+        ((N : ℝ) / (L : ℝ) + 1) * (c : ℝ) := by
       field_simp [hN_pos.ne', hL_pos.ne']
     linarith
+
+/-- `divSet m α` is periodic with period `∏ d ∈ validDivisors m α, d`. -/
+private lemma divSet_periodic (m : ℕ) (α : ℝ) :
+    ∀ n, n + ∏ d ∈ validDivisors m α, d ∈ divSet m α ↔ n ∈ divSet m α := fun n => by
+  simp only [divSet_eq_exists_validDivisors]
+  exact exists_congr fun d => and_congr_right fun hd =>
+    Nat.dvd_add_left (Finset.dvd_prod_of_mem _ hd)
 
 /-- For each `m` and `α`, the density of integers divisible by some `d ≡ 1 (mod m)`
 with `1 < d < exp (m ^ α)` exists. -/
 theorem density_exists (m : ℕ) (α : ℝ) : ∃ δ, HasDensity
     {n : ℕ | ∃ d, d ≡ 1 [MOD m] ∧ (d : ℝ) ∈ Set.Ioo 1 (exp (m ^ α)) ∧ d ∣ n} δ := by
-  let L : ℕ := ∏ d ∈ validDivisors m α, d
-  have hL : 0 < L :=
+  have hL : 0 < ∏ d ∈ validDivisors m α, d :=
     Finset.prod_pos fun d hd => Nat.zero_lt_of_lt (validDivisors_gt_one hd)
-  refine ⟨_, hasDensity_of_periodic hL fun n => ?_⟩
-  change n + L ∈ divSet m α ↔ n ∈ divSet m α
-  simp only [divSet_eq_exists_validDivisors]
-  constructor
-  · rintro ⟨d, hd, hdvd⟩
-    refine ⟨d, hd, ?_⟩
-    have hdL : d ∣ L := Finset.dvd_prod_of_mem _ hd
-    exact (Nat.dvd_add_left hdL).mp hdvd
-  · rintro ⟨d, hd, hdvd⟩
-    refine ⟨d, hd, ?_⟩
-    have hdL : d ∣ L := Finset.dvd_prod_of_mem _ hd
-    exact Nat.dvd_add hdvd hdL
+  exact ⟨_, hasDensity_of_periodic hL (divSet_periodic m α)⟩
 
 /-- Natural density `δ(m, α)` chosen by `Classical.epsilon` (matching `FormalConjectures`). -/
 noncomputable def δ (m : ℕ) (α : ℝ) : ℝ :=
@@ -247,94 +200,64 @@ private lemma delta_le_sum_inv (m : ℕ) (α : ℝ) :
     δ m α ≤ ∑ d ∈ validDivisors m α, (1 : ℝ) / (d : ℝ) := by
   classical
   set D := validDivisors m α
-  set B : ℝ := ∑ d ∈ D, (1 : ℝ) / (d : ℝ)
-  have hzero_D : Tendsto (fun N : ℕ => (D.card : ℝ) / (N : ℝ)) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
-  have hlim : Tendsto (fun N : ℕ => B + (D.card : ℝ) / (N : ℝ)) atTop (𝓝 B) := by
-    simpa using tendsto_const_nhds.add hzero_D
-  refine le_of_tendsto_of_tendsto (hasDensity_δ m α) hlim ?_
-  filter_upwards [eventually_ge_atTop 1] with N hN
-  have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN
-  change (divSet m α).partialDensity Set.univ N ≤ B + (D.card : ℝ) / (N : ℝ)
-  rw [partialDensity_eq_filter_card, div_le_iff₀ hN_pos]
-  -- Cover `divSet m α ∩ range N` by `{n < N | d ∣ n}` for `d ∈ D`.
-  have hcover : (Finset.range N).filter (· ∈ divSet m α) ⊆
-      D.biUnion fun d => (Finset.range N).filter (d ∣ ·) := by
+  set L : ℕ := ∏ d ∈ D, d
+  have hL : 0 < L := Finset.prod_pos fun d hd => Nat.zero_lt_of_lt (validDivisors_gt_one hd)
+  have hL_pos : (0 : ℝ) < (L : ℝ) := by exact_mod_cast hL
+  have hδ_eq : δ m α = (((Finset.range L).filter (· ∈ divSet m α)).card : ℝ) / (L : ℝ) := by
+    have huniq := tendsto_nhds_unique (hasDensity_δ m α)
+      (hasDensity_of_periodic hL (divSet_periodic m α))
+    rw [huniq]
+    change ((divSet m α ∩ Set.Iio L).ncard : ℝ) / (L : ℝ) = _
+    rw [show divSet m α ∩ Set.Iio L = ↑((Finset.range L).filter (· ∈ divSet m α)) by
+      ext x; simp [Set.mem_Iio, and_comm], Set.ncard_coe_finset]
+  rw [hδ_eq, div_le_iff₀ hL_pos]
+  have hcover : (Finset.range L).filter (· ∈ divSet m α) ⊆
+      D.biUnion fun d => (Finset.range L).filter (d ∣ ·) := by
     intro n hn
     simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_biUnion] at hn ⊢
     rcases (divSet_eq_exists_validDivisors m α n).mp hn.2 with ⟨d, hd, hdvd⟩
     exact ⟨d, hd, hn.1, hdvd⟩
-  have hmult_card : ∀ d ∈ D, (((Finset.range N).filter (d ∣ ·)).card : ℝ) ≤
-      (N : ℝ) / (d : ℝ) + 1 := by
+  have hcard_d : ∀ d ∈ D, (((Finset.range L).filter (d ∣ ·)).card : ℝ) = (L : ℝ) / (d : ℝ) := by
     intro d hd
     have hd_pos : 0 < d := Nat.zero_lt_of_lt (validDivisors_gt_one hd)
-    have hd_posR : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd_pos
-    have hinj : ((Finset.range N).filter (d ∣ ·)).card ≤ (Finset.range (N / d + 1)).card := by
-      refine Finset.card_le_card_of_injOn (fun n => n / d) ?_ ?_
-      · intro n hn
-        have hn' : n < N ∧ d ∣ n := by
-          simpa only [Finset.mem_coe, Finset.mem_filter, Finset.mem_range] using hn
-        rw [Finset.mem_coe, Finset.mem_range]
-        exact Nat.lt_succ_of_le (Nat.div_le_div_right hn'.1.le)
-      · intro a ha b hb hab
-        dsimp only at hab
-        have ha' : d ∣ a := (Finset.mem_filter.mp (Finset.mem_coe.mp ha)).2
-        have hb' : d ∣ b := (Finset.mem_filter.mp (Finset.mem_coe.mp hb)).2
-        have ha_eq := Nat.mul_div_cancel' ha'
-        have hb_eq := Nat.mul_div_cancel' hb'
-        rw [← ha_eq, ← hb_eq, hab]
-    have hnat : ((Finset.range N).filter (d ∣ ·)).card ≤ N / d + 1 := by
-      simpa using hinj
-    have hcast : (((Finset.range N).filter (d ∣ ·)).card : ℝ) ≤ ((N / d : ℕ) : ℝ) + 1 := by
-      exact_mod_cast hnat
-    have hdiv : ((N / d : ℕ) : ℝ) ≤ (N : ℝ) / (d : ℝ) := by
-      rw [le_div_iff₀ hd_posR]
-      exact_mod_cast Nat.div_mul_le_self N d
-    linarith
-  have hcard_nat : ((Finset.range N).filter (· ∈ divSet m α)).card ≤
-      ∑ d ∈ D, ((Finset.range N).filter (d ∣ ·)).card :=
+    have hdL : d ∣ L := Finset.dvd_prod_of_mem _ hd
+    have hsingle : ((Finset.range d).filter (d ∣ ·)).card = 1 := by
+      have heq : (Finset.range d).filter (d ∣ ·) = {0} := by
+        ext n
+        simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
+        exact ⟨fun ⟨hn, hdn⟩ => by
+          by_contra h0
+          have := Nat.le_of_dvd (Nat.pos_of_ne_zero h0) hdn
+          omega, fun h0 => by subst h0; exact ⟨hd_pos, dvd_zero d⟩⟩
+      rw [heq, Finset.card_singleton]
+    have hnat : ((Finset.range L).filter (d ∣ ·)).card = L / d := by
+      conv_lhs => rw [← Nat.div_mul_cancel hdL]
+      rw [periodic_card_mul (P := (d ∣ ·)) (fun _ => Nat.dvd_add_left dvd_rfl) (L / d),
+        hsingle, mul_one]
+    rw [hnat, Nat.cast_div hdL (by exact_mod_cast hd_pos.ne')]
+  have hcard_nat : ((Finset.range L).filter (· ∈ divSet m α)).card ≤
+      ∑ d ∈ D, ((Finset.range L).filter (d ∣ ·)).card :=
     (Finset.card_le_card hcover).trans Finset.card_biUnion_le
-  have hcard_real : (((Finset.range N).filter (· ∈ divSet m α)).card : ℝ) ≤
-      ∑ d ∈ D, ((N : ℝ) / (d : ℝ) + 1) := by
-    calc (((Finset.range N).filter (· ∈ divSet m α)).card : ℝ)
-        ≤ ∑ d ∈ D, (((Finset.range N).filter (d ∣ ·)).card : ℝ) := by exact_mod_cast hcard_nat
-      _ ≤ ∑ d ∈ D, ((N : ℝ) / (d : ℝ) + 1) := Finset.sum_le_sum hmult_card
-  have hrhs : ∑ d ∈ D, ((N : ℝ) / (d : ℝ) + 1) = (B + (D.card : ℝ) / (N : ℝ)) * (N : ℝ) := by
-    rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, mul_one,
-      add_mul, div_mul_cancel₀ _ hN_pos.ne']
-    congr 1
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun d _ => ?_
-    ring
-  linarith
+  calc (((Finset.range L).filter (· ∈ divSet m α)).card : ℝ)
+      ≤ ∑ d ∈ D, (((Finset.range L).filter (d ∣ ·)).card : ℝ) := by exact_mod_cast hcard_nat
+    _ = ∑ d ∈ D, (L : ℝ) / (d : ℝ) := Finset.sum_congr rfl hcard_d
+    _ = (∑ d ∈ D, (1 : ℝ) / (d : ℝ)) * (L : ℝ) := by
+        rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun _ _ => by ring
 
 /-- Elementary telescoping harmonic bound: `∑_{k=1}^K 1/k ≤ 1 + log K` for all `K ≥ 1`. -/
 private lemma harmonic_le_one_add_log : ∀ K : ℕ, 1 ≤ K →
     ∑ k ∈ Finset.Icc 1 K, (1 : ℝ) / (k : ℝ) ≤ 1 + Real.log (K : ℝ) := by
   intro K hK
   induction K, hK using Nat.le_induction with
-  | base =>
-    simp
+  | base => simp
   | succ K hK ih =>
+    rw [Finset.sum_Icc_succ_top (by omega)]
     have hK_pos : (0 : ℝ) < (K : ℝ) := by exact_mod_cast hK
-    have hK1_pos : (0 : ℝ) < (K : ℝ) + 1 := by linarith
-    have hsplit : ∑ k ∈ Finset.Icc 1 (K + 1), (1 : ℝ) / (k : ℝ) =
-        (∑ k ∈ Finset.Icc 1 K, (1 : ℝ) / (k : ℝ)) + 1 / ((K : ℝ) + 1) := by
-      have : Finset.Icc 1 (K + 1) = insert (K + 1) (Finset.Icc 1 K) := by
-        ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-      rw [this, Finset.sum_insert (by simp), add_comm]
-      push_cast; rfl
-    have hstep : 1 / ((K : ℝ) + 1) ≤ Real.log ((K : ℝ) + 1) - Real.log (K : ℝ) := by
-      have hexp : (K : ℝ) / ((K : ℝ) + 1) ≤ Real.exp (-(1 / ((K : ℝ) + 1))) := by
-        have h1 := Real.add_one_le_exp (-(1 / ((K : ℝ) + 1)))
-        have heq : -(1 / ((K : ℝ) + 1)) + 1 = (K : ℝ) / ((K : ℝ) + 1) := by
-          field_simp [hK1_pos.ne']; ring
-        linarith
-      have hlog := Real.log_le_log (div_pos hK_pos hK1_pos) hexp
-      rw [Real.log_div hK_pos.ne' hK1_pos.ne', Real.log_exp] at hlog
-      linarith
-    rw [hsplit]
-    push_cast
+    have hK1_pos : (0 : ℝ) < ((K + 1 : ℕ) : ℝ) := by positivity
+    have hlog := Real.log_le_sub_one_of_pos (div_pos hK_pos hK1_pos)
+    rw [Real.log_div hK_pos.ne' hK1_pos.ne'] at hlog
+    have hsub : 1 - (K : ℝ) / ((K + 1 : ℕ) : ℝ) = 1 / ((K + 1 : ℕ) : ℝ) := by
+      push_cast; field_simp; ring
     linarith
 
 /-- Erdős Problem 697 (`variants.delta_lt`): for every `m > 0` and `α : ℝ`,
