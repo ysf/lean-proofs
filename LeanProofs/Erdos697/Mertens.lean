@@ -994,13 +994,13 @@ theorem div_totient_le {m : ℕ} (hm : 3 ≤ m) :
     refine hle1.trans ?_
     rw [← Finset.prod_sdiff hsub]
     refine le_mul_of_one_le_left (Finset.prod_nonneg fun _ _ => (Real.exp_pos _).le) ?_
-    rw [← Finset.prod_const_one]
-    refine prod_le_prod_real _ _ _ (fun _ _ => zero_le_one) fun p hp => ?_
+    rw [← Real.exp_sum]
+    refine Real.one_le_exp (Finset.sum_nonneg fun p hp => ?_)
     have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast (Finset.mem_filter.mp (Finset.sdiff_subset hp)).2.two_le
     have hp0 : (0 : ℝ) ≤ p := by linarith
     have hp1 : (0 : ℝ) ≤ (p : ℝ) - 1 := by linarith
-    exact Real.one_le_exp (add_nonneg (div_nonneg zero_le_one hp0)
-      (div_nonneg zero_le_one (mul_nonneg hp0 hp1)))
+    exact add_nonneg (div_nonneg zero_le_one hp0)
+      (div_nonneg zero_le_one (mul_nonneg hp0 hp1))
   rw [← Real.exp_sum, Finset.sum_add_distrib] at hstep1
   have hsum1 : ∑ p ∈ (Finset.Icc 1 m).filter Nat.Prime, (1 / (p : ℝ)) ≤ Real.log (Real.log m) + 20 := by
     have := (abs_le.mp (abs_sum_primesLE_inv_sub_log_log_le m hm)).2
