@@ -52,24 +52,28 @@ $|\overline{N}(S)|$.
 
 ### Step 1: A connectivity lower bound on $\Delta$
 
-Every vertex $v \in R = N(I) \subseteq V \setminus I$ has all its $I$-neighbors forming an
-independent set inside $N_G(v)$, so $l(v) \ge |N_I(v)|$, where $N_I(v) = N_G(v) \cap I$.
+We prove $\sum_{v \in V(G)} (l(v) - 1) \ge |I| - 1$ for every connected graph $G$ and every
+independent set $I \subseteq V(G)$, by strong induction on $n = |V(G)|$.
 
-Link two vertices of $I$ whenever they share a common neighbor in $R$, and partition $I$ into the
-connected components $C_1, \dots, C_c$ of this two-step relation. Each $v \in R$ has all its
-$I$-neighbors inside a single component $C_j$, so $R$ partitions into sets $R_1, \dots, R_c$.
+- If $|I| \le 1$, the left-hand side is non-negative and the right-hand side is $0$, so the
+  inequality holds trivially.
+- Otherwise $|I| \ge 2$. Pick two distinct vertices $a, b \in I$. Since $G$ is connected, there is
+  a walk from $a$ to $b$; its first step moves to a neighbor $u$ of $a$, and because $I$ is
+  independent we have $u \notin I$.
+- Delete $u$ and decompose $H = G - u$ into its connected components. Let $\mathcal{A}$ be the
+  family of $k = |\mathcal{A}| \ge 1$ connected components of $H$ that intersect $I$.
+- Since $G$ is connected, every component $C \in \mathcal{A}$ contains at least one neighbor
+  $w_C \in C$ of $u$ (take the last vertex before $u$ on a walk from any vertex of $C$ to $u$).
+  Distinct components of $H$ have no edges between them, so $\{w_C : C \in \mathcal{A}\}$ is an
+  independent subset of $N_G(u)$ of size $k$, giving $l(u) \ge k$.
+- Each component $C \in \mathcal{A}$ induces a connected subgraph $H[C]$ with $|C| \le n - 1 < n$
+  and independent set $I \cap C$ of size at least $1$. Moreover, restricting to an induced subgraph
+  cannot increase neighborhood independence numbers, so $l_{H[C]}(v) \le l_G(v)$ for every
+  $v \in C$. Applying the induction hypothesis to each $H[C]$ and summing with $u$ yields
+  $$\sum_{v \in V(G)} (l(v) - 1) \ge (l(u) - 1) + \sum_{C \in \mathcal{A}} \sum_{v \in C} (l(v) - 1)
+    \ge (k - 1) + \sum_{C \in \mathcal{A}} (|I \cap C| - 1) = |I| - 1.$$
 
-- Adding a clique on $N_I(v)$ reduces the number of connected components inside $C_j$ by at most
-  $|N_I(v)| - 1$. Summing over $v \in R_j$ gives
-  $$\sum_{v \in R_j} (|N_I(v)| - 1) \ge |C_j| - 1.$$
-- If $c = 1$, this directly yields $\Delta \ge |C_1| - 1 = \alpha - 1$.
-- If $c \ge 2$, connectedness of $G$ gives a boundary edge $xy$ leaving $C_j \cup R_j$ for each
-  component $C_j$. Necessarily $x \in R_j$, and $y$ has no edge to $N_I(x)$ (otherwise $y$ would
-  belong to $C_j \cup R_j$). Hence $N_I(x) \cup \{y\}$ is an independent subset of $N_G(x)$,
-  raising $l(x)$ to at least $|N_I(x)| + 1$. Each component gains $+1$, giving
-  $$\Delta \ge \sum_{j=1}^c |C_j| = \alpha > \alpha - 1.$$
-
-In all cases, $\Delta \ge \alpha - 1$.
+Taking $I$ to be a maximum independent set gives $\Delta \ge \alpha - 1$.
 
 ### Step 2: A degree-counting lower bound on $\Delta$
 
