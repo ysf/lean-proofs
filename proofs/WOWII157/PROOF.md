@@ -23,8 +23,8 @@ The inequality is **true** and follows from a single breadth-first search (BFS) 
    - Every pendant vertex $y \in V(G)$ ($\deg_G(y) = 1$) satisfies $1 \le \deg_T(y) \le \deg_G(y) = 1$, so $y$ is a leaf of $T$.
    - Every vertex $x \in R(v_0)$ has maximum distance $\operatorname{rad}(G) \ge 1$ from $v_0$, so no vertex can have $x$ as its BFS parent. Thus $x$ is adjacent only to $\mathrm{parent}(x)$ in $T$, making $x$ a leaf of $T$.
 4. **Disjointness & edge count (`two_mul_internalEdges_le_sq`):**
-   Let $A = \{ x \in R(v_0) : \deg_G(x) \ge 2 \}$. Then $A$ is disjoint from the pendant vertices of $G$, and every edge $xy \in E(R(v_0))$ has both endpoints in $A$ (each endpoint has both the other endpoint in $R(v_0)$ and its BFS parent outside $R(v_0)$). By the handshaking lemma on $G[A]$,
-   $$2 |E(R(v_0))| \le 2 |E(A)| = \sum_{x \in A} \deg_{G[A]}(x) \le |A|^2 \implies \sqrt{2 |E(R(v_0))|} \le |A|.$$
+   Let $A = \{ x \in R(v_0) : \deg_G(x) \ge 2 \}$. Then $A$ is disjoint from the pendant vertices of $G$, and every edge $xy \in E(R(v_0))$ has both endpoints in $A$ (each endpoint has both the other endpoint in $R(v_0)$ and its BFS parent outside $R(v_0)$). Mapping each edge $\{x, y\} \in E(A)$ to its two ordered pairs $(x, y), (y, x) \in A \times A$ gives
+   $$2 |E(R(v_0))| \le 2 |E(A)| \le |A \times A| = |A|^2 \implies \sqrt{2 |E(R(v_0))|} \le |A|.$$
 5. **Conclusion:**
    $$f_1(G) + \sqrt{2 |E(R(v_0))|} \le f_1(G) + |A| \le |\operatorname{leaves}(T)| \le L_s(G).$$
 

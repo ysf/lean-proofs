@@ -30,14 +30,14 @@ The inequality is **true** and follows from a clean dichotomy on $p(\overline{G}
 
    We prove this by strong induction on $n = |V(G)|$:
    - **No $2$-vertex graph works (`three_le_card_of_connected_and_compl`):** If $G$ and $\overline{G}$ are both connected, then $|V| \ge 3$.
-   - **Delete a non-cut-vertex (`exists_noncut_vertex`):** Fix any root $r \in V$ and choose $x_0$ maximizing the graph distance $d_G(r, x_0)$. Every shortest path from $r$ to any $y \ne x_0$ avoids $x_0$, so $H = G - x_0$ is connected on $n - 1 \ge 2$ vertices.
-   - **Subcase A ($\overline{H}$ is connected):** By the induction hypothesis, $H$ already contains an induced $P_4$, which is an induced $P_4$ in $G$.
-   - **Subcase B ($\overline{H}$ is disconnected):** Since $G$ is connected, $x_0$ has a neighbor $u \in V(H)$ in $G$. Pick $z \in V(H)$ in a different connected component of $\overline{H}$ than $u$. Because $\overline{G}$ is connected, any $\overline{G}$-walk from $u$ to $z$ must pass through $x_0$:
-     - The vertex $w$ immediately before the first hit of $x_0$ lies in the $\overline{H}$-component of $u$ and is non-adjacent to $x_0$ in $G$.
-     - Walking in reverse from $z$ to $u$, the vertex $c$ immediately before the first hit of $x_0$ lies outside the $\overline{H}$-component of $u$ and is non-adjacent to $x_0$ in $G$.
-     - Along an $\overline{H}$-walk from $u$ (adjacent to $x_0$ in $G$) to $w$ (non-adjacent to $x_0$ in $G$), some edge $ab$ of $\overline{H}$ crosses from a $G$-neighbor $a$ of $x_0$ to a $G$-non-neighbor $b$ of $x_0$.
-     - Since $a, b$ lie in the $\overline{H}$-component of $u$ while $c$ does not, neither $ac$ nor $bc$ is an edge of $\overline{H}$, so both $ac$ and $bc$ are edges of $G$.
-     - Thus $[x_0, a, c, b]$ has edges $x_0 a, a c, c b$ and non-edges $x_0 c, x_0 b, a b$: an induced $P_4$ in $G$.
+   - **Delete any vertex $x_0 \in V$:** Let $H = G - x_0$ on $n - 1 \ge 2$ vertices.
+   - **Case 1 (Both $H$ and $\overline{H}$ are connected):** By the induction hypothesis, $H$ already contains an induced $P_4$, which is an induced $P_4$ in $G$.
+   - **Case 2 ($\overline{H}$ is disconnected, `exists_induced_P4_of_compl_not_connected`):** Since $G$ is connected, $x_0$ has a neighbor $u \in V(H)$ in $G$. Pick $z \in V(H)$ in a different connected component of $\overline{H}$ than $u$. Because $\overline{G}$ is connected, any $\overline{G}$-walk from $u$ or $z$ to $x_0$ yields:
+     - a vertex $w$ in the $\overline{H}$-component of $u$ that is non-adjacent to $x_0$ in $G$ (just before first hitting $x_0$);
+     - a vertex $c$ in the $\overline{H}$-component of $z$ (hence outside $u$'s component) that is non-adjacent to $x_0$ in $G$;
+     - along an $\overline{H}$-walk from $u$ ($G$-adjacent to $x_0$) to $w$ (not $G$-adjacent to $x_0$), a crossing edge $ab$ of $\overline{H}$ with $x_0 a \in E(G)$ and $x_0 b \notin E(G)$.
+     Since $a, b$ lie in $u$'s $\overline{H}$-component while $c$ does not, neither $ac$ nor $bc$ is an edge of $\overline{H}$, so both $ac$ and $bc$ are edges of $G$. Thus $[x_0, a, c, b]$ is an induced $P_4$ in $G$.
+   - **Case 3 ($H$ is disconnected):** Apply Case 2 to $\overline{G}$ to get an induced $P_4$ $[a, b, c, d]$ in $\overline{G}$; since $P_4$ is self-complementary, $[b, d, a, c]$ is an induced $P_4$ in $G$ (`isInducedPath_of_compl_P4`).
 
    Consequently $\mathrm{path}(G) \ge 4 = \frac{4}{1} = \frac{4}{p(\overline{G})}$.
 
