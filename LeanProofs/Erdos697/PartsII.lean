@@ -165,6 +165,87 @@ lemma periodic_density_le_delta {m Q : ℕ} {α : ℝ} (hQ : 0 < Q)
     field_simp [hN_pos.ne', hQ_pos.ne']
   linarith
 
+/-- For any unit complex number `z`, `‖1 + z‖^2 = 2 * (1 + z.re)`. -/
+private lemma norm_one_add_sq {z : ℂ} (hz : ‖z‖ = 1) :
+    ‖(1 : ℂ) + z‖ ^ 2 = 2 * (1 + z.re) := by
+  have hnsq := Complex.normSq_eq_norm_sq z
+  rw [hz, Complex.normSq_apply] at hnsq
+  rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+  simp only [Complex.add_re, Complex.one_re, Complex.add_im, Complex.one_im, zero_add]
+  linarith
+
+/-- Parseval identity on `(ZMod m)ˣ`: `φ(m) * ∑ g, (c g)^2 = ∑ χ, ‖∑ g, (c g : ℂ) * χ g‖^2`. -/
+private lemma parseval_zmod_units {m : ℕ} [NeZero m] (c : (ZMod m)ˣ → ℝ) :
+    (Nat.totient m : ℝ) * ∑ g : (ZMod m)ˣ, (c g) ^ 2 =
+      ∑ χ : DirichletCharacter ℂ m, ‖∑ g : (ZMod m)ˣ, (c g : ℂ) * χ (g : ZMod m)‖ ^ 2 := by
+  let F : DirichletCharacter ℂ m → ℂ := fun χ => ∑ g : (ZMod m)ˣ, (c g : ℂ) * χ (g : ZMod m)
+  have hC : ((Nat.totient m : ℝ) * ∑ g : (ZMod m)ˣ, (c g) ^ 2 : ℂ) =
+      ∑ χ : DirichletCharacter ℂ m, (starRingEnd ℂ (F χ)) * F χ := by
+    have hconj : ∀ χ : DirichletCharacter ℂ m,
+        starRingEnd ℂ (F χ) = ∑ g : (ZMod m)ˣ, (c g : ℂ) * χ ((g : ZMod m)⁻¹) := by
+      intro χ
+      simp only [F, map_sum, map_mul, Complex.conj_ofReal]
+      refine Finset.sum_congr rfl fun g _ => ?_
+      congr 1
+      have hinv_u : ((g⁻¹ : (ZMod m)ˣ) : ZMod m) = (g : ZMod m)⁻¹ := by
+        have h1 : (g : ZMod m)⁻¹ * (g : ZMod m) = 1 :=
+          (ZMod.inv_mul_eq_one_of_isUnit g.isUnit (g : ZMod m)).mpr rfl
+        have h2 : (g : ZMod m) * ((g⁻¹ : (ZMod m)ˣ) : ZMod m) = 1 := by
+          rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
+        calc ((g⁻¹ : (ZMod m)ˣ) : ZMod m)
+            = ((g : ZMod m)⁻¹ * (g : ZMod m)) * ((g⁻¹ : (ZMod m)ˣ) : ZMod m) := by rw [h1, one_mul]
+          _ = (g : ZMod m)⁻¹ * ((g : ZMod m) * ((g⁻¹ : (ZMod m)ˣ) : ZMod m)) := mul_assoc _ _ _
+          _ = (g : ZMod m)⁻¹ := by rw [h2, mul_one]
+      have hinv : χ ((g : ZMod m)⁻¹) = (χ (g : ZMod m))⁻¹ := by
+        rw [← hinv_u]
+        have hmul : χ (g : ZMod m) * χ ((g⁻¹ : (ZMod m)ˣ) : ZMod m) = 1 := by
+          rw [← map_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, map_one]
+        exact inv_eq_of_mul_eq_one_right hmul |>.symm
+      have hconj_eq : starRingEnd ℂ (χ (g : ZMod m)) = (χ (g : ZMod m))⁻¹ := by
+        have h1 : (χ (g : ZMod m)) * starRingEnd ℂ (χ (g : ZMod m)) = 1 := by
+          rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, norm_dirichlet_unit_eq_one χ g]; norm_num
+        exact inv_eq_of_mul_eq_one_right h1 |>.symm
+      rw [hinv, hconj_eq]
+    simp_rw [hconj, F, Finset.sum_mul, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    have hcomm : ∑ g₁ : (ZMod m)ˣ, ∑ χ : DirichletCharacter ℂ m, ∑ g₂ : (ZMod m)ˣ,
+          (c g₁ : ℂ) * χ ((g₁ : ZMod m)⁻¹) * ((c g₂ : ℂ) * χ (g₂ : ZMod m)) =
+        ∑ g₁ : (ZMod m)ˣ, ∑ g₂ : (ZMod m)ˣ,
+          (c g₁ : ℂ) * (c g₂ : ℂ) *
+            ∑ χ : DirichletCharacter ℂ m, χ ((g₁ : ZMod m)⁻¹) * χ (g₂ : ZMod m) := by
+      refine Finset.sum_congr rfl fun g₁ _ => ?_
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun g₂ _ => ?_
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun _ _ => by ring
+    rw [hcomm]
+    have horth : ∀ g₁ g₂ : (ZMod m)ˣ,
+        ∑ χ : DirichletCharacter ℂ m, χ ((g₁ : ZMod m)⁻¹) * χ (g₂ : ZMod m) =
+          if g₁ = g₂ then (Nat.totient m : ℂ) else 0 := by
+      intro g₁ g₂
+      rw [DirichletCharacter.sum_char_inv_mul_char_eq ℂ g₁.isUnit (g₂ : ZMod m)]
+      simp [Units.ext_iff]
+    simp_rw [horth]
+    have hdiag : ∑ g₁ : (ZMod m)ˣ, ∑ g₂ : (ZMod m)ˣ,
+          (c g₁ : ℂ) * (c g₂ : ℂ) * (if g₁ = g₂ then (Nat.totient m : ℂ) else 0) =
+        ∑ g₁ : (ZMod m)ˣ, (c g₁ : ℂ) ^ 2 * (Nat.totient m : ℂ) := by
+      refine Finset.sum_congr rfl fun g₁ _ => ?_
+      rw [Finset.sum_eq_single g₁]
+      · simp [sq]
+      · intro g₂ _ hne; simp [hne.symm]
+      · intro h; exact absurd (Finset.mem_univ g₁) h
+    rw [hdiag, ← Finset.sum_mul, mul_comm]
+    push_cast; rfl
+  have hre := congrArg Complex.re hC
+  have hlhs : ((Nat.totient m : ℝ) * ∑ g : (ZMod m)ˣ, (c g) ^ 2 : ℂ).re =
+      (Nat.totient m : ℝ) * ∑ g : (ZMod m)ˣ, (c g) ^ 2 := by norm_cast
+  have hrhs : (∑ χ : DirichletCharacter ℂ m, (starRingEnd ℂ (F χ)) * F χ).re =
+      ∑ χ : DirichletCharacter ℂ m, ‖F χ‖ ^ 2 := by
+    rw [Complex.re_sum]
+    refine Finset.sum_congr rfl fun χ _ => ?_
+    rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]; norm_cast
+  linarith
+
 /-- For any finite set `S` of primes all coprime to `m` (`m ≥ 1`), define the set of subset products
     in `(ZMod m)ˣ` via `unitOfCoprime`. The number of uncovered residue classes `g ∉ A(S)` satisfies
     the exact Parseval bound:
@@ -230,80 +311,9 @@ theorem card_uncovered_units_mul_two_pow_le {m : ℕ} [NeZero m]
       have hcop : p.Coprime m := hS p (Finset.mem_powerset.mp hI hp)
       rw [Units.coeHom_apply, show u p = ZMod.unitOfCoprime p hcop from by dsimp only [u]; split_ifs; rfl, ZMod.coe_unitOfCoprime]
     rw [h2, Finset.prod_one_add]
-  -- Exact Parseval identity on `(ZMod m)ˣ`:
-  -- `φ(m) * ∑ g, (c g)^2 = ∑ χ, ‖F χ‖^2`!
+  -- Exact Parseval identity on `(ZMod m)ˣ`: `φ(m) * ∑ g, (c g)^2 = ∑ χ, ‖F χ‖^2`.
   have hparseval : (Nat.totient m : ℝ) * ∑ g : (ZMod m)ˣ, (c g) ^ 2 =
-      ∑ χ : DirichletCharacter ℂ m, ‖F χ‖ ^ 2 := by
-    -- Compute in `ℂ` using `DirichletCharacter.sum_char_inv_mul_char_eq` and take `.re`!
-    have hC : ((Nat.totient m : ℝ) * ∑ g : (ZMod m)ˣ, (c g) ^ 2 : ℂ) =
-        ∑ χ : DirichletCharacter ℂ m, (starRingEnd ℂ (F χ)) * F χ := by
-      have hconj : ∀ χ : DirichletCharacter ℂ m,
-          starRingEnd ℂ (F χ) = ∑ g : (ZMod m)ˣ, (c g : ℂ) * χ ((g⁻¹ : (ZMod m)ˣ) : ZMod m) := by
-        intro χ
-        simp only [F, map_sum, map_mul, Complex.conj_ofReal]
-        refine Finset.sum_congr rfl fun g _ => ?_
-        congr 1
-        have hinv : χ ((g⁻¹ : (ZMod m)ˣ) : ZMod m) = (χ (g : ZMod m))⁻¹ := by
-          have hmul : χ (g : ZMod m) * χ ((g⁻¹ : (ZMod m)ˣ) : ZMod m) = 1 := by
-            rw [← map_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, map_one]
-          exact inv_eq_of_mul_eq_one_right hmul |>.symm
-        have hnorm1 : ‖χ (g : ZMod m)‖ = 1 := norm_dirichlet_unit_eq_one χ g
-        have hconj_eq : starRingEnd ℂ (χ (g : ZMod m)) = (χ (g : ZMod m))⁻¹ := by
-          have h1 : (χ (g : ZMod m)) * starRingEnd ℂ (χ (g : ZMod m)) = 1 := by
-            rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hnorm1]; norm_num
-          exact inv_eq_of_mul_eq_one_right h1 |>.symm
-        rw [hinv, hconj_eq]
-      simp_rw [hconj, F, Finset.sum_mul, Finset.mul_sum]
-      rw [Finset.sum_comm]
-      have hcomm : ∑ g₁ : (ZMod m)ˣ, ∑ χ : DirichletCharacter ℂ m, ∑ g₂ : (ZMod m)ˣ,
-            (c g₁ : ℂ) * χ ((g₁⁻¹ : (ZMod m)ˣ) : ZMod m) * ((c g₂ : ℂ) * χ (g₂ : ZMod m)) =
-          ∑ g₁ : (ZMod m)ˣ, ∑ g₂ : (ZMod m)ˣ,
-            (c g₁ : ℂ) * (c g₂ : ℂ) *
-              ∑ χ : DirichletCharacter ℂ m, χ ((g₁ : ZMod m)⁻¹) * χ (g₂ : ZMod m) := by
-        refine Finset.sum_congr rfl fun g₁ _ => ?_
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun g₂ _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun χ _ => ?_
-        have hinv_eq : ((g₁⁻¹ : (ZMod m)ˣ) : ZMod m) = (g₁ : ZMod m)⁻¹ := by
-          have h1 : (g₁ : ZMod m)⁻¹ * (g₁ : ZMod m) = 1 :=
-            (ZMod.inv_mul_eq_one_of_isUnit g₁.isUnit (g₁ : ZMod m)).mpr rfl
-          have h2 : (g₁ : ZMod m) * ((g₁⁻¹ : (ZMod m)ˣ) : ZMod m) = 1 := by
-            rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-          calc ((g₁⁻¹ : (ZMod m)ˣ) : ZMod m)
-              = ((g₁ : ZMod m)⁻¹ * (g₁ : ZMod m)) * ((g₁⁻¹ : (ZMod m)ˣ) : ZMod m) := by rw [h1, one_mul]
-            _ = (g₁ : ZMod m)⁻¹ * ((g₁ : ZMod m) * ((g₁⁻¹ : (ZMod m)ˣ) : ZMod m)) := mul_assoc _ _ _
-            _ = (g₁ : ZMod m)⁻¹ := by rw [h2, mul_one]
-        rw [hinv_eq]; ring
-      rw [hcomm]
-      have horth : ∀ g₁ g₂ : (ZMod m)ˣ,
-          ∑ χ : DirichletCharacter ℂ m, χ ((g₁ : ZMod m)⁻¹) * χ (g₂ : ZMod m) =
-            if g₁ = g₂ then (Nat.totient m : ℂ) else 0 := by
-        intro g₁ g₂
-        rw [DirichletCharacter.sum_char_inv_mul_char_eq ℂ g₁.isUnit (g₂ : ZMod m)]
-        simp [Units.ext_iff]
-      simp_rw [horth]
-      have hdiag : ∑ g₁ : (ZMod m)ˣ, ∑ g₂ : (ZMod m)ˣ,
-            (c g₁ : ℂ) * (c g₂ : ℂ) * (if g₁ = g₂ then (Nat.totient m : ℂ) else 0) =
-          ∑ g₁ : (ZMod m)ˣ, (c g₁ : ℂ) ^ 2 * (Nat.totient m : ℂ) := by
-        refine Finset.sum_congr rfl fun g₁ _ => ?_
-        rw [Finset.sum_eq_single g₁]
-        · simp [sq]
-        · intro g₂ _ hne; simp [hne.symm]
-        · intro h; exact absurd (Finset.mem_univ g₁) h
-      rw [hdiag, ← Finset.sum_mul, mul_comm]
-      push_cast; rfl
-    have hre := congrArg Complex.re hC
-    have hlhs : ((Nat.totient m : ℝ) * ∑ g : (ZMod m)ˣ, (c g) ^ 2 : ℂ).re =
-        (Nat.totient m : ℝ) * ∑ g : (ZMod m)ˣ, (c g) ^ 2 := by
-      norm_cast
-    have hrhs : (∑ χ : DirichletCharacter ℂ m, (starRingEnd ℂ (F χ)) * F χ).re =
-        ∑ χ : DirichletCharacter ℂ m, ‖F χ‖ ^ 2 := by
-      rw [Complex.re_sum]
-      refine Finset.sum_congr rfl fun χ _ => ?_
-      rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-      norm_cast
-    linarith
+      ∑ χ : DirichletCharacter ℂ m, ‖F χ‖ ^ 2 := parseval_zmod_units c
   -- Separate the principal character `χ = 1`, where `‖F 1‖^2 = (2^|S|)^2`!
   have hF1 : ‖F 1‖ ^ 2 = ((2 : ℝ) ^ S.card) ^ 2 := by
     rw [hF_eval 1]
@@ -353,25 +363,15 @@ theorem card_uncovered_units_mul_two_pow_le {m : ℕ} [NeZero m]
                 rw [Finset.sum_const, nsmul_eq_mul]
       _ ≤ ∑ g : (ZMod m)ˣ, (c g - (2 : ℝ) ^ S.card / (Nat.totient m : ℝ)) ^ 2 :=
           Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ => sq_nonneg _
-  -- Rewrite `‖F χ‖^2 = 2^|S| * ∏ p ∈ S, (1 + (χ p).re)` using `‖1 + χ p‖^2 = 2 * (1 + (χ p).re)`!
+  -- Rewrite `‖F χ‖^2 = 2^|S| * ∏ p ∈ S, (1 + (χ p).re)` using `norm_one_add_sq`.
   have hF_norm : ∀ χ : DirichletCharacter ℂ m,
       ‖F χ‖ ^ 2 = (2 : ℝ) ^ S.card * ∏ p ∈ S, (1 + (χ (p : ZMod m)).re) := by
     intro χ
     rw [hF_eval χ, norm_prod, ← Finset.prod_pow]
-    have hfactor : ∀ p ∈ S, ‖(1 : ℂ) + χ (p : ZMod m)‖ ^ 2 = 2 * (1 + (χ (p : ZMod m)).re) := by
-      intro p hp
-      have hcop : p.Coprime m := hS p hp
-      have hnorm1 : ‖χ (p : ZMod m)‖ = 1 := by
-        rw [← ZMod.coe_unitOfCoprime p hcop]
-        exact norm_dirichlet_unit_eq_one χ (ZMod.unitOfCoprime p hcop)
-      rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
-      have hnsq : (χ (p : ZMod m)).re * (χ (p : ZMod m)).re +
-          (χ (p : ZMod m)).im * (χ (p : ZMod m)).im = 1 := by
-        have := Complex.normSq_eq_norm_sq (χ (p : ZMod m))
-        rw [hnorm1, Complex.normSq_apply] at this
-        linarith
-      simp only [Complex.add_re, Complex.one_re, Complex.add_im, Complex.one_im, zero_add]
-      linarith
+    have hfactor : ∀ p ∈ S, ‖(1 : ℂ) + χ (p : ZMod m)‖ ^ 2 = 2 * (1 + (χ (p : ZMod m)).re) :=
+      fun p hp => norm_one_add_sq (by
+        rw [← ZMod.coe_unitOfCoprime p (hS p hp)]
+        exact norm_dirichlet_unit_eq_one χ (ZMod.unitOfCoprime p (hS p hp)))
     rw [Finset.prod_congr rfl hfactor, Finset.prod_mul_distrib, Finset.prod_const]
   rw [hvar] at hlow
   simp_rw [hF_norm, ← Finset.mul_sum] at hlow
@@ -643,9 +643,7 @@ theorem sum_primes_ap_inv_le {m x₁ x₂ : ℕ} (hm : 3 ≤ m)
       have hlr := Real.log_le_log (div_pos hk21_pos hk1_pos) hratio_le
       rw [Real.log_mul (by norm_num) (div_pos hlogx2_pos hlogx1_pos).ne',
         Real.log_div hlogx2_pos.ne' hlogx1_pos.ne'] at hlr
-      have hlog2_lt : Real.log 2 < 1 := by
-        calc Real.log 2 < Real.log (Real.exp 1) := Real.log_lt_log (by norm_num) (by linarith [Real.exp_one_gt_d9])
-          _ = 1 := Real.log_exp 1
+      have hlog2_lt := Mertens.log2_lt_one
       linarith
     linarith
   calc ∑ q ∈ (Finset.Ioc x₁ x₂).filter (fun q => q.Prime ∧ q ≡ r [MOD m]), (1 : ℝ) / (q : ℝ)
@@ -655,19 +653,8 @@ theorem sum_primes_ap_inv_le {m x₁ x₂ : ℕ} (hm : 3 ≤ m)
         Finset.sum_le_sum_of_subset_of_nonneg hcover fun _ _ _ => by positivity
     _ ≤ ∑ k ∈ Finset.Icc k₁ (k₂ - 1),
           ∑ q ∈ (Finset.Ioc (2 ^ k) (2 ^ (k + 1))).filter (fun q => q.Prime ∧ q ≡ r [MOD m]),
-            (1 : ℝ) / (q : ℝ) := by
-        have hbi : ∀ (S : Finset ℕ) (t : ℕ → Finset ℕ) (f : ℕ → ℝ),
-            (∀ a, 0 ≤ f a) → ∑ a ∈ S.biUnion t, f a ≤ ∑ i ∈ S, ∑ a ∈ t i, f a := by
-          intro S t f hf
-          induction S using Finset.induction_on with
-          | empty => simp
-          | @insert i s his ih =>
-            rw [Finset.biUnion_insert, Finset.sum_insert his]
-            have hunion : ∑ a ∈ t i ∪ s.biUnion t, f a ≤ (∑ a ∈ t i, f a) + ∑ a ∈ s.biUnion t, f a := by
-              have h := Finset.sum_union_inter (s₁ := t i) (s₂ := s.biUnion t) (f := f)
-              linarith [Finset.sum_nonneg (s := t i ∩ s.biUnion t) fun a _ => hf a]
-            linarith
-        exact hbi _ _ _ fun _ => by positivity
+            (1 : ℝ) / (q : ℝ) :=
+        Mertens.sum_biUnion_le _ _ _ fun _ => by positivity
     _ ≤ ∑ k ∈ Finset.Icc k₁ (k₂ - 1), 100 / ((Nat.totient m : ℝ) * (k : ℝ)) :=
         Finset.sum_le_sum hblock
     _ = (100 / (Nat.totient m : ℝ)) * ∑ k ∈ Finset.Icc k₁ (k₂ - 1), (1 : ℝ) / (k : ℝ) := by
@@ -960,48 +947,13 @@ theorem erdos_697.parts.ii {α : ℝ} (hα : 1 / Real.log (2 : ℝ) < α) :
     have : 3 ≤ m ^ 2 := by nlinarith
     omega
   -- Check `log x₁ ∈ [m^β - 1, m^β]` and `log x₂ ∈ [m^α / 2 - 1, m^α / 2]`.
-  have hlogx1_lo : (m : ℝ) ^ β - 1 ≤ Real.log (x₁ : ℝ) := by
-    have hexp_ge : Real.exp ((m : ℝ) ^ β - 1) ≤ (x₁ : ℝ) := by
-      have he1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-      have h1 : Real.exp ((m : ℝ) ^ β - 1) + 1 ≤ Real.exp ((m : ℝ) ^ β) := by
-        rw [Real.exp_sub]
-        have hbig : (2 : ℝ) ≤ Real.exp ((m : ℝ) ^ β) := by
-          calc (2 : ℝ) ≤ Real.exp 1 := he1
-            _ ≤ Real.exp ((m : ℝ) ^ β) := Real.exp_le_exp.mpr (by linarith)
-        have hdiv : Real.exp ((m : ℝ) ^ β) / Real.exp 1 ≤ Real.exp ((m : ℝ) ^ β) / 2 :=
-          div_le_div_of_nonneg_left (Real.exp_pos _).le (by norm_num) he1
-        linarith
-      linarith
-    calc (m : ℝ) ^ β - 1 = Real.log (Real.exp ((m : ℝ) ^ β - 1)) := (Real.log_exp _).symm
-      _ ≤ Real.log (x₁ : ℝ) := Real.log_le_log (Real.exp_pos _) hexp_ge
-  have hlogx1_hi : Real.log (x₁ : ℝ) ≤ (m : ℝ) ^ β := by
-    calc Real.log (x₁ : ℝ) ≤ Real.log (Real.exp ((m : ℝ) ^ β)) :=
-          Real.log_le_log (by exact_mod_cast (by omega : 0 < x₁)) hx1_le_exp
-      _ = (m : ℝ) ^ β := Real.log_exp _
-  have hlogx2_lo : (m : ℝ) ^ α / 2 - 1 ≤ Real.log (x₂ : ℝ) := by
-    have hma : (4 : ℝ) ≤ (m : ℝ) ^ α / 2 := by
-      have : (m : ℝ) ^ β ≤ (m : ℝ) ^ α / 2 := by
-        have h1 : (2 : ℝ) ≤ (β + δ₀) * Real.log (m : ℝ) + 2 := by
-          linarith [mul_nonneg (show (0 : ℝ) ≤ β + δ₀ by linarith) hlogm_pos.le]
-        nlinarith [Real.rpow_pos_of_pos hm_pos β]
-      linarith
-    have hexp_ge : Real.exp ((m : ℝ) ^ α / 2 - 1) ≤ (x₂ : ℝ) := by
-      have he1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-      have h1 : Real.exp ((m : ℝ) ^ α / 2 - 1) + 1 ≤ Real.exp ((m : ℝ) ^ α / 2) := by
-        rw [Real.exp_sub]
-        have hbig : (2 : ℝ) ≤ Real.exp ((m : ℝ) ^ α / 2) := by
-          calc (2 : ℝ) ≤ Real.exp 1 := he1
-            _ ≤ Real.exp ((m : ℝ) ^ α / 2) := Real.exp_le_exp.mpr (by linarith)
-        have hdiv : Real.exp ((m : ℝ) ^ α / 2) / Real.exp 1 ≤ Real.exp ((m : ℝ) ^ α / 2) / 2 :=
-          div_le_div_of_nonneg_left (Real.exp_pos _).le (by norm_num) he1
-        linarith
-      linarith
-    calc (m : ℝ) ^ α / 2 - 1 = Real.log (Real.exp ((m : ℝ) ^ α / 2 - 1)) := (Real.log_exp _).symm
-      _ ≤ Real.log (x₂ : ℝ) := Real.log_le_log (Real.exp_pos _) hexp_ge
-  have hlogx2_hi : Real.log (x₂ : ℝ) ≤ (m : ℝ) ^ α / 2 := by
-    calc Real.log (x₂ : ℝ) ≤ Real.log (Real.exp ((m : ℝ) ^ α / 2)) :=
-          Real.log_le_log (by exact_mod_cast (by omega : 0 < x₂)) hx2_le_exp
-      _ = (m : ℝ) ^ α / 2 := Real.log_exp _
+  have ⟨hlogx1_lo, hlogx1_hi⟩ := Mertens.log_floor_exp_bounds (by linarith : (1 : ℝ) ≤ (m : ℝ) ^ β)
+  have hma_ge1 : (1 : ℝ) ≤ (m : ℝ) ^ α / 2 := by
+    have h1 : (2 : ℝ) ≤ (β + δ₀) * Real.log (m : ℝ) + 2 := by
+      linarith [mul_nonneg (show (0 : ℝ) ≤ β + δ₀ by linarith) hlogm_pos.le]
+    have : (m : ℝ) ^ β ≤ (m : ℝ) ^ α / 2 := by nlinarith [Real.rpow_pos_of_pos hm_pos β]
+    linarith
+  have ⟨hlogx2_lo, hlogx2_hi⟩ := Mertens.log_floor_exp_bounds hma_ge1
   -- Define `P₁`, `P₂`, `Q₁`, `Q₂`.
   set P₁ : Finset ℕ := (Finset.Ioc (m ^ 2) x₁).filter Nat.Prime
   set P₂ : Finset ℕ := (Finset.Ioc x₁ x₂).filter Nat.Prime

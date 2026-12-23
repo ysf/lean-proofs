@@ -176,16 +176,8 @@ lemma divWeight_nonneg (d : ℕ) : 0 ≤ divWeight d := by
 
 lemma prod_le_prod_real (S : Finset ℕ) (f g : ℕ → ℝ)
     (hf : ∀ p ∈ S, 0 ≤ f p) (hfg : ∀ p ∈ S, f p ≤ g p) :
-    ∏ p ∈ S, f p ≤ ∏ p ∈ S, g p := by
-  induction S using Finset.induction_on with
-  | empty => simp
-  | @insert a s has ih =>
-    rw [Finset.prod_insert has, Finset.prod_insert has]
-    have hfa := hf a (Finset.mem_insert_self a s)
-    have hga := hfg a (Finset.mem_insert_self a s)
-    have hfs := Finset.prod_nonneg fun p hp => hf p (Finset.mem_insert_of_mem hp)
-    exact mul_le_mul hga (ih (fun p hp => hf p (Finset.mem_insert_of_mem hp))
-      (fun p hp => hfg p (Finset.mem_insert_of_mem hp))) hfs (hfa.trans hga)
+    ∏ p ∈ S, f p ≤ ∏ p ∈ S, g p :=
+  Mertens.prod_le_prod_real S f g hf hfg
 
 lemma divWeight_le_one (d : ℕ) : divWeight d ≤ 1 := by
   unfold divWeight
@@ -1267,19 +1259,8 @@ theorem sum_divWeight_div_le {α : ℝ} (hα1 : 1 ≤ α) (hα2 : α < 2) :
   set k₂ := Nat.log 2 x
   have hk1_le : k₁ ≤ k₂ := Nat.log_mono_right hy_le_x
   have hk1_ge : 600 * (Real.log (m : ℝ)) ^ 2 + 40 ≤ (k₁ : ℝ) := by
-    have hy_gt : Real.exp ((m : ℝ) ^ (1 / 3 : ℝ) - 1) ≤ (y : ℝ) := by
-      have he1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-      have hbig : (2 : ℝ) ≤ Real.exp ((m : ℝ) ^ (1 / 3 : ℝ)) := by
-        have h1 : (1 : ℝ) ≤ (m : ℝ) ^ (1 / 3 : ℝ) := by nlinarith
-        exact he1.trans (Real.exp_le_exp.mpr h1)
-      have h1 : Real.exp ((m : ℝ) ^ (1 / 3 : ℝ) - 1) + 1 ≤ Real.exp ((m : ℝ) ^ (1 / 3 : ℝ)) := by
-        rw [Real.exp_sub]
-        have := div_le_div_of_nonneg_left (Real.exp_pos ((m : ℝ) ^ (1 / 3 : ℝ))).le (by norm_num) he1
-        linarith
-      linarith [Nat.lt_floor_add_one (Real.exp ((m : ℝ) ^ (1 / 3 : ℝ)))]
-    have hlog_y : (m : ℝ) ^ (1 / 3 : ℝ) - 1 ≤ Real.log (y : ℝ) := by
-      calc (m : ℝ) ^ (1 / 3 : ℝ) - 1 = Real.log (Real.exp ((m : ℝ) ^ (1 / 3 : ℝ) - 1)) := (Real.log_exp _).symm
-        _ ≤ Real.log (y : ℝ) := Real.log_le_log (Real.exp_pos _) hy_gt
+    have hlog_y : (m : ℝ) ^ (1 / 3 : ℝ) - 1 ≤ Real.log (y : ℝ) :=
+      (Mertens.log_floor_exp_bounds (by nlinarith : (1 : ℝ) ≤ (m : ℝ) ^ (1 / 3 : ℝ))).1
     have h2k1 : (y : ℝ) < ((2 ^ (k₁ + 1) : ℕ) : ℝ) := by
       exact_mod_cast Nat.lt_pow_succ_log_self (by norm_num) y
     have hlog2k1 : Real.log (y : ℝ) ≤ ((k₁ + 1 : ℕ) : ℝ) * Real.log 2 := by
@@ -1560,23 +1541,9 @@ theorem erdos_697.parts.i {α : ℝ} (hα : α < 1 / Real.log (2 : ℝ)) :
     -- Mertens' 2nd bounds on `μ`: `α * log m - 21 ≤ μ ≤ α * log m + 20`.
     have hμ_bounds : α * Real.log (m : ℝ) - 21 ≤ μ ∧ μ ≤ α * Real.log (m : ℝ) + 20 := by
       have hmert := abs_le.mp (Mertens.abs_sum_primesLE_inv_sub_log_log_le x hx3)
-      have hlogx_hi : Real.log (x : ℝ) ≤ (m : ℝ) ^ α := by
-        calc Real.log (x : ℝ) ≤ Real.log (Real.exp ((m : ℝ) ^ α)) :=
-              Real.log_le_log (by exact_mod_cast (by omega : 0 < x)) (Nat.floor_le (Real.exp_pos _).le)
-          _ = (m : ℝ) ^ α := Real.log_exp _
-      have hlogx_lo : (m : ℝ) ^ α / 2 ≤ Real.log (x : ℝ) := by
-        have he1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-        have hexp_ge : Real.exp ((m : ℝ) ^ α - 1) ≤ (x : ℝ) := by
-          have hbig : (2 : ℝ) ≤ Real.exp ((m : ℝ) ^ α) := he1.trans (Real.exp_le_exp.mpr (by linarith))
-          have h1 : Real.exp ((m : ℝ) ^ α - 1) + 1 ≤ Real.exp ((m : ℝ) ^ α) := by
-            rw [Real.exp_sub]
-            have := div_le_div_of_nonneg_left (Real.exp_pos ((m : ℝ) ^ α)).le (by norm_num) he1
-            linarith
-          linarith [Nat.lt_floor_add_one (Real.exp ((m : ℝ) ^ α))]
-        have h1 : (m : ℝ) ^ α - 1 ≤ Real.log (x : ℝ) := by
-          calc (m : ℝ) ^ α - 1 = Real.log (Real.exp ((m : ℝ) ^ α - 1)) := (Real.log_exp _).symm
-            _ ≤ Real.log (x : ℝ) := Real.log_le_log (Real.exp_pos _) hexp_ge
-        linarith
+      have hlogx := Mertens.log_floor_exp_bounds (by linarith : (1 : ℝ) ≤ (m : ℝ) ^ α)
+      have hlogx_hi : Real.log (x : ℝ) ≤ (m : ℝ) ^ α := hlogx.2
+      have hlogx_lo : (m : ℝ) ^ α / 2 ≤ Real.log (x : ℝ) := by linarith [hlogx.1]
       have hllx_hi : Real.log (Real.log (x : ℝ)) ≤ α * Real.log (m : ℝ) := by
         calc Real.log (Real.log (x : ℝ)) ≤ Real.log ((m : ℝ) ^ α) :=
               Real.log_le_log (by linarith) hlogx_hi
@@ -1584,9 +1551,7 @@ theorem erdos_697.parts.i {α : ℝ} (hα : α < 1 / Real.log (2 : ℝ)) :
       have hllx_lo : α * Real.log (m : ℝ) - 1 ≤ Real.log (Real.log (x : ℝ)) := by
         have h1 := Real.log_le_log (by positivity) hlogx_lo
         rw [Real.log_div (Real.rpow_pos_of_pos hm_pos α).ne' (by norm_num), Real.log_rpow hm_pos] at h1
-        have hlog2_lt1 : Real.log 2 < 1 := by
-          calc Real.log 2 < Real.log (Real.exp 1) := Real.log_lt_log (by norm_num) (by linarith [Real.exp_one_gt_d9])
-            _ = 1 := Real.log_exp 1
+        have hlog2_lt1 := Mertens.log2_lt_one
         linarith
       constructor <;> linarith
     -- Apply `delta_le_periodic_union` with `S₀ = {n | K < omegaIn P n}` and `S d = {n | d ∣ n ∧ omegaIn P n ≤ K}`!

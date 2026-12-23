@@ -132,6 +132,7 @@ private theorem bfsSubgraph_connected (G : SimpleGraph α) (hG : G.Connected) (v
   exact SimpleGraph.Connected.mk fun a b =>
     (hreach _ a.1 rfl).symm.trans (hreach _ b.1 rfl)
 
+omit [DecidableEq α] in
 /-- Every BFS spanning subgraph is acyclic, hence a tree. -/
 private theorem bfsSubgraph_isTree (G : SimpleGraph α) (hG : G.Connected) (v₀ : α) :
     (bfsSubgraph G hG v₀).coe.IsTree := by

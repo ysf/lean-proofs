@@ -71,22 +71,26 @@ private lemma card_le_indepNeighborsCard (G : SimpleGraph α) (v : α) (A : Fins
   exact le_csSup ⟨Fintype.card (G.neighborSet v), fun k ⟨s, hs⟩ => hs.card_eq ▸ s.card_le_univ⟩
     ⟨B, hBind⟩
 
-/-- In a connected graph on at least two vertices, every vertex has `indepNeighborsCard G v ≥ 1`. -/
-private lemma one_le_indepNeighborsCard (G : SimpleGraph α) (hG : G.Connected)
-    (hcard : 2 ≤ Fintype.card α) (v : α) : 1 ≤ indepNeighborsCard G v := by
+/-- In a connected graph on at least two vertices, every vertex has a neighbor. -/
+private lemma exists_neighbor_of_connected (G : SimpleGraph α) (hG : G.Connected)
+    (hcard : 2 ≤ Fintype.card α) (v : α) : ∃ u : α, G.Adj v u := by
   have ⟨w, hw⟩ : ∃ w : α, w ≠ v := by
     by_contra hall
     push Not at hall
     have hle : Fintype.card α ≤ 1 := by
-      rw [Fintype.card_le_one_iff]
-      intro a b; rw [hall a, hall b]
+      rw [Fintype.card_le_one_iff]; intro a b; rw [hall a, hall b]
     omega
   obtain ⟨p⟩ := hG v w
   cases p with
   | nil => exact absurd rfl hw
-  | @cons _ u _ hadj _ =>
-    simpa using card_le_indepNeighborsCard G v {u} (by simpa using hadj)
-      (by simp [SimpleGraph.IsIndepSet])
+  | @cons _ u _ hadj _ => exact ⟨u, hadj⟩
+
+/-- In a connected graph on at least two vertices, every vertex has `indepNeighborsCard G v ≥ 1`. -/
+private lemma one_le_indepNeighborsCard (G : SimpleGraph α) (hG : G.Connected)
+    (hcard : 2 ≤ Fintype.card α) (v : α) : 1 ≤ indepNeighborsCard G v := by
+  obtain ⟨u, hadj⟩ := exists_neighbor_of_connected G hG hcard v
+  simpa using card_le_indepNeighborsCard G v {u} (by simpa using hadj)
+    (by simp [SimpleGraph.IsIndepSet])
 
 /-- Adding a finite clique `K` of edges to a graph reduces the number of connected components by
 at most `K.card - 1` (equivalently, a connected graph covered by cliques `K_v` for `v ∈ T`
@@ -554,26 +558,9 @@ private lemma sum_deg_le_compl_add_sum_l_sub_one (G : SimpleGraph α) [Decidable
 private lemma degree_add_compl_degree (G : SimpleGraph α) [DecidableRel G.Adj] (v : α) :
     G.degree v + Gᶜ.degree v = Fintype.card α - 1 := by
   classical
-  rw [← G.card_neighborFinset_eq_degree, ← Gᶜ.card_neighborFinset_eq_degree]
-  have hdisj : Disjoint (G.neighborFinset v) (Gᶜ.neighborFinset v) := by
-    rw [Finset.disjoint_left]
-    intro w hw₁ hw₂
-    rw [SimpleGraph.mem_neighborFinset] at hw₁ hw₂
-    exact hw₂.2 hw₁
-  have hunion : G.neighborFinset v ∪ Gᶜ.neighborFinset v = Finset.univ.erase v := by
-    ext w
-    simp only [Finset.mem_union, SimpleGraph.mem_neighborFinset, SimpleGraph.compl_adj,
-      Finset.mem_erase, Finset.mem_univ, and_true]
-    constructor
-    · rintro (h | ⟨hne, _⟩)
-      · exact (G.ne_of_adj h).symm
-      · exact hne.symm
-    · intro hne
-      by_cases hadj : G.Adj v w
-      · exact Or.inl hadj
-      · exact Or.inr ⟨hne.symm, hadj⟩
-  rw [← Finset.card_union_of_disjoint hdisj, hunion, Finset.card_erase_of_mem (Finset.mem_univ v),
-    Finset.card_univ]
+  have hle : G.degree v ≤ Fintype.card α - 1 := by
+    have := G.degree_lt_card_verts v; omega
+  rw [SimpleGraph.degree_compl]; omega
 
 /-- A concave quadratic `f(x) = -x² + b * x + c` that is strictly positive at both endpoints
 of `[n₁, n₂]` is strictly positive throughout `[n₁, n₂]`. -/
@@ -749,22 +736,12 @@ theorem conjecture111 (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected
         hv (Finset.mem_filter.mpr ⟨Finset.mem_univ v, heq⟩)
       omega
     have hd_pos : 1 ≤ d := by
-      have hne : ∃ w : α, w ≠ v₀ := by
-        by_contra hall
-        push Not at hall
-        have hle : Fintype.card α ≤ 1 := by
-          rw [Fintype.card_le_one_iff]; intro a b; rw [hall a, hall b]
-        omega
-      obtain ⟨w, hw⟩ := hne
-      obtain ⟨p⟩ := h v₀ w
-      cases p with
-      | nil => exact absurd rfl hw
-      | @cons _ u _ hadj _ =>
-        have hdeg_pos : 1 ≤ G.degree v₀ := by
-          rw [← G.card_neighborFinset_eq_degree]
-          exact Finset.one_le_card.mpr ⟨u, (G.mem_neighborFinset v₀ u).mpr hadj⟩
-        have := hdeg_eq_d v₀ hv₀_S
-        omega
+      obtain ⟨u, hadj⟩ := exists_neighbor_of_connected G h (by omega) v₀
+      have hdeg_pos : 1 ≤ G.degree v₀ := by
+        rw [← G.card_neighborFinset_eq_degree]
+        exact Finset.one_le_card.mpr ⟨u, (G.mem_neighborFinset v₀ u).mpr hadj⟩
+      have := hdeg_eq_d v₀ hv₀_S
+      omega
     -- `α + d ≤ n` since every vertex `u ∈ I` has `N(u) ⊆ V \ I`.
     have hsum_ad : G.indepNum + d ≤ n := by
       have hIne : I.Nonempty := Finset.card_pos.mp (by omega)

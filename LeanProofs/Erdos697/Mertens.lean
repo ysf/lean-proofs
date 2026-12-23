@@ -28,6 +28,114 @@ open scoped BigOperators ArithmeticFunction.vonMangoldt
 
 namespace Erdos697.Mertens
 
+/-- Elementary lower bound `2 / 3 < log 2` (from `e^2 < 8`). -/
+lemma log2_gt_two_thirds : (2 / 3 : ℝ) < Real.log 2 := by
+  have he2 : Real.exp 2 < 8 := by
+    have : Real.exp 2 = Real.exp 1 * Real.exp 1 := by rw [← Real.exp_add]; norm_num
+    nlinarith [Real.exp_one_lt_d9, Real.exp_pos 1]
+  have h3 : Real.exp (2 / 3 : ℝ) ^ 3 < 2 ^ 3 := by
+    rw [← Real.exp_nat_mul]; norm_num; exact he2
+  have hlt : Real.exp (2 / 3 : ℝ) < 2 := by
+    by_contra hge; push Not at hge
+    linarith [pow_le_pow_left₀ (by norm_num) hge 3]
+  calc (2 / 3 : ℝ) = Real.log (Real.exp (2 / 3)) := (Real.log_exp _).symm
+    _ < Real.log 2 := Real.log_lt_log (Real.exp_pos _) hlt
+
+/-- Elementary upper bound `log 2 < 1` (from `2 < e`). -/
+lemma log2_lt_one : Real.log (2 : ℝ) < 1 := by
+  calc Real.log 2 < Real.log (Real.exp 1) := Real.log_lt_log (by norm_num) (by linarith [Real.exp_one_gt_d9])
+    _ = 1 := Real.log_exp 1
+
+/-- Elementary upper bound `log 4 ≤ 2` (from `4 ≤ (5/2)^2 ≤ e^2`). -/
+private lemma log4_le_two : Real.log (4 : ℝ) ≤ 2 := by
+  have h4le : (4 : ℝ) ≤ Real.exp 2 := by
+    have : Real.exp 2 = Real.exp 1 * Real.exp 1 := by rw [← Real.exp_add]; norm_num
+    nlinarith [Real.exp_one_gt_d9]
+  calc Real.log 4 ≤ Real.log (Real.exp 2) := Real.log_le_log (by norm_num) h4le
+    _ = 2 := Real.log_exp 2
+
+/-- For every `T ≥ 1`, `T - 1 ≤ log ⌊exp T⌋ ≤ T`. -/
+lemma log_floor_exp_bounds {T : ℝ} (hT : 1 ≤ T) :
+    T - 1 ≤ Real.log ((Nat.floor (Real.exp T) : ℕ) : ℝ) ∧
+    Real.log ((Nat.floor (Real.exp T) : ℕ) : ℝ) ≤ T := by
+  have he1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
+  have hbig : (2 : ℝ) ≤ Real.exp T := he1.trans (Real.exp_le_exp.mpr hT)
+  have h1 : Real.exp (T - 1) + 1 ≤ Real.exp T := by
+    rw [Real.exp_sub]
+    have := div_le_div_of_nonneg_left (Real.exp_pos T).le (by norm_num) he1
+    linarith
+  have hfl_ge : Real.exp (T - 1) ≤ (Nat.floor (Real.exp T) : ℝ) := by
+    linarith [Nat.lt_floor_add_one (Real.exp T)]
+  have hfl_pos : (0 : ℝ) < (Nat.floor (Real.exp T) : ℝ) := (Real.exp_pos _).trans_le hfl_ge
+  refine ⟨?_, ?_⟩
+  · calc T - 1 = Real.log (Real.exp (T - 1)) := (Real.log_exp _).symm
+      _ ≤ Real.log ((Nat.floor (Real.exp T) : ℕ) : ℝ) := Real.log_le_log (Real.exp_pos _) hfl_ge
+  · calc Real.log ((Nat.floor (Real.exp T) : ℕ) : ℝ) ≤ Real.log (Real.exp T) :=
+          Real.log_le_log hfl_pos (Nat.floor_le (Real.exp_pos _).le)
+      _ = T := Real.log_exp T
+
+/-- Telescoping sum over `Finset.Icc a b` (`a ≤ b`): `∑ k ∈ Icc a b, (f (k+1) - f k) = f (b+1) - f a`. -/
+lemma sum_Icc_telescope (f : ℕ → ℝ) {a b : ℕ} (hab : a ≤ b) :
+    ∑ k ∈ Finset.Icc a b, (f (k + 1) - f k) = f (b + 1) - f a := by
+  induction b, hab using Nat.le_induction with
+  | base => simp
+  | succ j hj ih => rw [Finset.sum_Icc_succ_top (by omega), ih]; ring
+
+/-- Reversed telescoping sum over `Finset.Icc a b` (`a ≤ b`): `∑ k ∈ Icc a b, (f k - f (k+1)) = f a - f (b+1)`. -/
+lemma sum_Icc_telescope_sub (f : ℕ → ℝ) {a b : ℕ} (hab : a ≤ b) :
+    ∑ k ∈ Finset.Icc a b, (f k - f (k + 1)) = f a - f (b + 1) := by
+  induction b, hab using Nat.le_induction with
+  | base => simp
+  | succ j hj ih => rw [Finset.sum_Icc_succ_top (by omega), ih]; ring
+
+/-- Monotonicity of finite real products with nonnegative factors. -/
+lemma prod_le_prod_real {ι : Type*} [DecidableEq ι] (s : Finset ι) (f g : ι → ℝ)
+    (hf : ∀ i ∈ s, 0 ≤ f i) (hfg : ∀ i ∈ s, f i ≤ g i) :
+    ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i :=
+  Finset.prod_le_prod hf hfg
+
+/-- Subadditivity of nonnegative sums over a `Finset.biUnion`. -/
+lemma sum_biUnion_le {ι α : Type*} [DecidableEq α] (S : Finset ι) (t : ι → Finset α) (f : α → ℝ)
+    (hf : ∀ a, 0 ≤ f a) :
+    ∑ a ∈ S.biUnion t, f a ≤ ∑ i ∈ S, ∑ a ∈ t i, f a := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => simp
+  | @insert i s his ih =>
+    rw [Finset.biUnion_insert, Finset.sum_insert his]
+    have h := Finset.sum_union_inter (s₁ := t i) (s₂ := s.biUnion t) (f := f)
+    linarith [Finset.sum_nonneg (s := t i ∩ s.biUnion t) fun a _ => hf a]
+
+/-- Telescoping bound `∑_{p ≤ z} 1 / (p * (p - 1)) ≤ 1`. -/
+lemma sum_inv_mul_pred_le (z : ℕ) (hz : 2 ≤ z) :
+    ∑ p ∈ (Finset.Icc 1 z).filter Nat.Prime, (1 : ℝ) / ((p : ℝ) * ((p : ℝ) - 1)) ≤ 1 := by
+  have hsub : (Finset.Icc 1 z).filter Nat.Prime ⊆ Finset.Icc 2 z := fun p hp => by
+    simp only [Finset.mem_filter, Finset.mem_Icc] at hp ⊢; exact ⟨hp.2.two_le, hp.1.2⟩
+  have h1 : ∑ p ∈ (Finset.Icc 1 z).filter Nat.Prime, (1 : ℝ) / ((p : ℝ) * ((p : ℝ) - 1)) ≤
+      ∑ j ∈ Finset.Icc 2 z, (1 / ((j - 1 : ℕ) : ℝ) - 1 / (j : ℝ)) := by
+    calc _ ≤ ∑ j ∈ Finset.Icc 2 z, (1 : ℝ) / ((j : ℝ) * ((j : ℝ) - 1)) :=
+          Finset.sum_le_sum_of_subset_of_nonneg hsub fun j hj _ => by
+            have hj2 : (2 : ℝ) ≤ j := by exact_mod_cast (Finset.mem_Icc.mp hj).1
+            exact div_nonneg zero_le_one (by nlinarith)
+      _ = ∑ j ∈ Finset.Icc 2 z, (1 / ((j - 1 : ℕ) : ℝ) - 1 / (j : ℝ)) := by
+          refine Finset.sum_congr rfl fun j hj => ?_
+          have hj2 : 2 ≤ j := (Finset.mem_Icc.mp hj).1
+          have hcast : ((j - 1 : ℕ) : ℝ) = (j : ℝ) - 1 := by rw [Nat.cast_sub (by omega), Nat.cast_one]
+          have hjr : (2 : ℝ) ≤ j := by exact_mod_cast hj2
+          rw [hcast]; field_simp [show (j : ℝ) ≠ 0 by linarith, show (j : ℝ) - 1 ≠ 0 by linarith]; ring
+  have htel : ∑ j ∈ Finset.Icc 2 z, (1 / ((j - 1 : ℕ) : ℝ) - 1 / (j : ℝ)) = 1 - 1 / (z : ℝ) := by
+    have hshift : ∑ j ∈ Finset.Icc 2 z, (1 / ((j - 1 : ℕ) : ℝ) - 1 / (j : ℝ)) =
+        ∑ k ∈ Finset.Icc 1 (z - 1), (1 / (k : ℝ) - 1 / ((k + 1 : ℕ) : ℝ)) := by
+      refine Finset.sum_bij (fun j _ => j - 1) ?_ ?_ ?_ ?_
+      · intro j hj; simp only [Finset.mem_Icc] at hj ⊢; omega
+      · intro a ha b hb hab; simp only [Finset.mem_Icc] at ha hb; omega
+      · intro k hk; refine ⟨k + 1, ?_, by omega⟩; simp only [Finset.mem_Icc] at hk ⊢; omega
+      · intro j hj; have hj2 : 2 ≤ j := (Finset.mem_Icc.mp hj).1; rw [show j - 1 + 1 = j by omega]
+    rw [hshift, sum_Icc_telescope_sub (fun k => (1 : ℝ) / (k : ℝ)) (by omega : 1 ≤ z - 1),
+      show z - 1 + 1 = z by omega]
+    norm_num
+  linarith [show (0 : ℝ) ≤ 1 / (z : ℝ) by positivity]
+
 /-- Upper bound `log (n!) ≤ n * log n` for all `n ≥ 1`. -/
 lemma log_factorial_le (n : ℕ) (_hn : 1 ≤ n) :
     Real.log (Nat.factorial n) ≤ n * Real.log n := by
@@ -296,19 +404,7 @@ lemma sum_vonMangoldt_not_prime_div_le (n : ℕ) :
           rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ => by ring
       _ ≤ Real.log p * (1 / ((p : ℝ) * ((p : ℝ) - 1))) := mul_le_mul_of_nonneg_left hsum_pow hlogp
       _ = Real.log p / ((p : ℝ) * ((p : ℝ) - 1)) := by ring
-  -- Bound `log m ≤ 2 * √(m - 1)`? Even simpler: `log m ≤ m^(1/2)`? Actually `log m / (m * (m - 1))`
-  -- telescoped: for `m ≥ 2`, `log m ≤ 3 * (√m - √(m-1)) * m` -> simpler: `log m ≤ 2 * (√m - 1)`!
-  -- Wait: for `m ≥ 2`, `log m / (m * (m - 1)) ≤ 3 * (1 / √(m - 1) - 1 / √m)`! Let's check:
-  -- `1/√(m-1) - 1/√m = (√m - √(m-1)) / √(m(m-1)) = 1 / (√(m(m-1)) * (√m + √(m-1))) ≥ 1 / (2 * m * √(m-1))`.
-  -- And `log m = 2 * log (√m) ≤ 2 * (√m - 1) ≤ 2 * √(m - 1)` for all `m ≥ 2`!
-  -- Wait: `2 * √(m-1) / (m * (m-1)) = 2 / (m * √(m-1)) ≤ 4 * (1/√(m-1) - 1/√m)`?
-  -- Check: `4 * (1/√(m-1) - 1/√m) ≥ 4 / (2 * m * √(m-1)) = 2 / (m * √(m-1))`!
-  -- YES!! Telescoping sum of `4 * (1/√(m-1) - 1/√m)` from `m = 2` to `n` is `4 * (1 - 1/√n) ≤ 4`!
-  -- Even tighter: for `m ≥ 2`, `log m ≤ (3/2) * √(m - 1)` (actually `log 2 = 0.693 ≤ 1.5`,
-  -- `log 3 = 1.098 ≤ 1.5 * 1.414 = 2.12`, for `t ≥ 1`, `log(t^2+1) ≤ 1.5 * t`!). Let's use `log m ≤ 2 * √(m-1)` -> bound `4`?
-  -- Wait, we stated `≤ 3`, let's check `m = 2`: `log 2 / 2 = 0.347`, `m ≥ 3`: `4 * (1/√2 - 1/√n) ≤ 2.828`,
-  -- total `0.347 + 2.828 = 3.175`! Let's check `log m ≤ (3/2) * √(m-1)`? Or just change lemma RHS to `4`!
-  -- Wait: let's prove `≤ 4` cleanly! (Actually let's verify `(3/2)` or use `≤ 4` — wait, I already wrote `≤ 3` in the header, let's check!)
+  -- Pointwise telescoping bound: `log m / (m * (m - 1)) ≤ 3 * (1/√(m-1) - 1/√m)` for all `m ≥ 2`.
   have htel : ∀ m : ℕ, 2 ≤ m →
       Real.log m / ((m : ℝ) * ((m : ℝ) - 1)) ≤
         (3 : ℝ) * (1 / Real.sqrt ((m : ℝ) - 1) - 1 / Real.sqrt m) := by
@@ -317,38 +413,8 @@ lemma sum_vonMangoldt_not_prime_div_le (n : ℕ) :
     have hm1 : (1 : ℝ) ≤ (m : ℝ) - 1 := by linarith
     have hs1 : 0 < Real.sqrt ((m : ℝ) - 1) := Real.sqrt_pos.mpr (by linarith)
     have hs2 : 0 < Real.sqrt m := Real.sqrt_pos.mpr (by linarith)
-    -- Step 1: `log m ≤ (3 / 2) * √(m - 1)` for all `m ≥ 2`!
-    -- Proof: `log m = 3 * log (m^(1/3))`? Even easier: `log m = 2 * log (√m) ≤ 2 * (√m - 1)` when `m ≥ 2`,
-    -- wait: is `2 * (√m - 1) ≤ (3/2) * √(m-1)`? At `m = 100`: `2*9 = 18` vs `1.5*9.95 = 14.9` — NO!
-    -- For large `m`, `log m` grows as `log m`, while `√(m-1)` grows as `√m`!
-    -- Use `log(m) = 4 * log(m^(1/4)) ≤ 4 * (m^(1/4) - 1)`? No, simpler:
-    -- `log(m) = 2 * log(√m)`. Let `u = √(m - 1) ≥ 1`. Then `m = u^2 + 1 ≤ 2 * u^2`!
-    -- Wait: `log(m) = log(u^2 + 1) ≤ log(2) + 2 * log(u) ≤ 1 + 2 * (u - 1) = 2u - 1`?
-    -- At `u = 1` (`m = 2`): `2u - 1 = 1`, `log 2 = 0.693 ≤ 1`!
-    -- Wait: `(3/2) * u` fails at `u = 3` (`log 10 = 2.30 ≤ 4.5` — wait it HOLDS at `u=3`! Wait: `2 * log u + log 2 ≤ (3/2) u` for ALL `u ≥ 1`!!):
-    -- Check `f(u) = (3/2)u - 2 log u - log 2`: `f'(u) = 3/2 - 2/u = 0` at `u = 4/3`,
-    -- `f(4/3) = 2 - 2 log(4/3) - log 2 = 2 - 2(0.2877) - 0.6931 = 0.731 > 0`!!
-    -- Even easier to prove in Lean using ONLY `Real.log_le_sub_one_of_pos`:
-    -- `log(m / (4/3)^2) = 2 * log(√m * 3/4) ≤ 2 * (3/4 * √m - 1)` -> wait `log(m) = 2 * log(√m * 3/4) + 2 * log(4/3)`!
-    -- Since `√m ≤ √2 * √(m - 1)` for `m ≥ 2`:
-    -- Wait: `log(m) = 2 * log(√m / 2) + log 4 ≤ 2 * (√m / 2 - 1) + log 4 = √m - 2 + log 4 ≤ √m` (since `log 4 < 2`!!)!
-    -- CHECK THAT!! `Real.log 4 < 2` because `4 < exp 2` (`exp 1 ≥ 2`, so `exp 2 = (exp 1)^2 ≥ 4`, actually `exp 1 > 2` since `1 + 1 + 1/2 = 2.5 ≤ exp 1`!)
-    -- SO `log m ≤ √m` FOR ALL `m ≥ 1` IN 3 LINES!!
-    -- AND check `√m / (m * (m - 1)) ≤ 3 * (1/√(m-1) - 1/√m)`?
-    -- `1/√(m-1) - 1/√m = 1 / (√(m*(m-1)) * (√m + √(m-1))) ≥ 1 / (2 * m * √(m-1))`!
-    -- Wait: `√m / (m * (m-1)) = 1 / (√m * (m-1))` vs `1 / (2 * m * √(m-1))`: ratio is `2 * √m / √(m-1) ≤ 2 * √2 < 3`!!
-    -- CHECK AT `m = 2`: `LHS = √2 / 2 = 0.707`, `RHS = 3 * (1 - 1/√2) = 3 * 0.2929 = 0.8787`! HOLDS FOR ALL `m ≥ 2`!!
     have hlog_le_sqrt : Real.log m ≤ Real.sqrt m := by
-      have hexp1 : (5 / 2 : ℝ) ≤ Real.exp 1 := by
-        have := Real.sum_le_exp_of_nonneg (show (0 : ℝ) ≤ 1 by norm_num) 3
-        norm_num [Finset.sum_range_succ, Nat.factorial] at this
-        linarith
-      have h4lt : (4 : ℝ) ≤ Real.exp 2 := by
-        have : Real.exp 2 = Real.exp 1 * Real.exp 1 := by rw [← Real.exp_add]; norm_num
-        nlinarith
-      have hlog4 : Real.log 4 ≤ 2 := by
-        calc Real.log 4 ≤ Real.log (Real.exp 2) := Real.log_le_log (by norm_num) h4lt
-          _ = 2 := Real.log_exp 2
+      have hlog4 := log4_le_two
       have h1 : Real.log (Real.sqrt m / 2) ≤ Real.sqrt m / 2 - 1 :=
         Real.log_le_sub_one_of_pos (by positivity)
       have h2 : Real.log m = 2 * Real.log (Real.sqrt m / 2) + Real.log 4 := by
@@ -438,16 +504,7 @@ theorem abs_sum_primesLE_log_div_sub_log_le (n : ℕ) (hn : 1 ≤ n) :
     rw [ArithmeticFunction.vonMangoldt_apply_prime (Finset.mem_filter.mp hp).2]
   have hnonneg : 0 ≤ ∑ d ∈ (Finset.Icc 1 n).filter (fun d => ¬ d.Prime), Λ d / d :=
     Finset.sum_nonneg fun d _ => div_nonneg ArithmeticFunction.vonMangoldt_nonneg (Nat.cast_nonneg _)
-  have hlog4 : Real.log 4 ≤ 2 := by
-    have hexp1 : (5 / 2 : ℝ) ≤ Real.exp 1 := by
-      have := Real.sum_le_exp_of_nonneg (show (0 : ℝ) ≤ 1 by norm_num) 3
-      norm_num [Finset.sum_range_succ, Nat.factorial] at this
-      linarith
-    have h4lt : (4 : ℝ) ≤ Real.exp 2 := by
-      have : Real.exp 2 = Real.exp 1 * Real.exp 1 := by rw [← Real.exp_add]; norm_num
-      nlinarith
-    calc Real.log 4 ≤ Real.log (Real.exp 2) := Real.log_le_log (by norm_num) h4lt
-      _ = 2 := Real.log_exp 2
+  have hlog4 := log4_le_two
   rw [abs_le] at h1 ⊢
   constructor <;> linarith
 
@@ -558,42 +615,18 @@ theorem abs_sum_primesLE_inv_sub_log_log_le (n : ℕ) (hn : 3 ≤ n) :
             rw [← Finset.mul_sum]
         _ = 10 * (1 / Real.log 2 - 1 / Real.log n) := by
             congr 1
-            have htel : ∀ m : ℕ, 3 ≤ m →
-                ∑ k ∈ Finset.Icc 2 (m - 1), (1 / Real.log k - 1 / Real.log (k + 1 : ℕ)) =
-                  1 / Real.log 2 - 1 / Real.log m := by
-              intro m hm
-              induction m, hm using Nat.le_induction with
-              | base => norm_num
-              | succ j hj ih =>
-                have hj1 : j + 1 - 1 = j := by omega
-                rw [hj1]
-                have hsplit_j : Finset.Icc 2 j = insert j (Finset.Icc 2 (j - 1)) := by
-                  ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-                rw [hsplit_j, Finset.sum_insert (by simp only [Finset.mem_Icc]; omega), ih]
-                ring
-            exact htel n hn
+            have := sum_Icc_telescope_sub (fun k => 1 / Real.log (k : ℝ)) (by omega : 2 ≤ n - 1)
+            simpa [show n - 1 + 1 = n by omega] using this
     linarith [show 10 / Real.log n = 10 * (1 / Real.log n) by ring,
       show 10 / Real.log 2 = 10 * (1 / Real.log 2) by ring]
   -- Compare main telescoping sum `∑_{k=2}^{n-1} (log(k+1) - log k) / log(k+1)` with `log(log n) - log(log 2)`!
+  have htel_ll : Real.log (Real.log n) - Real.log (Real.log 2) =
+      ∑ k ∈ Finset.Icc 2 (n - 1), (Real.log (Real.log (k + 1 : ℕ)) - Real.log (Real.log k)) := by
+    have := sum_Icc_telescope (fun k => Real.log (Real.log (k : ℝ))) (by omega : 2 ≤ n - 1)
+    simpa [show n - 1 + 1 = n by omega] using this.symm
   have hmain_lo : ∑ k ∈ Finset.Icc 2 (n - 1), (Real.log (k + 1 : ℕ) - Real.log k) / Real.log (k + 1 : ℕ) ≤
       Real.log (Real.log n) - Real.log (Real.log 2) := by
-    have htel : Real.log (Real.log n) - Real.log (Real.log 2) =
-        ∑ k ∈ Finset.Icc 2 (n - 1), (Real.log (Real.log (k + 1 : ℕ)) - Real.log (Real.log k)) := by
-      have hind : ∀ m : ℕ, 3 ≤ m →
-          ∑ k ∈ Finset.Icc 2 (m - 1), (Real.log (Real.log (k + 1 : ℕ)) - Real.log (Real.log k)) =
-            Real.log (Real.log m) - Real.log (Real.log 2) := by
-        intro m hm
-        induction m, hm using Nat.le_induction with
-        | base => norm_num
-        | succ j hj ih =>
-          have hj1 : j + 1 - 1 = j := by omega
-          rw [hj1]
-          have hsplit_j : Finset.Icc 2 j = insert j (Finset.Icc 2 (j - 1)) := by
-            ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-          rw [hsplit_j, Finset.sum_insert (by simp only [Finset.mem_Icc]; omega), ih]
-          ring
-      exact (hind n hn).symm
-    rw [htel]
+    rw [htel_ll]
     refine Finset.sum_le_sum fun k hk => ?_
     have hk2 : 2 ≤ k := (Finset.mem_Icc.mp hk).1
     have ha : 0 < Real.log k := Real.log_pos (by exact_mod_cast (by omega : 1 < k))
@@ -606,37 +639,13 @@ theorem abs_sum_primesLE_inv_sub_log_log_le (n : ℕ) (hn : 3 ≤ n) :
     linarith
   have hmain_hi : Real.log (Real.log n) - Real.log (Real.log 2) ≤
       ∑ k ∈ Finset.Icc 2 (n - 1), (Real.log (k + 1 : ℕ) - Real.log k) / Real.log (k + 1 : ℕ) + 1 / Real.log 2 := by
-    have htel1 : Real.log (Real.log n) - Real.log (Real.log 2) =
-        ∑ k ∈ Finset.Icc 2 (n - 1), (Real.log (Real.log (k + 1 : ℕ)) - Real.log (Real.log k)) := by
-      have hind : ∀ m : ℕ, 3 ≤ m →
-          ∑ k ∈ Finset.Icc 2 (m - 1), (Real.log (Real.log (k + 1 : ℕ)) - Real.log (Real.log k)) =
-            Real.log (Real.log m) - Real.log (Real.log 2) := by
-        intro m hm
-        induction m, hm using Nat.le_induction with
-        | base => norm_num
-        | succ j hj ih =>
-          have hj1 : j + 1 - 1 = j := by omega
-          rw [hj1]
-          have hsplit_j : Finset.Icc 2 j = insert j (Finset.Icc 2 (j - 1)) := by
-            ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-          rw [hsplit_j, Finset.sum_insert (by simp only [Finset.mem_Icc]; omega), ih]
-          ring
-      exact (hind n hn).symm
+    have htel1 := htel_ll
     have htel2 : ∑ k ∈ Finset.Icc 2 (n - 1), (1 / Real.log k - 1 / Real.log (k + 1 : ℕ)) ≤ 1 / Real.log 2 := by
-      have hind : ∀ m : ℕ, 3 ≤ m →
-          ∑ k ∈ Finset.Icc 2 (m - 1), (1 / Real.log k - 1 / Real.log (k + 1 : ℕ)) =
-            1 / Real.log 2 - 1 / Real.log m := by
-        intro m hm
-        induction m, hm using Nat.le_induction with
-        | base => norm_num
-        | succ j hj ih =>
-          have hj1 : j + 1 - 1 = j := by omega
-          rw [hj1]
-          have hsplit_j : Finset.Icc 2 j = insert j (Finset.Icc 2 (j - 1)) := by
-            ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-          rw [hsplit_j, Finset.sum_insert (by simp only [Finset.mem_Icc]; omega), ih]
-          ring
-      rw [hind n hn]
+      have hts := sum_Icc_telescope_sub (fun k => 1 / Real.log (k : ℝ)) (by omega : 2 ≤ n - 1)
+      have hts' : ∑ k ∈ Finset.Icc 2 (n - 1), (1 / Real.log k - 1 / Real.log (k + 1 : ℕ)) =
+          1 / Real.log 2 - 1 / Real.log n := by
+        simpa [show n - 1 + 1 = n by omega] using hts
+      rw [hts']
       have : 0 ≤ 1 / Real.log n := by
         have := Real.log_pos (by exact_mod_cast (by omega : 1 < n) : (1 : ℝ) < n)
         positivity
@@ -674,27 +683,9 @@ theorem abs_sum_primesLE_inv_sub_log_log_le (n : ℕ) (hn : 3 ≤ n) :
       linarith
     rw [Finset.sum_add_distrib] at hstep
     linarith
-  -- Numeric bounds: `0.69 < log 2 < 1`, so `10 / log 2 < 15`, `|log(log 2)| < 0.4`, `1 / log 2 < 1.5`.
-  have hlog2_lo : (2 / 3 : ℝ) < Real.log 2 := by
-    -- `exp (2/3) < 2` since `(exp (2/3))^3 = exp 2 < 8`!
-    -- Check `exp 2 < 8`: `exp 1 < 2.75`? Use `Real.exp_one_lt_d9` (`exp 1 < 2.7182818286`)!
-    have he1 := Real.exp_one_lt_d9
-    have he1_pos : (0 : ℝ) < Real.exp 1 := Real.exp_pos 1
-    have he2 : Real.exp 2 < 8 := by
-      have : Real.exp 2 = Real.exp 1 * Real.exp 1 := by rw [← Real.exp_add]; norm_num
-      nlinarith
-    have h3 : Real.exp (2 / 3 : ℝ) ^ 3 < 2 ^ 3 := by
-      rw [← Real.exp_nat_mul]; norm_num; exact he2
-    have hlt : Real.exp (2 / 3 : ℝ) < 2 := by
-      by_contra hge; push Not at hge
-      have : (2 : ℝ) ^ 3 ≤ Real.exp (2 / 3 : ℝ) ^ 3 := pow_le_pow_left₀ (by norm_num) hge 3
-      linarith
-    calc (2 / 3 : ℝ) = Real.log (Real.exp (2 / 3)) := (Real.log_exp _).symm
-      _ < Real.log 2 := Real.log_lt_log (Real.exp_pos _) hlt
-  have hlog2_hi : Real.log 2 < 1 := by
-    have h2e : (2 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-    calc Real.log 2 < Real.log (Real.exp 1) := Real.log_lt_log (by norm_num) h2e
-      _ = 1 := Real.log_exp 1
+  -- Numeric bounds: `2/3 < log 2 < 1`, so `10 / log 2 < 15`, `|log(log 2)| < 1`, `1 / log 2 < 3/2`.
+  have hlog2_lo := log2_gt_two_thirds
+  have hlog2_hi := log2_lt_one
   have hll2_lo : -(1 : ℝ) < Real.log (Real.log 2) := by
     have he : Real.exp (-1) < 2 / 3 := by
       rw [Real.exp_neg, inv_lt_comm₀ (Real.exp_pos 1) (by norm_num)]
@@ -861,20 +852,8 @@ theorem sum_primes_Ioc_rpow_le {x : ℕ} (hx : 3 ≤ x) (N : ℕ) :
         Finset.sum_le_sum_of_subset_of_nonneg hcover fun _ _ _ => Real.rpow_nonneg (Nat.cast_nonneg _) _
     _ ≤ ∑ k ∈ Finset.range K,
           ∑ p ∈ (Finset.Ioc (x ^ (2 ^ k)) (x ^ (2 ^ (k + 1)))).filter Nat.Prime,
-            (p : ℝ) ^ (-(1 + 1 / Real.log x)) := by
-        classical
-        have hbi : ∀ (S : Finset ℕ) (t : ℕ → Finset ℕ) (f : ℕ → ℝ),
-            (∀ a, 0 ≤ f a) → ∑ a ∈ S.biUnion t, f a ≤ ∑ i ∈ S, ∑ a ∈ t i, f a := by
-          intro S t f hf
-          induction S using Finset.induction_on with
-          | empty => simp
-          | @insert i s his ih =>
-            rw [Finset.biUnion_insert, Finset.sum_insert his]
-            have hunion : ∑ a ∈ t i ∪ s.biUnion t, f a ≤ (∑ a ∈ t i, f a) + ∑ a ∈ s.biUnion t, f a := by
-              have h := Finset.sum_union_inter (s₁ := t i) (s₂ := s.biUnion t) (f := f)
-              linarith [Finset.sum_nonneg (s := t i ∩ s.biUnion t) fun a _ => hf a]
-            linarith
-        exact hbi _ _ _ fun _ => Real.rpow_nonneg (Nat.cast_nonneg _) _
+            (p : ℝ) ^ (-(1 + 1 / Real.log x)) :=
+        sum_biUnion_le _ _ _ fun _ => Real.rpow_nonneg (Nat.cast_nonneg _) _
     _ ≤ ∑ k ∈ Finset.range K, 41 * Real.exp (-((k + 1 : ℕ) : ℝ)) :=
         Finset.sum_le_sum fun k _ => hblock k
     _ = 41 * ∑ k ∈ Finset.range K, Real.exp (-((k + 1 : ℕ) : ℝ)) := by rw [← Finset.mul_sum]
@@ -913,19 +892,7 @@ theorem div_totient_le {m : ℕ} (hm : 3 ≤ m) :
       linarith [Real.add_one_le_exp (1 / (p : ℝ) + 1 / ((p : ℝ) * ((p : ℝ) - 1)))]
     have hle1 : ∏ p ∈ m.primeFactors, (1 - 1 / (p : ℝ))⁻¹ ≤
         ∏ p ∈ m.primeFactors, Real.exp (1 / (p : ℝ) + 1 / ((p : ℝ) * ((p : ℝ) - 1))) := by
-      have hprod_le : ∀ (S : Finset ℕ) (f g : ℕ → ℝ),
-          (∀ p ∈ S, 0 ≤ f p) → (∀ p ∈ S, f p ≤ g p) → ∏ p ∈ S, f p ≤ ∏ p ∈ S, g p := by
-        intro S f g hf hfg
-        induction S using Finset.induction_on with
-        | empty => simp
-        | @insert a s has ih =>
-          rw [Finset.prod_insert has, Finset.prod_insert has]
-          have hfa := hf a (Finset.mem_insert_self a s)
-          have hga := hfg a (Finset.mem_insert_self a s)
-          have hfs := Finset.prod_nonneg fun p hp => hf p (Finset.mem_insert_of_mem hp)
-          exact mul_le_mul hga (ih (fun p hp => hf p (Finset.mem_insert_of_mem hp))
-            (fun p hp => hfg p (Finset.mem_insert_of_mem hp))) hfs (hfa.trans hga)
-      refine hprod_le _ _ _ (fun p hp => ?_) hterm
+      refine Finset.prod_le_prod (fun p hp => ?_) hterm
       have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).two_le
       have : 0 < 1 - 1 / (p : ℝ) := by
         have : 1 / (p : ℝ) < 1 := by rw [div_lt_one (by linarith)]; linarith
@@ -934,16 +901,7 @@ theorem div_totient_le {m : ℕ} (hm : 3 ≤ m) :
     refine hle1.trans ?_
     rw [← Finset.prod_sdiff hsub]
     refine le_mul_of_one_le_left (Finset.prod_nonneg fun _ _ => (Real.exp_pos _).le) ?_
-    have hone_le_prod : ∀ (S : Finset ℕ) (f : ℕ → ℝ),
-        (∀ p ∈ S, 1 ≤ f p) → 1 ≤ ∏ p ∈ S, f p := by
-      intro S f hf
-      induction S using Finset.induction_on with
-      | empty => simp
-      | @insert a s has ih =>
-        rw [Finset.prod_insert has]
-        exact one_le_mul_of_one_le_of_one_le (hf a (Finset.mem_insert_self a s))
-          (ih fun p hp => hf p (Finset.mem_insert_of_mem hp))
-    refine hone_le_prod _ _ fun p hp => ?_
+    refine Finset.one_le_prod fun p hp => ?_
     have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast (Finset.mem_filter.mp (Finset.sdiff_subset hp)).2.two_le
     have hp1 : (0 : ℝ) < (p : ℝ) - 1 := by linarith
     exact Real.one_le_exp (by positivity)
@@ -951,112 +909,13 @@ theorem div_totient_le {m : ℕ} (hm : 3 ≤ m) :
   have hsum1 : ∑ p ∈ (Finset.Icc 1 m).filter Nat.Prime, (1 / (p : ℝ)) ≤ Real.log (Real.log m) + 20 := by
     have := (abs_le.mp (abs_sum_primesLE_inv_sub_log_log_le m hm)).2
     linarith
-  have hsum2 : ∑ p ∈ (Finset.Icc 1 m).filter Nat.Prime, (1 / ((p : ℝ) * ((p : ℝ) - 1))) ≤ 1 := by
-    have hsub : (Finset.Icc 1 m).filter Nat.Prime ⊆ Finset.Icc 2 m := by
-      intro p hp
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hp ⊢
-      exact ⟨hp.2.two_le, hp.1.2⟩
-    have h1 : ∑ p ∈ (Finset.Icc 1 m).filter Nat.Prime, (1 / ((p : ℝ) * ((p : ℝ) - 1))) ≤
-        ∑ k ∈ Finset.Icc 2 m, (1 / ((k : ℝ) - 1) - 1 / (k : ℝ)) := by
-      calc _ ≤ ∑ k ∈ Finset.Icc 2 m, (1 / ((k : ℝ) * ((k : ℝ) - 1))) := by
-            refine Finset.sum_le_sum_of_subset_of_nonneg hsub fun k hk _ => ?_
-            have hk2 : (2 : ℝ) ≤ k := by exact_mod_cast (Finset.mem_Icc.mp hk).1
-            have hk1 : (0 : ℝ) < (k : ℝ) - 1 := by linarith
-            positivity
-        _ = ∑ k ∈ Finset.Icc 2 m, (1 / ((k : ℝ) - 1) - 1 / (k : ℝ)) := by
-            refine Finset.sum_congr rfl fun k hk => ?_
-            have hk2 : (2 : ℝ) ≤ k := by exact_mod_cast (Finset.mem_Icc.mp hk).1
-            field_simp [show (k : ℝ) ≠ 0 by linarith, show (k : ℝ) - 1 ≠ 0 by linarith]; ring
-    have htel : ∀ t : ℕ, 2 ≤ t → ∑ k ∈ Finset.Icc 2 t, (1 / ((k : ℝ) - 1) - 1 / (k : ℝ)) = 1 - 1 / (t : ℝ) := by
-      intro t ht
-      induction t, ht using Nat.le_induction with
-      | base => norm_num
-      | succ j hj ih =>
-        rw [Finset.sum_Icc_succ_top (by omega), ih]
-        have : ((j + 1 : ℕ) : ℝ) - 1 = (j : ℝ) := by push_cast; ring
-        rw [this]; ring
-    rw [htel m (by omega)] at h1
-    have : 0 ≤ 1 / (m : ℝ) := by positivity
-    linarith
+  have hsum2 : ∑ p ∈ (Finset.Icc 1 m).filter Nat.Prime, (1 / ((p : ℝ) * ((p : ℝ) - 1))) ≤ 1 :=
+    sum_inv_mul_pred_le m (by omega)
   have hlogm_pos : 0 < Real.log m := Real.log_pos (by exact_mod_cast (by omega : 1 < m))
   calc ∏ p ∈ m.primeFactors, (1 - 1 / (p : ℝ))⁻¹
       ≤ Real.exp (∑ p ∈ (Finset.Icc 1 m).filter Nat.Prime, (1 / (p : ℝ)) +
           ∑ p ∈ (Finset.Icc 1 m).filter Nat.Prime, (1 / ((p : ℝ) * ((p : ℝ) - 1)))) := hstep1
     _ ≤ Real.exp (Real.log (Real.log m) + 21) := Real.exp_le_exp.mpr (by linarith)
     _ = Real.exp 21 * Real.log m := by rw [Real.exp_add, Real.exp_log hlogm_pos, mul_comm]
-
-/-- Elementary lower bound `2 / 3 < log 2` (from `e^2 < 8`). -/
-lemma log2_gt_two_thirds : (2 / 3 : ℝ) < Real.log 2 := by
-  have he2 : Real.exp 2 < 8 := by
-    have : Real.exp 2 = Real.exp 1 * Real.exp 1 := by rw [← Real.exp_add]; norm_num
-    nlinarith [Real.exp_one_lt_d9, Real.exp_pos 1]
-  have h3 : Real.exp (2 / 3 : ℝ) ^ 3 < 2 ^ 3 := by
-    rw [← Real.exp_nat_mul]; norm_num; exact he2
-  have hlt : Real.exp (2 / 3 : ℝ) < 2 := by
-    by_contra hge; push Not at hge
-    linarith [pow_le_pow_left₀ (by norm_num) hge 3]
-  calc (2 / 3 : ℝ) = Real.log (Real.exp (2 / 3)) := (Real.log_exp _).symm
-    _ < Real.log 2 := Real.log_lt_log (Real.exp_pos _) hlt
-
-/-- Elementary upper bound `log 2 < 1` (from `2 < e`). -/
-lemma log2_lt_one : Real.log (2 : ℝ) < 1 := by
-  calc Real.log 2 < Real.log (Real.exp 1) := Real.log_lt_log (by norm_num) (by linarith [Real.exp_one_gt_d9])
-    _ = 1 := Real.log_exp 1
-
-/-- Monotonicity of finite real products with nonnegative factors. -/
-lemma prod_le_prod_real {ι : Type*} [DecidableEq ι] (s : Finset ι) (f g : ι → ℝ)
-    (hf : ∀ i ∈ s, 0 ≤ f i) (hfg : ∀ i ∈ s, f i ≤ g i) :
-    ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i := by
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.prod_insert ha]
-    have hfa : 0 ≤ f a := hf a (Finset.mem_insert_self a s)
-    have hga : f a ≤ g a := hfg a (Finset.mem_insert_self a s)
-    have hfs : 0 ≤ ∏ i ∈ s, f i := Finset.prod_nonneg fun i hi => hf i (Finset.mem_insert_of_mem hi)
-    have hih := ih (fun i hi => hf i (Finset.mem_insert_of_mem hi))
-      (fun i hi => hfg i (Finset.mem_insert_of_mem hi))
-    exact mul_le_mul hga hih hfs (hfa.trans hga)
-
-/-- Subadditivity of nonnegative sums over a `Finset.biUnion`. -/
-lemma sum_biUnion_le {ι α : Type*} [DecidableEq α] (S : Finset ι) (t : ι → Finset α) (f : α → ℝ)
-    (hf : ∀ a, 0 ≤ f a) :
-    ∑ a ∈ S.biUnion t, f a ≤ ∑ i ∈ S, ∑ a ∈ t i, f a := by
-  classical
-  induction S using Finset.induction_on with
-  | empty => simp
-  | @insert i s his ih =>
-    rw [Finset.biUnion_insert, Finset.sum_insert his]
-    have hunion : ∑ a ∈ t i ∪ s.biUnion t, f a ≤ (∑ a ∈ t i, f a) + ∑ a ∈ s.biUnion t, f a := by
-      have h := Finset.sum_union_inter (s₁ := t i) (s₂ := s.biUnion t) (f := f)
-      linarith [Finset.sum_nonneg (s := t i ∩ s.biUnion t) fun a _ => hf a]
-    linarith
-
-/-- Telescoping bound `∑_{p ≤ z} 1 / (p * (p - 1)) ≤ 1`. -/
-lemma sum_inv_mul_pred_le (z : ℕ) (hz : 2 ≤ z) :
-    ∑ p ∈ (Finset.Icc 1 z).filter Nat.Prime, (1 : ℝ) / ((p : ℝ) * ((p : ℝ) - 1)) ≤ 1 := by
-  have hsub : (Finset.Icc 1 z).filter Nat.Prime ⊆ Finset.Icc 2 z := by
-    intro p hp; simp only [Finset.mem_filter, Finset.mem_Icc] at hp ⊢; exact ⟨hp.2.two_le, hp.1.2⟩
-  have h1 : ∑ p ∈ (Finset.Icc 1 z).filter Nat.Prime, (1 : ℝ) / ((p : ℝ) * ((p : ℝ) - 1)) ≤
-      ∑ j ∈ Finset.Icc 2 z, (1 / ((j : ℝ) - 1) - 1 / (j : ℝ)) := by
-    calc _ ≤ ∑ j ∈ Finset.Icc 2 z, (1 : ℝ) / ((j : ℝ) * ((j : ℝ) - 1)) :=
-          Finset.sum_le_sum_of_subset_of_nonneg hsub fun j hj _ => by
-            have hj2 : (2 : ℝ) ≤ j := by exact_mod_cast (Finset.mem_Icc.mp hj).1
-            exact div_nonneg zero_le_one (by nlinarith)
-      _ = ∑ j ∈ Finset.Icc 2 z, (1 / ((j : ℝ) - 1) - 1 / (j : ℝ)) := by
-          refine Finset.sum_congr rfl fun j hj => ?_
-          have hj2 : (2 : ℝ) ≤ j := by exact_mod_cast (Finset.mem_Icc.mp hj).1
-          field_simp [show (j : ℝ) ≠ 0 by linarith, show (j : ℝ) - 1 ≠ 0 by linarith]; ring
-  have htel : ∀ t : ℕ, 2 ≤ t → ∑ j ∈ Finset.Icc 2 t, (1 / ((j : ℝ) - 1) - 1 / (j : ℝ)) = 1 - 1 / (t : ℝ) := by
-    intro t ht
-    induction t, ht using Nat.le_induction with
-    | base => norm_num
-    | succ j hj ih =>
-      rw [Finset.sum_Icc_succ_top (by omega), ih]
-      have : ((j + 1 : ℕ) : ℝ) - 1 = (j : ℝ) := by push_cast; ring
-      rw [this]; ring
-  rw [htel z hz] at h1
-  have : 0 ≤ 1 / (z : ℝ) := by positivity
-  linarith
 
 end Erdos697.Mertens
