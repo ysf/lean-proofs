@@ -41,8 +41,7 @@ lemma selbergDenom_pos (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z) :
     0 < selbergDenom s z := by
   unfold selbergDenom
   have h1mem : 1 ∈ s.prodPrimes.divisors.filter (· ≤ z) := by
-    simp only [Finset.mem_filter, Nat.mem_divisors]
-    exact ⟨⟨one_dvd _, s.prodPrimes_ne_zero⟩, hz⟩
+    simpa only [Finset.mem_filter, Nat.mem_divisors] using ⟨⟨one_dvd _, s.prodPrimes_ne_zero⟩, hz⟩
   refine Finset.sum_pos' (fun l hl => ?_) ⟨1, h1mem, ?_⟩
   · exact (s.selbergTerms_pos (Nat.dvd_of_mem_divisors (Finset.mem_filter.mp hl).1)).le
   · exact s.selbergTerms_pos (one_dvd _)
@@ -56,10 +55,9 @@ private lemma sum_divisors_filter_dvd_mul {N d : ℕ} (hN_ne : N ≠ 0) (hN_sq :
     (Q : ℕ → Prop) [DecidablePred Q] :
     ∑ l ∈ N.divisors.filter (fun l => d ∣ l ∧ Q l), f l =
       f d * ∑ t ∈ (N / d).divisors.filter (fun t => Q (d * t)), f t := by
-  have hd_pos : 0 < d := Nat.pos_of_ne_zero (ne_zero_of_dvd_ne_zero hN_ne hdN)
+  have hd_pos := Nat.pos_of_ne_zero (ne_zero_of_dvd_ne_zero hN_ne hdN)
   have hNd_ne : N / d ≠ 0 := fun h0 => hN_ne (by rw [← Nat.mul_div_cancel' hdN, h0, mul_zero])
-  have hcop : d.Coprime (N / d) :=
-    Nat.coprime_of_squarefree_mul ((Nat.mul_div_cancel' hdN).symm ▸ hN_sq)
+  have hcop := Nat.coprime_of_squarefree_mul ((Nat.mul_div_cancel' hdN).symm ▸ hN_sq)
   rw [Finset.mul_sum]
   refine Finset.sum_bij (fun l _ => l / d) ?_ ?_ ?_ ?_
   · intro l hl
@@ -108,7 +106,7 @@ lemma sum_nu_mul_selbergWeight (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
     {l : ℕ} (hl : l ∣ s.prodPrimes) :
     (∑ d ∈ s.prodPrimes.divisors, if l ∣ d then s.nu d * selbergWeight s z d else 0) =
       if l ≤ z then (μ l : ℝ) * s.selbergTerms l / selbergDenom s z else 0 := by
-  have hGne : selbergDenom s z ≠ 0 := (selbergDenom_pos s hz).ne'
+  have hGne := (selbergDenom_pos s hz).ne'
   -- Rewrite LHS as a double sum over `(d, k)` with `l ∣ d`, `d ∣ k`, `k ∣ P`, `k ≤ z`.
   have hlhs : (∑ d ∈ s.prodPrimes.divisors, if l ∣ d then s.nu d * selbergWeight s z d else 0) =
       (selbergDenom s z)⁻¹ *
@@ -120,8 +118,8 @@ lemma sum_nu_mul_selbergWeight (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
             ∑ k ∈ s.prodPrimes.divisors.filter (fun k => l ∣ k ∧ k ≤ z),
               if l ∣ d ∧ d ∣ k then s.selbergTerms k * (μ d : ℝ) else 0 := by
       intro d hd
-      have hdP : d ∣ s.prodPrimes := Nat.dvd_of_mem_divisors hd
-      have hnu_ne : s.nu d ≠ 0 := s.nu_ne_zero hdP
+      have hdP := Nat.dvd_of_mem_divisors hd
+      have hnu_ne := s.nu_ne_zero hdP
       by_cases hld : l ∣ d
       · by_cases hdz : d ≤ z
         · simp only [hld, ↓reduceIte, selbergWeight, hdP, hdz, and_self, ↓reduceDIte, true_and]
@@ -134,7 +132,7 @@ lemma sum_nu_mul_selbergWeight (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
           rw [← Finset.sum_filter]
           refine Finset.sum_congr ?_ fun _ _ => rfl
           ext k
-          simp only [Finset.mem_filter]
+          simp
           exact ⟨fun ⟨hkP, hdk, hkz⟩ => ⟨⟨hkP, hld.trans hdk, hkz⟩, hdk⟩,
                  fun ⟨⟨hkP, _, hkz⟩, hdk⟩ => ⟨hkP, hdk, hkz⟩⟩
         · simp only [hld, ↓reduceIte, selbergWeight, hdP, hdz, and_false, ↓reduceDIte, mul_zero]
@@ -142,7 +140,7 @@ lemma sum_nu_mul_selbergWeight (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
           rw [_root_.mul_eq_zero]
           right
           refine Finset.sum_eq_zero fun k hk => ?_
-          have hkz : k ≤ z := (Finset.mem_filter.mp hk).2.2
+          have hkz := (Finset.mem_filter.mp hk).2.2
           have hk0 : 0 < k := Nat.pos_of_ne_zero (ne_zero_of_dvd_ne_zero s.prodPrimes_ne_zero
             (Nat.dvd_of_mem_divisors (Finset.mem_filter.mp hk).1))
           split_ifs with hdk
@@ -159,12 +157,12 @@ lemma sum_nu_mul_selbergWeight (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
       (∑ d ∈ s.prodPrimes.divisors.filter (fun d => l ∣ d ∧ d ∣ k), (μ d : ℝ)) =
         if k = l then (μ l : ℝ) else 0 := by
     intro k hk
-    have hkP : k ∣ s.prodPrimes := Nat.dvd_of_mem_divisors (Finset.mem_filter.mp hk).1
-    have hlk : l ∣ k := (Finset.mem_filter.mp hk).2.1
+    have hkP := Nat.dvd_of_mem_divisors (Finset.mem_filter.mp hk).1
+    have hlk := (Finset.mem_filter.mp hk).2.1
     have hksq : Squarefree k := s.squarefree_of_dvd_prodPrimes hkP
     have hbij : (∑ d ∈ s.prodPrimes.divisors.filter (fun d => l ∣ d ∧ d ∣ k), (μ d : ℝ)) =
         (μ l : ℝ) * ∑ t ∈ (k / l).divisors, (μ t : ℝ) := by
-      have hk_ne : k ≠ 0 := ne_zero_of_dvd_ne_zero s.prodPrimes_ne_zero hkP
+      have hk_ne := ne_zero_of_dvd_ne_zero s.prodPrimes_ne_zero hkP
       have hset : s.prodPrimes.divisors.filter (fun d => l ∣ d ∧ d ∣ k) =
           k.divisors.filter (fun d => l ∣ d ∧ True) := by
         ext d; simp only [Finset.mem_filter, Nat.mem_divisors, and_true]
@@ -207,7 +205,7 @@ lemma sum_nu_mul_selbergWeight (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
       · intro k _ hne; simp [hne]
       · intro hnot; exact absurd hlmem hnot
     · refine Finset.sum_eq_zero fun k hk => ?_
-      have hkz : k ≤ z := (Finset.mem_filter.mp hk).2.2
+      have hkz := (Finset.mem_filter.mp hk).2.2
       have hne : k ≠ l := fun heq => hlz (heq ▸ hkz)
       simp [hne]
   rw [hsum_collapse]
@@ -235,7 +233,7 @@ theorem abs_selbergWeight_le_one (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z) (d
     have hfactor : (s.nu d)⁻¹ *
         ∑ l ∈ s.prodPrimes.divisors.filter (fun l => d ∣ l ∧ l ≤ z), s.selbergTerms l ≤
         selbergDenom s z := by
-      have hd_pos : 0 < d := Nat.pos_of_ne_zero (ne_zero_of_dvd_ne_zero s.prodPrimes_ne_zero hdP)
+      have hd_pos := Nat.pos_of_ne_zero (ne_zero_of_dvd_ne_zero s.prodPrimes_ne_zero hdP)
       have hfactor_l : ∑ l ∈ s.prodPrimes.divisors.filter (fun l => d ∣ l ∧ l ≤ z), s.selbergTerms l =
           s.selbergTerms d *
             ∑ k ∈ (s.prodPrimes / d).divisors.filter (fun k => k ≤ z / d), s.selbergTerms k := by
@@ -257,28 +255,27 @@ theorem abs_selbergWeight_le_one (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z) (d
         exact ⟨fun ⟨_, hrd⟩ => ⟨hrd, hd_pos.ne'⟩, fun ⟨hrd, _⟩ => ⟨⟨hrd.trans hdP, s.prodPrimes_ne_zero⟩, hrd⟩⟩
       rw [hr_eq, Finset.sum_mul_sum, ← Finset.sum_product']
       let prodSet := d.divisors ×ˢ (s.prodPrimes / d).divisors.filter (fun k => k ≤ z / d)
-      have hcop_P : d.Coprime (s.prodPrimes / d) :=
-        Nat.coprime_of_squarefree_mul ((Nat.mul_div_cancel' hdP).symm ▸ s.prodPrimes_squarefree)
+      have hcop_P := Nat.coprime_of_squarefree_mul ((Nat.mul_div_cancel' hdP).symm ▸ s.prodPrimes_squarefree)
       have hinj : Set.InjOn (fun x : ℕ × ℕ => x.1 * x.2) prodSet := by
         intro ⟨r₁, k₁⟩ h₁ ⟨r₂, k₂⟩ h₂ heq
         dsimp only at heq
         simp only [prodSet, Finset.mem_coe, Finset.mem_product, Finset.mem_filter, Nat.mem_divisors] at h₁ h₂
-        have hr1 : r₁ ∣ d := h₁.1.1
-        have hk1 : k₁ ∣ s.prodPrimes / d := h₁.2.1.1
-        have hr2 : r₂ ∣ d := h₂.1.1
-        have hk2 : k₂ ∣ s.prodPrimes / d := h₂.2.1.1
+        have hr1 := h₁.1.1
+        have hk1 := h₁.2.1.1
+        have hr2 := h₂.1.1
+        have hk2 := h₂.2.1.1
         have hcop12 : r₁.Coprime k₂ := (hcop_P.coprime_dvd_left hr1).coprime_dvd_right hk2
         have hcop21 : r₂.Coprime k₁ := (hcop_P.coprime_dvd_left hr2).coprime_dvd_right hk1
-        have hr1_dvd : r₁ ∣ r₂ := hcop12.dvd_of_dvd_mul_right (heq ▸ dvd_mul_right r₁ k₁)
-        have hr2_dvd : r₂ ∣ r₁ := hcop21.dvd_of_dvd_mul_right (heq.symm ▸ dvd_mul_right r₂ k₂)
-        have hr_eq' : r₁ = r₂ := Nat.dvd_antisymm hr1_dvd hr2_dvd
-        have hr1_pos : 0 < r₁ := Nat.pos_of_ne_zero (ne_zero_of_dvd_ne_zero hd_pos.ne' hr1)
+        have hr1_dvd := hcop12.dvd_of_dvd_mul_right (heq ▸ dvd_mul_right r₁ k₁)
+        have hr2_dvd := hcop21.dvd_of_dvd_mul_right (heq.symm ▸ dvd_mul_right r₂ k₂)
+        have hr_eq' := Nat.dvd_antisymm hr1_dvd hr2_dvd
+        have hr1_pos := Nat.pos_of_ne_zero (ne_zero_of_dvd_ne_zero hd_pos.ne' hr1)
         have hk_eq' : k₁ = k₂ := Nat.eq_of_mul_eq_mul_left hr1_pos (hr_eq' ▸ heq)
         exact Prod.ext hr_eq' hk_eq'
       have hmaps : ∀ x ∈ prodSet, x.1 * x.2 ∈ s.prodPrimes.divisors.filter (· ≤ z) := by
         intro ⟨r, k⟩ hx
         simp only [prodSet, Finset.mem_product, Finset.mem_filter, Nat.mem_divisors] at hx ⊢
-        have hr_le : r ≤ d := Nat.le_of_dvd hd_pos hx.1.1
+        have hr_le := Nat.le_of_dvd hd_pos hx.1.1
         have hdk_le : d * k ≤ z := (Nat.le_div_iff_mul_le hd_pos).mp hx.2.2 |> fun h => by linarith
         have hrk_dvd : r * k ∣ s.prodPrimes := by
           have := Nat.mul_dvd_mul hx.1.1 hx.2.1.1
@@ -305,8 +302,7 @@ theorem abs_selbergWeight_le_one (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z) (d
     rw [habs_eq]
     have hratio : (selbergDenom s z)⁻¹ *
         ((s.nu d)⁻¹ * ∑ l ∈ s.prodPrimes.divisors.filter (fun l => d ∣ l ∧ l ≤ z), s.selbergTerms l) ≤ 1 := by
-      rw [inv_mul_le_iff₀ hGpos, mul_one]
-      exact hfactor
+      rwa [inv_mul_le_iff₀ hGpos, mul_one]
     have hnn : 0 ≤ (selbergDenom s z)⁻¹ *
         ((s.nu d)⁻¹ * ∑ l ∈ s.prodPrimes.divisors.filter (fun l => d ∣ l ∧ l ≤ z), s.selbergTerms l) := by
       positivity
@@ -319,8 +315,7 @@ theorem selberg_upper_bound (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
     (_hX : 0 ≤ s.totalMass) (hrem : ∀ d, d ∣ s.prodPrimes → |s.rem d| ≤ 1) :
     s.siftedSum ≤ s.totalMass / selbergDenom s z + (z : ℝ) ^ 2 := by
   let w := selbergWeight s z
-  have hup : BoundingSieve.IsUpperMoebius (BoundingSieve.lambdaSquared w) :=
-    BoundingSieve.upperMoebius_lambdaSquared w (selbergWeight_one s hz)
+  have hup := BoundingSieve.upperMoebius_lambdaSquared w (selbergWeight_one s hz)
   have hbase := s.siftedSum_le_mainSum_errSum_of_upperMoebius (BoundingSieve.lambdaSquared w) hup
   have hGpos := selbergDenom_pos s hz
   -- Step 1: Evaluate `mainSum (lambdaSquared w) = 1 / selbergDenom s z` via Mathlib's diagonalization!
@@ -339,7 +334,7 @@ theorem selberg_upper_bound (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
             rw [ArithmeticFunction.moebius_apply_of_squarefree hlsq, ← pow_mul, mul_comm, pow_mul]
             norm_num
           exact_mod_cast this
-        have hg_ne : s.selbergTerms l ≠ 0 := (s.selbergTerms_pos hlP).ne'
+        have hg_ne := (s.selbergTerms_pos hlP).ne'
         rw [div_pow, mul_pow, hmu_sq, one_mul]
         field_simp [hg_ne, hGpos.ne']
       · simp
@@ -356,7 +351,7 @@ theorem selberg_upper_bound (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
               if d = d₁.lcm d₂ then |w d₁| * |w d₂| else 0 := by
           refine Finset.sum_le_sum fun d hd => ?_
           have hdP : d ∣ s.prodPrimes := Nat.dvd_of_mem_divisors hd
-          have hr1 : |s.rem d| ≤ 1 := hrem d hdP
+          have hr1 := hrem d hdP
           calc |∑ d₁ ∈ d.divisors, ∑ d₂ ∈ d.divisors, if d = d₁.lcm d₂ then w d₁ * w d₂ else 0| * |s.rem d|
               ≤ |∑ d₁ ∈ d.divisors, ∑ d₂ ∈ d.divisors, if d = d₁.lcm d₂ then w d₁ * w d₂ else 0| * 1 :=
                 mul_le_mul_of_nonneg_left hr1 (abs_nonneg _)
@@ -382,8 +377,7 @@ theorem selberg_upper_bound (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
           have hlcm : d₁.lcm d₂ ∈ s.prodPrimes.divisors :=
             Nat.mem_divisors.mpr ⟨Nat.lcm_dvd (Nat.dvd_of_mem_divisors hd₁) (Nat.dvd_of_mem_divisors hd₂),
               s.prodPrimes_ne_zero⟩
-          rw [Finset.sum_ite_eq' _ (d₁.lcm d₂)]
-          simp [hlcm]
+          simp [Finset.sum_ite_eq' _ (d₁.lcm d₂), hlcm]
       _ = (∑ d ∈ s.prodPrimes.divisors, |w d|) ^ 2 := by rw [sq, Finset.sum_mul_sum]
       _ ≤ (z : ℝ) ^ 2 := by
           have hsum_le : ∑ d ∈ s.prodPrimes.divisors, |w d| ≤ (z : ℝ) := by
@@ -400,7 +394,7 @@ theorem selberg_upper_bound (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
               _ = ((s.prodPrimes.divisors.filter (· ≤ z)).card : ℝ) := by simp
               _ ≤ ((Finset.Icc 1 z).card : ℝ) := by
                   exact_mod_cast Finset.card_le_card (fun d hd => by
-                    simp only [Finset.mem_filter, Nat.mem_divisors, Finset.mem_Icc] at hd ⊢
+                    simp at hd ⊢
                     exact ⟨Nat.pos_of_ne_zero (ne_zero_of_dvd_ne_zero s.prodPrimes_ne_zero hd.1.1), hd.2⟩)
               _ = (z : ℝ) := by simp
           exact pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ => abs_nonneg _) hsum_le 2

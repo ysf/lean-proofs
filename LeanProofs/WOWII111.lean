@@ -201,7 +201,7 @@ private lemma sum_l_sub_one_ge_indep_sub_one {α : Type*} [Fintype α] [Decidabl
       have hf_inj : Function.Injective (fun C => (f C).1) := fun C₁ C₂ heq => by
         by_contra hne
         have hCne : C₁.1 ≠ C₂.1 := fun h => hne (Subtype.ext h)
-        have hfeq : f C₁ = f C₂ := Subtype.ext heq
+        have hfeq := Subtype.ext heq
         exact Finset.disjoint_left.mp (hA_disj C₁.2 C₂.2 hCne) (hf_mem C₁) (by rw [hfeq]; exact hf_mem C₂)
       have hcard_img : (A.attach.image fun C => (f C).1).card = A.card := by
         rw [Finset.card_image_of_injective _ hf_inj, Finset.card_attach]
@@ -415,7 +415,7 @@ private lemma quad_case_clique {n a d Δ : ℤ}
           nlinarith [show (0 : ℤ) < (d + 1) ^ 2 by nlinarith])
     have heq : (n - 1 - d) * (a * (d + 2) - n - 1) - n * (a - 2) =
         -n ^ 2 + (a * d + a + d + 2) * n + -(d + 1) * (a * (d + 2) - 1) := by ring
-    nlinarith [show (0 : ℤ) ≤ n - 1 - d by omega]
+    nlinarith
 
 end Helpers
 
@@ -525,10 +525,8 @@ theorem conjecture111 (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected
           nlinarith
         have hq := quad_case_clique (n := (n : ℤ)) (a := (G.indepNum : ℤ)) (d := (d : ℤ))
           (Δ := (Δ : ℤ)) (by omega) (by omega) (by omega) (by omega) (by
-            have : (G.indepNum : ℤ) * ((d : ℤ) + 1) ≤ (∑ u ∈ I, G.degree u : ℕ) + 1 := by
-              exact_mod_cast hdeg_sum_clique
-            have : ((∑ u ∈ I, G.degree u : ℕ) : ℤ) ≤ (n : ℤ) - (G.indepNum : ℤ) + (Δ : ℤ) := by
-              omega
+            have : (G.indepNum : ℤ) * ((d : ℤ) + 1) ≤ (∑ u ∈ I, G.degree u : ℕ) + 1 := by push_cast at *; linarith [hdeg_sum_clique]
+            have : ((∑ u ∈ I, G.degree u : ℕ) : ℤ) ≤ (n : ℤ) - (G.indepNum : ℤ) + (Δ : ℤ) := by omega
             linarith)
         nlinarith [show (n : ℤ) - 1 - (d : ℤ) ≤ (NS.card : ℤ) by omega, Nat.cast_nonneg (α := ℤ) Δ]
       · -- Case A: `S` is not a clique (`|N̄(S)| ≥ n - d`).
@@ -552,10 +550,8 @@ theorem conjecture111 (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected
           simpa using Finset.sum_le_sum fun u (_ : u ∈ I) => hdeg_ge_d u
         have hq := quad_case_nonclique (n := (n : ℤ)) (a := (G.indepNum : ℤ)) (d := (d : ℤ))
           (Δ := (Δ : ℤ)) (by omega) (by omega) (by omega) (by omega) (by
-            have : (G.indepNum : ℤ) * (d : ℤ) ≤ (∑ u ∈ I, G.degree u : ℕ) := by
-              exact_mod_cast hdeg_sum_gen
-            have : ((∑ u ∈ I, G.degree u : ℕ) : ℤ) ≤ (n : ℤ) - (G.indepNum : ℤ) + (Δ : ℤ) := by
-              omega
+            have : (G.indepNum : ℤ) * (d : ℤ) ≤ (∑ u ∈ I, G.degree u : ℕ) := by push_cast at *; linarith [hdeg_sum_gen]
+            have : ((∑ u ∈ I, G.degree u : ℕ) : ℤ) ≤ (n : ℤ) - (G.indepNum : ℤ) + (Δ : ℤ) := by omega
             linarith)
         nlinarith [show (n : ℤ) - (d : ℤ) ≤ (NS.card : ℤ) by omega, Nat.cast_nonneg (α := ℤ) Δ]
     -- Convert `n * (α - 2) < NS.card * Δ` into `(α : ℤ) ≤ ⌈1 + NS.card * (l G - 1)⌉`.
@@ -567,8 +563,7 @@ theorem conjecture111 (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected
           exact Finset.sum_congr rfl fun v _ => by rw [Nat.cast_sub (hpos v), Nat.cast_one]
         rw [hcast, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
       rw [hΔ_real, sub_div, div_self (by positivity)]
-    have hstrict_real : (n : ℝ) * ((G.indepNum : ℝ) - 2) < (NS.card : ℝ) * (Δ : ℝ) := by
-      exact_mod_cast hstrict
+    have hstrict_real : (n : ℝ) * ((G.indepNum : ℝ) - 2) < (NS.card : ℝ) * (Δ : ℝ) := by exact_mod_cast hstrict
     have hdiv : (G.indepNum : ℝ) - 2 < (NS.card : ℝ) * (l G - 1) := by
       rw [hl_sub, ← mul_div_assoc, lt_div_iff₀ (by positivity)]
       linarith

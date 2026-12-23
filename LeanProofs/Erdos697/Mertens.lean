@@ -56,14 +56,14 @@ lemma log_floor_exp_bounds {T : ℝ} (hT : 1 ≤ T) :
     T - 1 ≤ Real.log ((Nat.floor (Real.exp T) : ℕ) : ℝ) ∧
     Real.log ((Nat.floor (Real.exp T) : ℕ) : ℝ) ≤ T := by
   have he1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-  have hbig : (2 : ℝ) ≤ Real.exp T := he1.trans (Real.exp_le_exp.mpr hT)
+  have hbig := he1.trans (Real.exp_le_exp.mpr hT)
   have h1 : Real.exp (T - 1) + 1 ≤ Real.exp T := by
     rw [Real.exp_sub]
     have := div_le_div_of_nonneg_left (Real.exp_pos T).le (by norm_num) he1
     linarith
   have hfl_ge : Real.exp (T - 1) ≤ (Nat.floor (Real.exp T) : ℝ) := by
     linarith [Nat.lt_floor_add_one (Real.exp T)]
-  have hfl_pos : (0 : ℝ) < (Nat.floor (Real.exp T) : ℝ) := (Real.exp_pos _).trans_le hfl_ge
+  have hfl_pos := (Real.exp_pos _).trans_le hfl_ge
   refine ⟨?_, ?_⟩
   · calc T - 1 = Real.log (Real.exp (T - 1)) := (Real.log_exp _).symm
       _ ≤ Real.log ((Nat.floor (Real.exp T) : ℕ) : ℝ) := Real.log_le_log (Real.exp_pos _) hfl_ge
@@ -292,8 +292,7 @@ lemma mul_log_sub_le_log_factorial (n : ℕ) (hn : 1 ≤ n) :
     have hsum := Real.sum_le_exp_of_nonneg (show (0 : ℝ) ≤ n by positivity) (n + 1)
     have hmem : n ∈ Finset.range (n + 1) := Finset.mem_range.mpr (Nat.lt_succ_self n)
     exact (Finset.single_le_sum (fun k _ => by positivity) hmem).trans hsum
-  have hpow : (n : ℝ) ^ n ≤ Real.exp n * (Nat.factorial n : ℝ) := by
-    exact (div_le_iff₀ (by positivity : (0 : ℝ) < Nat.factorial n)).mp hterm
+  have hpow := (div_le_iff₀ (by positivity : (0 : ℝ) < Nat.factorial n)).mp hterm
   have hlog := Real.log_le_log (by positivity : (0 : ℝ) < (n : ℝ) ^ n) hpow
   rw [Real.log_pow, Real.log_mul (Real.exp_pos _).ne' (by positivity), Real.log_exp] at hlog
   linarith
@@ -310,8 +309,7 @@ lemma sum_vonMangoldt_mul_div_eq_log_factorial (n : ℕ) :
   rw [hfact]
   have hstep : ∑ m ∈ Finset.Icc 1 n, Real.log m =
       ∑ m ∈ Finset.Icc 1 n, ∑ d ∈ m.divisors, Λ d := by
-    refine Finset.sum_congr rfl fun m _ => ?_
-    exact (ArithmeticFunction.vonMangoldt_sum).symm
+    exact Finset.sum_congr rfl fun m _ => (ArithmeticFunction.vonMangoldt_sum).symm
   rw [hstep]
   -- Swap the order of summation over `m ∈ Icc 1 n` and `d ∣ m`.
   have hswap : ∑ m ∈ Finset.Icc 1 n, ∑ d ∈ m.divisors, Λ d =
@@ -438,8 +436,7 @@ lemma sum_vonMangoldt_not_prime_div_le (n : ℕ) :
         have h2 : 2 ≤ p ^ k := hp.two_le.trans (Nat.le_self_pow (by omega) p)
         omega
       have hmp : (p ^ k).minFac.Prime := Nat.minFac_prime hne1
-      have hmf : (p ^ k).minFac = p :=
-        (Nat.prime_dvd_prime_iff_eq hmp hp).mp (hmp.dvd_of_dvd_pow (Nat.minFac_dvd (p ^ k)))
+      have hmf := (Nat.prime_dvd_prime_iff_eq hmp hp).mp (hmp.dvd_of_dvd_pow (Nat.minFac_dvd (p ^ k)))
       rw [hmf, Nat.log_pow hp.one_lt k]
       exact ⟨hp, hk2, rfl⟩
     -- Map each `d ∈ S` to `(d.minFac.log d, d.minFac)`!
@@ -449,8 +446,7 @@ lemma sum_vonMangoldt_not_prime_div_le (n : ℕ) :
       obtain ⟨hp, hk2, hpow⟩ := hdecomp d hd
       have hdn : d ≤ n := (Finset.mem_Icc.mp (Finset.mem_filter.mp hd).1).2
       have hk_le : d.minFac.log d ≤ Nat.log 2 n + 2 := by
-        have h2n : 2 ^ (d.minFac.log d) ≤ n :=
-          (Nat.pow_le_pow_left hp.two_le _).trans (hpow.le.trans hdn)
+        have h2n := (Nat.pow_le_pow_left hp.two_le _).trans (hpow.le.trans hdn)
         have hle := Nat.le_log_of_pow_le (by norm_num : 1 < 2) h2n
         omega
       have hp_le : d.minFac ≤ n := (Nat.le_self_pow (by omega) _).trans (hpow.le.trans hdn)
@@ -550,8 +546,7 @@ lemma sum_vonMangoldt_not_prime_div_le (n : ℕ) :
               ← mul_assoc, hms, one_mul]
     have hstep2 : 1 / (Real.sqrt m * ((m : ℝ) - 1)) ≤
         3 * (1 / (Real.sqrt ((m : ℝ) - 1) * Real.sqrt m * (Real.sqrt m + Real.sqrt ((m : ℝ) - 1)))) := by
-      rw [mul_one_div, one_div, le_div_iff₀ (by positivity)]
-      rw [inv_mul_le_iff₀ (by positivity)]
+      rw [mul_one_div, one_div, le_div_iff₀ (by positivity), inv_mul_le_iff₀ (by positivity)]
       linarith
     exact hstep1.trans hstep2
   have hsum_all : ∑ p ∈ (Finset.Icc 2 n).filter Nat.Prime, Real.log p / ((p : ℝ) * ((p : ℝ) - 1)) ≤
@@ -637,18 +632,16 @@ theorem abs_sum_primesLE_inv_sub_log_log_le (n : ℕ) (hn : 3 ≤ n) :
   have hsbp : ∑ k ∈ Finset.Icc 2 n, (A k - A (k - 1)) / Real.log k =
       A n / Real.log n + ∑ k ∈ Finset.Icc 2 (n - 1), A k * (1 / Real.log k - 1 / Real.log (k + 1 : ℕ)) := by
     have h := abel_summation_Icc A (fun k => 1 / Real.log (k : ℝ)) (a := 2) (m := n - 1) (by omega)
-    rw [show n - 1 + 1 = n by omega, show (2 - 1 : ℕ) = 1 by rfl, hA1] at h
-    simp only [mul_one_div, zero_div, sub_zero] at h
-    exact h
+    rw [show n - 1 + 1 = n by omega, hA1] at h
+    simpa only [mul_one_div, zero_div, sub_zero] using h
   -- Split `A k = log k + E k` with `|E k| ≤ 10`!
   let E : ℕ → ℝ := fun k => A k - Real.log k
-  have hE : ∀ k : ℕ, 1 ≤ k → |E k| ≤ 10 := fun k hk => abs_sum_primesLE_log_div_sub_log_le k hk
+  have hE := fun k hk => abs_sum_primesLE_log_div_sub_log_le k hk
   have hdecomp : A n / Real.log n + ∑ k ∈ Finset.Icc 2 (n - 1), A k * (1 / Real.log k - 1 / Real.log (k + 1 : ℕ)) =
       (1 + ∑ k ∈ Finset.Icc 2 (n - 1), (Real.log (k + 1 : ℕ) - Real.log k) / Real.log (k + 1 : ℕ)) +
       (E n / Real.log n + ∑ k ∈ Finset.Icc 2 (n - 1), E k * (1 / Real.log k - 1 / Real.log (k + 1 : ℕ))) := by
     have hlogn : Real.log n ≠ 0 := (Real.log_pos (by exact_mod_cast (by omega : 1 < n))).ne'
-    have hAn : A n / Real.log n = 1 + E n / Real.log n := by
-      simp only [E]; field_simp [hlogn]; ring
+    have hAn : A n / Real.log n = 1 + E n / Real.log n := by simp only [E]; field_simp [hlogn]; ring
     have hsum_split : ∑ k ∈ Finset.Icc 2 (n - 1), A k * (1 / Real.log k - 1 / Real.log (k + 1 : ℕ)) =
         ∑ k ∈ Finset.Icc 2 (n - 1), (Real.log (k + 1 : ℕ) - Real.log k) / Real.log (k + 1 : ℕ) +
         ∑ k ∈ Finset.Icc 2 (n - 1), E k * (1 / Real.log k - 1 / Real.log (k + 1 : ℕ)) := by
@@ -744,8 +737,7 @@ theorem abs_sum_primesLE_inv_sub_log_log_le (n : ℕ) (hn : 3 ≤ n) :
       linarith [Real.exp_one_gt_d9]
     calc -(1 : ℝ) = Real.log (Real.exp (-1)) := (Real.log_exp _).symm
       _ < Real.log (Real.log 2) := Real.log_lt_log (Real.exp_pos _) (he.trans hlog2_lo)
-  have hll2_hi : Real.log (Real.log 2) < 0 :=
-    Real.log_neg (by linarith) hlog2_hi
+  have hll2_hi := Real.log_neg (by linarith) hlog2_hi
   have hinv_l2 : 1 / Real.log 2 < 3 / 2 := by
     rw [div_lt_iff₀ (by linarith)]; linarith
   have h10_l2 : 10 / Real.log 2 < 15 := by
@@ -849,7 +841,7 @@ theorem sum_primes_Ioc_rpow_le {x : ℕ} (hx : 3 ≤ x) (N : ℕ) :
         ≤ ∑ p ∈ (Finset.Ioc (x ^ (2 ^ k)) (x ^ (2 ^ (k + 1)))).filter Nat.Prime,
             (1 / (p : ℝ)) * Real.exp (-((2 ^ k : ℕ) : ℝ)) := by
           refine Finset.sum_le_sum fun p hp => ?_
-          have hlo : x ^ (2 ^ k) < p := (Finset.mem_Ioc.mp (Finset.mem_filter.mp hp).1).1
+          have hlo := (Finset.mem_Ioc.mp (Finset.mem_filter.mp hp).1).1
           have hp_pos : (0 : ℝ) < p := by exact_mod_cast (Finset.mem_filter.mp hp).2.pos
           have hxpow_pos : (0 : ℝ) < (x ^ (2 ^ k) : ℕ) := by
             exact_mod_cast pow_pos (show 0 < x by omega) (2 ^ k)
@@ -911,8 +903,7 @@ theorem sum_primes_Ioc_rpow_le {x : ℕ} (hx : 3 ≤ x) (N : ℕ) :
 theorem div_totient_le {m : ℕ} (hm : 3 ≤ m) :
     (m : ℝ) / (Nat.totient m : ℝ) ≤ Real.exp 21 * Real.log m := by
   have hprod : (Nat.totient m : ℝ) = (m : ℝ) * ∏ p ∈ m.primeFactors, (1 - 1 / (p : ℝ)) := by
-    have hq := congrArg (fun q : ℚ => (q : ℝ)) (Nat.totient_eq_mul_prod_factors m)
-    simpa [one_div] using hq
+    simpa [one_div] using congrArg (fun q : ℚ => (q : ℝ)) (Nat.totient_eq_mul_prod_factors m)
   have hratio : (m : ℝ) / (Nat.totient m : ℝ) = ∏ p ∈ m.primeFactors, (1 - 1 / (p : ℝ))⁻¹ := by
     rw [hprod]
     have hm_ne : (m : ℝ) ≠ 0 := by exact_mod_cast (show m ≠ 0 by omega)
@@ -954,8 +945,7 @@ theorem div_totient_le {m : ℕ} (hm : 3 ≤ m) :
   have hsum1 : ∑ p ∈ (Finset.Icc 1 m).filter Nat.Prime, (1 / (p : ℝ)) ≤ Real.log (Real.log m) + 20 := by
     have := (abs_le.mp (abs_sum_primesLE_inv_sub_log_log_le m hm)).2
     linarith
-  have hsum2 : ∑ p ∈ (Finset.Icc 1 m).filter Nat.Prime, (1 / ((p : ℝ) * ((p : ℝ) - 1))) ≤ 1 :=
-    sum_inv_mul_pred_le m (by omega)
+  have hsum2 := sum_inv_mul_pred_le m (by omega)
   have hlogm_pos : 0 < Real.log m := Real.log_pos (by exact_mod_cast (by omega : 1 < m))
   calc ∏ p ∈ m.primeFactors, (1 - 1 / (p : ℝ))⁻¹
       ≤ Real.exp (∑ p ∈ (Finset.Icc 1 m).filter Nat.Prime, (1 / (p : ℝ)) +
