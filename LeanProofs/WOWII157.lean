@@ -145,6 +145,7 @@ private theorem walk_last_edge {β : Type*} {H : SimpleGraph β} {x : β} :
     ⟨y, hxy, by rw [SimpleGraph.Walk.support_cons]; exact List.mem_cons_of_mem _ hys,
       by rw [SimpleGraph.Walk.edges_cons]; exact List.mem_cons_of_mem _ hye⟩
 
+omit [Fintype α] in
 /-- Every BFS spanning subgraph is acyclic, hence a tree. -/
 private theorem bfsSubgraph_isTree (G : SimpleGraph α) (hG : G.Connected) (v₀ : α) :
     (bfsSubgraph G hG v₀).coe.IsTree := by

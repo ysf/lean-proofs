@@ -896,7 +896,7 @@ private lemma card_good_P2_ge {m x₁ x₂ : ℕ} [NeZero m] {α β η ε : ℝ}
   have hlog2_lt1 : Real.log (2 : ℝ) < 1 := Mertens.log2_lt_one
   have hphi_pos : (0 : ℝ) < Nat.totient m := by exact_mod_cast Nat.totient_pos.mpr (by omega)
   have hx1_ge_m2 : m ^ 2 ≤ x₁ := (Nat.pow_le_pow_right (by omega) (by norm_num : 2 ≤ 6)).trans hx1_ge_m6
-  have hx1_ge3 : 3 ≤ x₁ := by have : 3 ≤ m ^ 2 := by nlinarith; omega
+  have hx1_ge3 : 3 ≤ x₁ := (by nlinarith : 3 ≤ m ^ 2).trans hx1_ge_m2
   have hcomp : (((Finset.range Q₂).filter (fun n₂ => ∀ q ∈ B, ¬ q ∣ n₂)).card : ℝ) =
       (Q₂ : ℝ) * ∏ q ∈ B, (1 - 1 / (q : ℝ)) := by
     have h1 : (((Finset.range Q₂).filter (fun n₂ => ∀ q ∈ B, ¬ q ∣ n₂)).card : ℝ) =
@@ -1403,13 +1403,17 @@ theorem erdos_697.parts.ii {α : ℝ} (hα : 1 / Real.log (2 : ℝ) < α) :
     have hcount_eq : (((Finset.range (Q₁ * Q₂)).filter (· ∈ S_good)).card : ℝ) =
         ∑ n₁ ∈ (Finset.range Q₁).filter Good₁,
           (((Finset.range Q₂).filter (fun n₂ => ∃ q ∈ B n₁, q ∣ n₂)).card : ℝ) := by
-      convert card_crt_good_eq hQ₁_pos hQ₂_pos hQ₁₂_cop Good₁ B (fun _ => Finset.filter_subset _ _)
+      have hcard_eq : ((Finset.range (Q₁ * Q₂)).filter (· ∈ S_good)).card =
+          ((Finset.range (Q₁ * Q₂)).filter (fun n => Good₁ n ∧ ∃ q ∈ B n, q ∣ n)).card :=
+        congrArg Finset.card (Finset.filter_congr fun _ _ => Iff.rfl)
+      rw [hcard_eq]
+      exact card_crt_good_eq hQ₁_pos hQ₂_pos hQ₁₂_cop Good₁ B (fun _ => Finset.filter_subset _ _)
         (fun n => by
           have hP1_eq := hP1_mod (Nat.mod_modEq n Q₁).symm
-          simp only [Good₁, ProbCRT.omegaIn, A, hP1_eq])
+          simp only [Good₁, ProbCRT.omegaIn, A, hP1_eq]; rfl)
         (fun n => by
           have hP1_eq := hP1_mod (Nat.mod_modEq n Q₁).symm
-          simp only [B, A, hP1_eq])
+          simp only [B, A, hP1_eq]; rfl)
     have hgood1_ge : (1 - 2 * ε / 3) * (Q₁ : ℝ) ≤ (((Finset.range Q₁).filter Good₁).card : ℝ) := by
       have htot : ((Finset.range Q₁).filter Good₁).card + ((Finset.range Q₁).filter (fun n => ¬ Good₁ n)).card = Q₁ := by
         simpa [Finset.sum_const, Finset.card_range] using
