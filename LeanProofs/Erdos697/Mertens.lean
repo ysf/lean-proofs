@@ -74,6 +74,24 @@ lemma log_floor_exp_bounds {T : ℝ} (hT : 1 ≤ T) :
           Real.log_le_log hfl_pos (Nat.floor_le (Real.exp_pos _).le)
       _ = T := Real.log_exp T
 
+/-- Standard asymptotic: `log m / m^r → 0` as `m → ∞` for every `r > 0`. -/
+lemma tendsto_log_div_rpow {r : ℝ} (hr : 0 < r) :
+    Filter.Tendsto (fun m : ℕ => Real.log (m : ℝ) / (m : ℝ) ^ r) Filter.atTop (nhds 0) :=
+  (isLittleO_log_rpow_atTop hr).tendsto_div_nhds_zero.comp Filter.tendsto_natCast_atTop_atTop
+
+/-- Standard asymptotic: `(log m)^2 / m^r → 0` as `m → ∞` for every `r > 0`. -/
+lemma tendsto_logsq_div_rpow {r : ℝ} (hr : 0 < r) :
+    Filter.Tendsto (fun m : ℕ => (Real.log (m : ℝ)) ^ 2 / (m : ℝ) ^ r) Filter.atTop (nhds 0) := by
+  have h1 := tendsto_log_div_rpow (show 0 < r / 2 by linarith)
+  have h2 := h1.mul h1
+  simp only [mul_zero] at h2
+  refine h2.congr' ?_
+  filter_upwards [Filter.eventually_ge_atTop 1] with m hm
+  have hm_pos : (0 : ℝ) < m := by exact_mod_cast hm
+  calc Real.log (m : ℝ) / (m : ℝ) ^ (r / 2) * (Real.log (m : ℝ) / (m : ℝ) ^ (r / 2))
+      = (Real.log (m : ℝ)) ^ 2 / ((m : ℝ) ^ (r / 2) * (m : ℝ) ^ (r / 2)) := by ring
+    _ = (Real.log (m : ℝ)) ^ 2 / (m : ℝ) ^ r := by rw [← Real.rpow_add hm_pos, add_halves]
+
 /-- Telescoping sum over `Finset.Icc a b` (`a ≤ b`): `∑ k ∈ Icc a b, (f (k+1) - f k) = f (b+1) - f a`. -/
 lemma sum_Icc_telescope (f : ℕ → ℝ) {a b : ℕ} (hab : a ≤ b) :
     ∑ k ∈ Finset.Icc a b, (f (k + 1) - f k) = f (b + 1) - f a := by

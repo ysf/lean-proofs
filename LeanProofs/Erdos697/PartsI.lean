@@ -1108,23 +1108,11 @@ theorem sum_divWeight_div_le {α : ℝ} (hα1 : 1 ≤ α) (hα2 : α < 2) :
       ∑ d ∈ (Finset.Icc 2 x).filter (fun d => d ≡ 1 [MOD m]), divWeight d / (d : ℝ) ≤
         Real.exp 60 * (Real.log (m : ℝ)) ^ 2 * (m : ℝ) ^ (α / 2 - 1) := by
   classical
-  have htend_log_div_rpow : ∀ {r : ℝ}, 0 < r →
-      Tendsto (fun m : ℕ => Real.log (m : ℝ) / (m : ℝ) ^ r) atTop (𝓝 0) := fun hr =>
-    (isLittleO_log_rpow_atTop hr).tendsto_div_nhds_zero.comp tendsto_natCast_atTop_atTop
   have hev1 : ∀ᶠ m : ℕ in atTop, 16 ≤ m := eventually_ge_atTop 16
   have hev2 : ∀ᶠ m : ℕ in atTop, 800 * (Real.log (m : ℝ)) ^ 2 + 100 ≤ (m : ℝ) ^ (1 / 3 : ℝ) := by
-    have h1 := htend_log_div_rpow (show (0 : ℝ) < 1 / 6 by norm_num)
-    have h2 := h1.mul h1
-    simp only [mul_zero] at h2
     have h3 : Tendsto (fun m : ℕ => 800 * ((Real.log (m : ℝ)) ^ 2 / (m : ℝ) ^ (1 / 3 : ℝ)) + 100 / (m : ℝ) ^ (1 / 3 : ℝ))
         atTop (𝓝 0) := by
-      have hsq : Tendsto (fun m : ℕ => (Real.log (m : ℝ)) ^ 2 / (m : ℝ) ^ (1 / 3 : ℝ)) atTop (𝓝 0) := by
-        refine h2.congr' ?_
-        filter_upwards [eventually_ge_atTop 1] with m hm
-        have hm_pos : (0 : ℝ) < m := by exact_mod_cast hm
-        calc Real.log (m : ℝ) / (m : ℝ) ^ (1 / 6 : ℝ) * (Real.log (m : ℝ) / (m : ℝ) ^ (1 / 6 : ℝ))
-            = (Real.log (m : ℝ)) ^ 2 / ((m : ℝ) ^ (1 / 6 : ℝ) * (m : ℝ) ^ (1 / 6 : ℝ)) := by ring
-          _ = (Real.log (m : ℝ)) ^ 2 / (m : ℝ) ^ (1 / 3 : ℝ) := by rw [← Real.rpow_add hm_pos]; norm_num
+      have hsq := Mertens.tendsto_logsq_div_rpow (show (0 : ℝ) < 1 / 3 by norm_num)
       have hc : Tendsto (fun m : ℕ => (100 : ℝ) / (m : ℝ) ^ (1 / 3 : ℝ)) atTop (𝓝 0) :=
         tendsto_const_nhds.div_atTop ((tendsto_rpow_atTop (by norm_num)).comp tendsto_natCast_atTop_atTop)
       simpa using (hsq.const_mul 800).add hc
@@ -1486,20 +1474,6 @@ theorem erdos_697.parts.i {α : ℝ} (hα : α < 1 / Real.log (2 : ℝ)) :
     intro ε hε
     have htend_logm : Tendsto (fun m : ℕ => Real.log (m : ℝ)) atTop atTop :=
       Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-    have htend_log_div_rpow : ∀ {r : ℝ}, 0 < r →
-        Tendsto (fun m : ℕ => Real.log (m : ℝ) / (m : ℝ) ^ r) atTop (𝓝 0) := fun hr =>
-      (isLittleO_log_rpow_atTop hr).tendsto_div_nhds_zero.comp tendsto_natCast_atTop_atTop
-    have htend_logsq_div_rpow : ∀ {r : ℝ}, 0 < r →
-        Tendsto (fun m : ℕ => (Real.log (m : ℝ)) ^ 2 / (m : ℝ) ^ r) atTop (𝓝 0) := by
-      intro r hr
-      have h1 := htend_log_div_rpow (show 0 < r / 2 by linarith)
-      have h2 := h1.mul h1; simp only [mul_zero] at h2
-      refine h2.congr' ?_
-      filter_upwards [eventually_ge_atTop 1] with m hm
-      have hm_pos : (0 : ℝ) < m := by exact_mod_cast hm
-      calc Real.log (m : ℝ) / (m : ℝ) ^ (r / 2) * (Real.log (m : ℝ) / (m : ℝ) ^ (r / 2))
-          = (Real.log (m : ℝ)) ^ 2 / ((m : ℝ) ^ (r / 2) * (m : ℝ) ^ (r / 2)) := by ring
-        _ = (Real.log (m : ℝ)) ^ 2 / (m : ℝ) ^ r := by rw [← Real.rpow_add hm_pos, add_halves]
     have hev_cheb : ∀ᶠ m : ℕ in atTop, (α * Real.log (m : ℝ) + 22) / ((δ₀ / 2) * Real.log (m : ℝ)) ^ 2 < ε / 2 := by
       have h1 : Tendsto (fun m : ℕ => (α / (δ₀ / 2) ^ 2) / Real.log (m : ℝ) +
           (22 / (δ₀ / 2) ^ 2) / (Real.log (m : ℝ)) ^ 2) atTop (𝓝 0) := by
@@ -1510,7 +1484,7 @@ theorem erdos_697.parts.i {α : ℝ} (hα : α < 1 / Real.log (2 : ℝ)) :
       convert hm using 1; field_simp [hlogm_pos.ne', show δ₀ / 2 ≠ 0 by linarith]
     have hev_main : ∀ᶠ m : ℕ in atTop,
         Real.exp 72 * (Real.log (m : ℝ)) ^ 2 / (m : ℝ) ^ (3 * η / 4) < ε / 2 := by
-      have h1 := (htend_logsq_div_rpow (show 0 < 3 * η / 4 by linarith)).const_mul (Real.exp 72)
+      have h1 := (Mertens.tendsto_logsq_div_rpow (show 0 < 3 * η / 4 by linarith)).const_mul (Real.exp 72)
       simp only [mul_zero] at h1
       filter_upwards [h1.eventually (gt_mem_nhds (show 0 < ε / 2 by linarith))] with m hm
       convert hm using 1; ring

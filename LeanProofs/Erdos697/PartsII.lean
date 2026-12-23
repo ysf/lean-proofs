@@ -781,27 +781,16 @@ theorem erdos_697.parts.ii {α : ℝ} (hα : 1 / Real.log (2 : ℝ) < α) :
   -- Prove `Tendsto (δ · α) atTop (𝓝 1)` via `Metric.tendsto_atTop`:
   -- since `δ m α ≤ 1`, it suffices to show that for every `ε > 0`, eventually `1 - ε < δ m α`.
   rw [Metric.tendsto_atTop]
-  intro ε hε
+  intro ε₀ hε₀
+  set ε : ℝ := min ε₀ (1 / 2)
+  have hε : 0 < ε := lt_min hε₀ (by norm_num)
+  have hε_le : ε ≤ ε₀ := min_le_left _ _
+  have hε1 : ε < 1 := (min_le_right _ _).trans_lt (by norm_num)
   -- Gather all standard real-analysis asymptotics as `m : ℕ → ∞` into one `eventually_atTop` block!
   have htend_logm : Tendsto (fun m : ℕ => Real.log (m : ℝ)) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  have htend_log_div_rpow : ∀ {r : ℝ}, 0 < r →
-      Tendsto (fun m : ℕ => Real.log (m : ℝ) / (m : ℝ) ^ r) atTop (𝓝 0) := by
-    intro r hr
-    have h := (isLittleO_log_rpow_atTop hr).tendsto_div_nhds_zero
-    exact h.comp tendsto_natCast_atTop_atTop
-  have htend_logsq_div_rpow : ∀ {r : ℝ}, 0 < r →
-      Tendsto (fun m : ℕ => (Real.log (m : ℝ)) ^ 2 / (m : ℝ) ^ r) atTop (𝓝 0) := by
-    intro r hr
-    have h1 := htend_log_div_rpow (show 0 < r / 2 by linarith)
-    have h2 := h1.mul h1
-    simp only [mul_zero] at h2
-    refine h2.congr' ?_
-    filter_upwards [eventually_ge_atTop 1] with m hm
-    have hm_pos : (0 : ℝ) < m := by exact_mod_cast hm
-    calc Real.log (m : ℝ) / (m : ℝ) ^ (r / 2) * (Real.log (m : ℝ) / (m : ℝ) ^ (r / 2))
-        = (Real.log (m : ℝ)) ^ 2 / ((m : ℝ) ^ (r / 2) * (m : ℝ) ^ (r / 2)) := by ring
-      _ = (Real.log (m : ℝ)) ^ 2 / (m : ℝ) ^ r := by rw [← Real.rpow_add hm_pos, add_halves]
+  have htend_log_div_rpow := @Mertens.tendsto_log_div_rpow
+  have htend_logsq_div_rpow := @Mertens.tendsto_logsq_div_rpow
   have htend_loglog_div_log : Tendsto (fun m : ℕ => Real.log (Real.log (m : ℝ)) / Real.log (m : ℝ)) atTop (𝓝 0) := by
     have h := (isLittleO_log_rpow_atTop zero_lt_one).tendsto_div_nhds_zero
     have h' : Tendsto (fun x : ℝ => Real.log x / x) atTop (𝓝 0) := by
@@ -1468,57 +1457,32 @@ theorem erdos_697.parts.ii {α : ℝ} (hα : 1 / Real.log (2 : ℝ) < α) :
           (((Finset.range Q₁).filter (fun n => ¬ Good₁ n)).card : ℝ) = (Q₁ : ℝ) := by exact_mod_cast htot
       linarith only [htotR, hbad1_card]
     have hlow : (1 - ε) * ((Q₁ * Q₂ : ℕ) : ℝ) < (((Finset.range (Q₁ * Q₂)).filter (· ∈ S_good)).card : ℝ) := by
-      -- Notice `(1 - 2ε/3) * (1 - ε/3) = 1 - ε + 2ε^2/9 > 1 - ε` when `ε < 1` (and for `ε ≥ 1`, `1 - ε ≤ 0 ≤ card`!).
-      by_cases hε1 : 1 ≤ ε
-      · have hnonneg : (0 : ℝ) ≤ (((Finset.range (Q₁ * Q₂)).filter (· ∈ S_good)).card : ℝ) := Nat.cast_nonneg _
-        have hQpos : (0 : ℝ) < ((Q₁ * Q₂ : ℕ) : ℝ) := by exact_mod_cast Nat.mul_pos hQ₁_pos hQ₂_pos
-        -- If `1 - ε < 0`, trivial; if `1 - ε = 0`, need strict `0 < card`, which holds since `Good₁` has ≥ 1/3 * Q₁ > 0!
-        by_cases hεeq : 1 < ε
-        · have hneg : (1 - ε) * ((Q₁ * Q₂ : ℕ) : ℝ) < 0 :=
-            mul_neg_of_neg_of_pos (by linarith only [hεeq]) hQpos
-          linarith only [hneg, hnonneg]
-        · have hε_is1 : ε = 1 := by linarith only [hε1, hεeq]
-          rw [hε_is1] at hgood1_ge hgood2_card ⊢
-          rw [hcount_eq]
-          have hsum_ge : (((Finset.range Q₁).filter Good₁).card : ℝ) * ((1 - 1 / 3) * (Q₂ : ℝ)) ≤
-              ∑ n₁ ∈ (Finset.range Q₁).filter Good₁,
-                (((Finset.range Q₂).filter (fun n₂ => ∃ q ∈ B n₁, q ∣ n₂)).card : ℝ) := by
-            calc _ = ∑ _n₁ ∈ (Finset.range Q₁).filter Good₁, ((1 - 1 / 3) * (Q₂ : ℝ)) := by
-                  rw [Finset.sum_const, nsmul_eq_mul]
-              _ ≤ _ := Finset.sum_le_sum fun n₁ hn₁ => hgood2_card n₁ (Finset.mem_filter.mp hn₁).2
-          have hQ1r : (0 : ℝ) < Q₁ := by exact_mod_cast hQ₁_pos
-          have hQ2r : (0 : ℝ) < Q₂ := by exact_mod_cast hQ₂_pos
-          have hpos1 : (0 : ℝ) < (((Finset.range Q₁).filter Good₁).card : ℝ) := by
-            linarith only [hgood1_ge, hQ1r]
-          have hpos2 : (0 : ℝ) < (1 - 1 / 3) * (Q₂ : ℝ) := by linarith only [hQ2r]
-          have hprod_pos := mul_pos hpos1 hpos2
-          linarith only [hprod_pos, hsum_ge]
-      · push Not at hε1
-        rw [hcount_eq]
-        have hsum_ge : (((Finset.range Q₁).filter Good₁).card : ℝ) * ((1 - ε / 3) * (Q₂ : ℝ)) ≤
-            ∑ n₁ ∈ (Finset.range Q₁).filter Good₁,
-              (((Finset.range Q₂).filter (fun n₂ => ∃ q ∈ B n₁, q ∣ n₂)).card : ℝ) := by
-          calc _ = ∑ _n₁ ∈ (Finset.range Q₁).filter Good₁, ((1 - ε / 3) * (Q₂ : ℝ)) := by
-                rw [Finset.sum_const, nsmul_eq_mul]
-            _ ≤ _ := Finset.sum_le_sum fun n₁ hn₁ => hgood2_card n₁ (Finset.mem_filter.mp hn₁).2
-        have hprod_gt : (1 - ε) * ((Q₁ * Q₂ : ℕ) : ℝ) <
-            ((1 - 2 * ε / 3) * (Q₁ : ℝ)) * ((1 - ε / 3) * (Q₂ : ℝ)) := by
-          rw [Nat.cast_mul]
-          have hQ12 : (0 : ℝ) < (Q₁ : ℝ) * (Q₂ : ℝ) := by exact_mod_cast Nat.mul_pos hQ₁_pos hQ₂_pos
-          have hcoef_lt : 1 - ε < (1 - 2 * ε / 3) * (1 - ε / 3) := by
-            have : (0 : ℝ) < 2 * ε ^ 2 / 9 := by positivity
-            linarith only [this, show (1 - 2 * ε / 3) * (1 - ε / 3) = 1 - ε + 2 * ε ^ 2 / 9 by ring]
-          calc (1 - ε) * ((Q₁ : ℝ) * (Q₂ : ℝ))
-              < ((1 - 2 * ε / 3) * (1 - ε / 3)) * ((Q₁ : ℝ) * (Q₂ : ℝ)) :=
-                mul_lt_mul_of_pos_right hcoef_lt hQ12
-            _ = ((1 - 2 * ε / 3) * (Q₁ : ℝ)) * ((1 - ε / 3) * (Q₂ : ℝ)) := by ring
-        have hstep : ((1 - 2 * ε / 3) * (Q₁ : ℝ)) * ((1 - ε / 3) * (Q₂ : ℝ)) ≤
-            (((Finset.range Q₁).filter Good₁).card : ℝ) * ((1 - ε / 3) * (Q₂ : ℝ)) :=
-          mul_le_mul_of_nonneg_right hgood1_ge
-            (mul_nonneg (by linarith only [hε1]) (Nat.cast_nonneg Q₂))
-        linarith only [hprod_gt, hstep, hsum_ge]
+      -- Since `0 < ε < 1`, `(1 - 2ε/3) * (1 - ε/3) = 1 - ε + 2ε^2/9 > 1 - ε`.
+      rw [hcount_eq]
+      have hsum_ge : (((Finset.range Q₁).filter Good₁).card : ℝ) * ((1 - ε / 3) * (Q₂ : ℝ)) ≤
+          ∑ n₁ ∈ (Finset.range Q₁).filter Good₁,
+            (((Finset.range Q₂).filter (fun n₂ => ∃ q ∈ B n₁, q ∣ n₂)).card : ℝ) := by
+        calc _ = ∑ _n₁ ∈ (Finset.range Q₁).filter Good₁, ((1 - ε / 3) * (Q₂ : ℝ)) := by
+              rw [Finset.sum_const, nsmul_eq_mul]
+          _ ≤ _ := Finset.sum_le_sum fun n₁ hn₁ => hgood2_card n₁ (Finset.mem_filter.mp hn₁).2
+      have hprod_gt : (1 - ε) * ((Q₁ * Q₂ : ℕ) : ℝ) <
+          ((1 - 2 * ε / 3) * (Q₁ : ℝ)) * ((1 - ε / 3) * (Q₂ : ℝ)) := by
+        rw [Nat.cast_mul]
+        have hQ12 : (0 : ℝ) < (Q₁ : ℝ) * (Q₂ : ℝ) := by exact_mod_cast Nat.mul_pos hQ₁_pos hQ₂_pos
+        have hcoef_lt : 1 - ε < (1 - 2 * ε / 3) * (1 - ε / 3) := by
+          have : (0 : ℝ) < 2 * ε ^ 2 / 9 := by positivity
+          linarith only [this, show (1 - 2 * ε / 3) * (1 - ε / 3) = 1 - ε + 2 * ε ^ 2 / 9 by ring]
+        calc (1 - ε) * ((Q₁ : ℝ) * (Q₂ : ℝ))
+            < ((1 - 2 * ε / 3) * (1 - ε / 3)) * ((Q₁ : ℝ) * (Q₂ : ℝ)) :=
+              mul_lt_mul_of_pos_right hcoef_lt hQ12
+          _ = ((1 - 2 * ε / 3) * (Q₁ : ℝ)) * ((1 - ε / 3) * (Q₂ : ℝ)) := by ring
+      have hstep : ((1 - 2 * ε / 3) * (Q₁ : ℝ)) * ((1 - ε / 3) * (Q₂ : ℝ)) ≤
+          (((Finset.range Q₁).filter Good₁).card : ℝ) * ((1 - ε / 3) * (Q₂ : ℝ)) :=
+        mul_le_mul_of_nonneg_right hgood1_ge
+          (mul_nonneg (by linarith only [hε1]) (Nat.cast_nonneg Q₂))
+      linarith only [hprod_gt, hstep, hsum_ge]
     exact (lt_div_iff₀ (by exact_mod_cast Nat.mul_pos hQ₁_pos hQ₂_pos)).mpr hlow
-  -- Step E: Conclude `dist (δ m α) 1 < ε`!
+  -- Step E: Conclude `dist (δ m α) 1 < ε₀`!
   have hδ_ge : 1 - ε < δ m α := hS_density.trans_le
     (periodic_density_le_delta (Nat.mul_pos hQ₁_pos hQ₂_pos) S_good hS_per hS_sub)
   have hδ_le : δ m α ≤ 1 := delta_le_one m α
