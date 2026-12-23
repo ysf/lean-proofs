@@ -65,15 +65,13 @@ private theorem exists_bfs_parent (G : SimpleGraph α) (hG : G.Connected) (v₀ 
   | @cons _ u _ hadj rest =>
     refine ⟨u, hadj, ?_⟩
     have hdu : G.dist v₀ u ≤ rest.length := by
-      rw [SimpleGraph.dist_comm]
-      exact SimpleGraph.dist_le rest
+      simpa [SimpleGraph.dist_comm] using SimpleGraph.dist_le rest
     have hdw : G.dist v₀ w = rest.length + 1 := by
       rw [SimpleGraph.dist_comm, ← hp, SimpleGraph.Walk.length_cons]
     obtain ⟨q, hq⟩ := hG.exists_walk_length_eq_dist v₀ u
     have htri : G.dist v₀ w ≤ G.dist v₀ u + 1 := by
       have hle := SimpleGraph.dist_le (q.concat hadj.symm)
-      rw [SimpleGraph.Walk.length_concat, hq] at hle
-      exact hle
+      rwa [SimpleGraph.Walk.length_concat, hq] at hle
     omega
 
 /-- Choice of BFS parent for each vertex relative to root `v₀`. -/
@@ -145,11 +143,11 @@ private theorem bfsSubgraph_isTree (G : SimpleGraph α) (hG : G.Connected) (v₀
     ⟨v, List.mem_toFinset.mpr c.start_mem_support⟩
   obtain ⟨x, hx_mem, hx_max⟩ :=
     Finset.exists_max_image c.support.toFinset (fun z : T.verts => G.dist v₀ z.1) hsupp_ne
-  have hx_supp : x ∈ c.support := List.mem_toFinset.mp hx_mem
+  have hx_supp := List.mem_toFinset.mp hx_mem
   -- Rotate the cycle so it starts and ends at `x`.
   let c' := c.rotate x hx_supp
   have hc' : c'.IsCycle := hc.rotate hx_supp
-  have hlen3 : 3 ≤ c'.length := hc'.three_le_length
+  have hlen3 := hc'.three_le_length
   have hnodup : c'.edges.Nodup := hc'.edges_nodup
   -- Any `T`-neighbor `y` of `x` with `dist v₀ y ≤ dist v₀ x` must be `bfsParent x`.
   have neighbor_eq_parent : ∀ {y : T.verts}, T.coe.Adj x y →
@@ -169,14 +167,13 @@ private theorem bfsSubgraph_isTree (G : SimpleGraph α) (hG : G.Connected) (v₀
     have hrest_pos : 1 ≤ rest.length := by
       rw [hce, SimpleGraph.Walk.length_cons] at hlen3
       omega
-    have hrev_pos : 1 ≤ rest.reverse.length := by
-      simpa using hrest_pos
+    have hrev_pos : 1 ≤ rest.reverse.length := by simpa using hrest_pos
     cases hrev : rest.reverse with
     | nil =>
       rw [hrev, SimpleGraph.Walk.length_nil] at hrev_pos
       omega
     | @cons _ y₂ _ h2 rest' =>
-      have mem_c : ∀ {z : T.verts}, z ∈ rest.support → z ∈ c.support.toFinset := fun {z} hz =>
+      have mem_c := fun {z} hz =>
         List.mem_toFinset.mpr ((c.mem_support_rotate_iff x hx_supp).mp
           (show z ∈ c'.support by rw [hce, SimpleGraph.Walk.support_cons]; exact List.mem_cons_of_mem x hz))
       have hy₂_rest : y₂ ∈ rest.support := by
@@ -187,11 +184,9 @@ private theorem bfsSubgraph_isTree (G : SimpleGraph α) (hG : G.Connected) (v₀
         rw [← List.mem_reverse, ← SimpleGraph.Walk.edges_reverse, hrev,
           SimpleGraph.Walk.edges_cons]
         simp
-      have hy₁_eq : y₁.1 = bfsParent G hG v₀ x.1 :=
-        neighbor_eq_parent h1 (hx_max y₁ (mem_c rest.start_mem_support))
-      have hy₂_eq : y₂.1 = bfsParent G hG v₀ x.1 :=
-        neighbor_eq_parent h2 (hx_max y₂ (mem_c hy₂_rest))
-      have hy_eq : y₁ = y₂ := Subtype.ext (hy₁_eq.trans hy₂_eq.symm)
+      have hy₁_eq := neighbor_eq_parent h1 (hx_max y₁ (mem_c rest.start_mem_support))
+      have hy₂_eq := neighbor_eq_parent h2 (hx_max y₂ (mem_c hy₂_rest))
+      have hy_eq := Subtype.ext (hy₁_eq.trans hy₂_eq.symm)
       rw [← hy_eq] at hedge₂
       rw [hce, SimpleGraph.Walk.edges_cons, List.nodup_cons] at hnodup
       exact hnodup.1 hedge₂
@@ -203,14 +198,13 @@ private theorem pendant_degree_eq_one [Nontrivial α] (G : SimpleGraph α) [Deci
     {y : α} (hy : y ∈ pendantVertices G) :
     open scoped Classical in T.degree y = 1 := by
   classical
-  have hdegG : G.degree y = 1 := (Finset.mem_filter.mp hy).2
+  have hdegG := (Finset.mem_filter.mp hy).2
   have hle : T.degree y ≤ G.degree y := by
-    rw [SimpleGraph.Subgraph.degree, ← Set.toFinset_card, ← G.card_neighborFinset_eq_degree]
+    rw [SimpleGraph.Subgraph.degree, ← Set.toFinset_card]
     apply Finset.card_le_card
     intro z hz
     rw [Set.mem_toFinset] at hz
-    rw [SimpleGraph.mem_neighborFinset]
-    exact T.adj_sub hz
+    simpa [SimpleGraph.mem_neighborFinset] using T.adj_sub hz
   have hpos : 1 ≤ T.degree y := by
     obtain ⟨w, hwy⟩ := exists_ne y
     obtain ⟨p⟩ := hconn ⟨y, hspan y⟩ ⟨w, hspan w⟩
@@ -229,8 +223,7 @@ private theorem dist_le_of_eq_radius (G : SimpleGraph α) (hG : G.Connected)
     {x : α} (hx : (G.dist v₀ x : ℕ∞) = G.radius) (w : α) :
     G.dist v₀ w ≤ G.dist v₀ x := by
   have hw_le : (G.dist v₀ w : ℕ∞) ≤ G.radius := by
-    rw [← hv₀, (hG.preconnected v₀ w).coe_dist_eq_edist]
-    exact SimpleGraph.edist_le_eccent
+    simpa [← hv₀, (hG.preconnected v₀ w).coe_dist_eq_edist] using SimpleGraph.edist_le_eccent
   rw [← hx] at hw_le
   exact Nat.cast_le.mp hw_le
 
@@ -241,8 +234,8 @@ private theorem ne_center_of_eq_radius [Nontrivial α] (G : SimpleGraph α) (hG 
     {v₀ : α} (hv₀ : G.eccent v₀ = G.radius)
     {x : α} (hx : (G.dist v₀ x : ℕ∞) = G.radius) : x ≠ v₀ := by
   obtain ⟨w, hw⟩ := exists_ne v₀
-  have hw_pos : 0 < G.dist v₀ w := (hG.preconnected v₀ w).pos_dist_of_ne hw.symm
-  have hw_le : G.dist v₀ w ≤ G.dist v₀ x := dist_le_of_eq_radius G hG hv₀ hx w
+  have hw_pos := (hG.preconnected v₀ w).pos_dist_of_ne hw.symm
+  have hw_le := dist_le_of_eq_radius G hG hv₀ hx w
   intro heq
   rw [heq, SimpleGraph.dist_self] at hw_le
   omega
@@ -254,10 +247,10 @@ private theorem radius_vertex_bfs_degree_eq_one [Nontrivial α] (G : SimpleGraph
     {x : α} (hx : (G.dist v₀ x : ℕ∞) = G.radius) :
     open scoped Classical in (bfsSubgraph G hG v₀).degree x = 1 := by
   classical
-  have hx_ne : x ≠ v₀ := ne_center_of_eq_radius G hG hv₀ hx
+  have hx_ne := ne_center_of_eq_radius G hG hv₀ hx
   have hnb : ((bfsSubgraph G hG v₀).neighborSet x).toFinset = {bfsParent G hG v₀ x} := by
     ext z
-    simp only [Set.mem_toFinset, SimpleGraph.Subgraph.mem_neighborSet, Finset.mem_singleton]
+    simp
     constructor
     · rintro (⟨_, rfl⟩ | ⟨hz, hpz⟩)
       · rfl
@@ -282,7 +275,7 @@ private theorem two_mul_internalEdges_le_sq (G : SimpleGraph α) [DecidableRel G
     rcases Finset.mem_filter.mp he with ⟨heG, heA⟩
     induction e using Sym2.ind with
     | _ u v =>
-      have huv : u ≠ v := (SimpleGraph.mem_edgeFinset.mp heG).ne
+      have huv := (SimpleGraph.mem_edgeFinset.mp heG).ne
       have hu : u ∈ A := heA (by simp)
       have hv : v ∈ A := heA (by simp)
       have hswap : f (v, u) = s(u, v) := Sym2.eq_swap
@@ -346,8 +339,7 @@ theorem conjecture157 (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected
       have hle := card_leaves_le_Ls G (bfsSubgraph G h v₀)
         (bfsSubgraph_isSpanning G h v₀) (bfsSubgraph_isTree G h v₀)
       exact (Nat.cast_nonneg _).trans hle
-    rw [hpend, Finset.card_empty, hmaxE]
-    simpa using hLs0
+    simpa [hpend, Finset.card_empty, hmaxE] using hLs0
   -- Case 2: `|V| ≥ 2` (`Nontrivial α`). Pick a center `v₀` achieving `maxE` and form its BFS tree.
   · have : Nontrivial α := not_subsingleton_iff_nontrivial.mp hsub
     have hcenters_ne : centers.Nonempty := by
@@ -355,7 +347,7 @@ theorem conjecture157 (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected
       exact ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, hv⟩⟩
     obtain ⟨v₀, hv₀_mem, hmax_eq⟩ :=
       Finset.exists_mem_eq_sup centers hcenters_ne (fun v => (internalEdges G (R v)).card)
-    have hv₀ : G.eccent v₀ = G.radius := (Finset.mem_filter.mp hv₀_mem).2
+    have hv₀ := (Finset.mem_filter.mp hv₀_mem).2
     let T := bfsSubgraph G h v₀
     let A := R v₀ \ pendantVertices G
     -- Every edge in `E(R(v₀))` has both endpoints in `A` (each also has its BFS parent outside `R(v₀)`).
@@ -371,31 +363,31 @@ theorem conjecture157 (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected
         have mem_A : ∀ {a b : α}, a ∈ R v₀ → b ∈ R v₀ → G.Adj a b → a ∈ A := by
           intro a b haR hbR hab
           refine Finset.mem_sdiff.mpr ⟨haR, fun hap => ?_⟩
-          have ha_rad : (G.dist v₀ a : ℕ∞) = G.radius := (Finset.mem_filter.mp haR).2
-          have hb_rad : (G.dist v₀ b : ℕ∞) = G.radius := (Finset.mem_filter.mp hbR).2
+          have ha_rad := (Finset.mem_filter.mp haR).2
+          have hb_rad := (Finset.mem_filter.mp hbR).2
           have ha_ne : a ≠ v₀ := ne_center_of_eq_radius G h hv₀ ha_rad
-          have hpa_adj : G.Adj a (bfsParent G h v₀ a) := bfsParent_adj G h v₀ ha_ne
+          have hpa_adj := bfsParent_adj G h v₀ ha_ne
           have hpa_dist := bfsParent_dist G h v₀ ha_ne
           have hpa_ne_b : bfsParent G h v₀ a ≠ b := by
             intro heq
-            have hda_eq_db : G.dist v₀ a = G.dist v₀ b := Nat.cast_injective (ha_rad.trans hb_rad.symm)
-            rw [heq, ← hda_eq_db] at hpa_dist
+            have hda_eq_db := Nat.cast_injective (ha_rad.trans hb_rad.symm)
+            rw [heq] at hpa_dist
             omega
           have h1lt : 1 < G.degree a :=
             Finset.one_lt_card.mpr
               ⟨bfsParent G h v₀ a, (G.mem_neighborFinset a _).mpr hpa_adj,
                 b, (G.mem_neighborFinset a b).mpr hab, hpa_ne_b⟩
-          have hdeg1 : G.degree a = 1 := (Finset.mem_filter.mp hap).2
+          have hdeg1 := (Finset.mem_filter.mp hap).2
           omega
         intro z hz
-        simp only [Sym2.mem_toFinset, Sym2.mem_iff] at hz
+        simp at hz
         rcases hz with rfl | rfl
         · exact mem_A hxR hyR hadj
         · exact mem_A hyR hxR hadj.symm
     -- Hence `2 * maxE ≤ A.card²`, so `√(2 * maxE) ≤ A.card`.
     have h2maxE : 2 * maxE ≤ A.card ^ 2 := by
-      have h1 : maxE = (internalEdges G (R v₀)).card := hmax_eq
-      have h2 : (internalEdges G (R v₀)).card ≤ (internalEdges G A).card := Finset.card_le_card hE_sub
+      have h1 := hmax_eq
+      have h2 := Finset.card_le_card hE_sub
       have h3 := two_mul_internalEdges_le_sq G A
       omega
     have hsqrt : Real.sqrt (2 * (maxE : ℝ)) ≤ (A.card : ℝ) := by
@@ -415,12 +407,10 @@ theorem conjecture157 (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected
         exact radius_vertex_bfs_degree_eq_one G h hv₀ (Finset.mem_filter.mp hxR).2
     have hcard_leaves : (pendantVertices G).card + A.card ≤
         (T.verts.toFinset.filter fun v => T.degree v = 1).card := by
-      rw [← Finset.card_union_of_disjoint hdisj]
-      exact Finset.card_le_card hsub_leaves
+      simpa [← Finset.card_union_of_disjoint hdisj] using Finset.card_le_card hsub_leaves
     have hLs := card_leaves_le_Ls G T (bfsSubgraph_isSpanning G h v₀) (bfsSubgraph_isTree G h v₀)
     have hcard_r : ((pendantVertices G).card : ℝ) + (A.card : ℝ) ≤
-        ((T.verts.toFinset.filter fun v => T.degree v = 1).card : ℝ) := by
-      exact_mod_cast hcard_leaves
+        ((T.verts.toFinset.filter fun v => T.degree v = 1).card : ℝ) := by exact_mod_cast hcard_leaves
     linarith
 
 end WrittenOnTheWallII.GraphConjecture157

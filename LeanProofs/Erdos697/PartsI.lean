@@ -111,14 +111,11 @@ lemma delta_le_periodic_union {m Q₀ : ℕ} {α : ℝ} (hQ₀ : 0 < Q₀)
     · exact Or.inr ⟨d, hd, hn.1, hSd⟩
   have hcard_le : (((Finset.range N).filter (· ∈ A)).card : ℝ) ≤
       (((Finset.range N).filter (· ∈ S₀)).card : ℝ) + ∑ d ∈ D, (((Finset.range N).filter (· ∈ S d)).card : ℝ) := by
-    have hnat : ((Finset.range N).filter (· ∈ A)).card ≤
-        ((Finset.range N).filter (· ∈ S₀)).card + ∑ d ∈ D, ((Finset.range N).filter (· ∈ S d)).card :=
+    have hnat :=
       (Finset.card_le_card hsubN).trans ((Finset.card_union_le _ _).trans (Nat.add_le_add_left Finset.card_biUnion_le _))
     exact_mod_cast hnat
   have h0 := hper_card S₀ hQ₀ hper₀ N
-  have hD : ∑ d ∈ D, (((Finset.range N).filter (· ∈ S d)).card : ℝ) ≤
-      ∑ d ∈ D, (((N : ℝ) / (M d : ℝ)) * (((Finset.range (M d)).filter (· ∈ S d)).card : ℝ) + (M d : ℝ)) :=
-    Finset.sum_le_sum fun d hd => hper_card (S d) (hM d hd) (hper d hd) N
+  have hD := Finset.sum_le_sum fun d hd => hper_card (S d) (hM d hd) (hper d hd) N
   have hrhs : (B + E / (N : ℝ)) * (N : ℝ) =
       ((N : ℝ) / (Q₀ : ℝ)) * (((Finset.range Q₀).filter (· ∈ S₀)).card : ℝ) + (Q₀ : ℝ) +
       ∑ d ∈ D, (((N : ℝ) / (M d : ℝ)) * (((Finset.range (M d)).filter (· ∈ S d)).card : ℝ) + (M d : ℝ)) := by
@@ -250,10 +247,8 @@ lemma sum_smooth_mul_rpow_le (z X : ℕ) (g : ℕ → ℝ) (hg : ∀ p, p.Prime 
         exact ⟨⟨hk_pos, hk_le⟩, ⟨hu1, huX⟩, hu_sub⟩
       have hf_inj : Set.InjOn f A₁ := by
         intro a₁ _ a₂ _ heq
-        have h1 : p ^ (a₁.factorization p) * (a₁ / p ^ (a₁.factorization p)) = a₁ :=
-          Nat.mul_div_cancel' (Nat.ordProj_dvd a₁ p)
-        have h2 : p ^ (a₂.factorization p) * (a₂ / p ^ (a₂.factorization p)) = a₂ :=
-          Nat.mul_div_cancel' (Nat.ordProj_dvd a₂ p)
+        have h1 := Nat.mul_div_cancel' (Nat.ordProj_dvd a₁ p)
+        have h2 := Nat.mul_div_cancel' (Nat.ordProj_dvd a₂ p)
         simp only [f, Prod.mk.injEq] at heq
         rw [← h1, ← h2, heq.2, heq.1]
       have hf_val : ∀ a ∈ A₁, w a = (g p / ((p : ℝ) ^ s) ^ (f a).1) * w (f a).2 := by
@@ -328,8 +323,7 @@ lemma sum_smooth_mul_rpow_le (z X : ℕ) (g : ℕ → ℝ) (hg : ∀ p, p.Prime 
     exact ⟨fun h p hp => ⟨⟨(Nat.prime_of_mem_primeFactors hp).one_le, h p hp⟩,
         Nat.prime_of_mem_primeFactors hp⟩,
       fun h p hp => (h hp).1.2⟩
-  rw [hfilt]
-  exact hgen _ fun _ hp => (Finset.mem_filter.mp hp).2
+  simpa only [hfilt] using hgen _ fun _ hp => (Finset.mem_filter.mp hp).2
 
 /-- Elementary `∑_{k=1}^N 1 / √k ≤ 2 * √N`. -/
 lemma sum_inv_sqrt_le (N : ℕ) :
@@ -381,8 +375,7 @@ lemma smoothPart_primeFactors_le (z : ℕ) {d : ℕ} (_hd : d ≠ 0) :
     ∀ p ∈ (smoothPart z d).primeFactors, p ≤ z := by
   intro p hp
   have hpr := Nat.prime_of_mem_primeFactors hp
-  have hdvd : p ∣ ∏ q ∈ d.primeFactors.filter (· ≤ z), q ^ (d.factorization q) :=
-    Nat.dvd_of_mem_primeFactors hp
+  have hdvd := Nat.dvd_of_mem_primeFactors hp
   obtain ⟨q, hq, hqp⟩ := (hpr.prime.dvd_finsetProd_iff _).mp hdvd
   have hqpr := Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hq).1
   have hqp' : p ∣ q := hpr.dvd_of_dvd_pow hqp
@@ -396,8 +389,7 @@ private lemma roughPart_eq_prod (z : ℕ) {d : ℕ} (hd : d ≠ 0) :
     roughPart z d = ∏ q ∈ d.primeFactors.filter (fun q => ¬ q ≤ z), q ^ (d.factorization q) := by
   have hsplit : smoothPart z d *
       ∏ q ∈ d.primeFactors.filter (fun q => ¬ q ≤ z), q ^ (d.factorization q) = d := by
-    unfold smoothPart
-    rw [Finset.prod_filter_mul_prod_filter_not, ← Nat.prod_primeFactors_pow_factorization hd]
+    rw [smoothPart, Finset.prod_filter_mul_prod_filter_not, ← Nat.prod_primeFactors_pow_factorization hd]
   exact Nat.eq_of_mul_eq_mul_left (smoothPart_pos z d) ((smoothPart_mul_roughPart z d).trans hsplit.symm)
 
 private lemma coprime_roughPart_of_dvd_le {a z d : ℕ} (hd : d ≠ 0)
@@ -528,8 +520,7 @@ private lemma sum_divWeight_smoothBad_le {m k L : ℕ}
           have hd_pos : 0 < d :=
             lt_of_le_of_lt (Nat.zero_le _) (Finset.mem_Ioc.mp (Finset.mem_filter.mp (Finset.mem_filter.mp hd'.1).1).1).1
           have hq_pos : 1 ≤ d / a := Nat.div_pos (Nat.le_of_dvd hd_pos had) (by omega)
-          rw [Finset.mem_coe, Finset.mem_Icc]
-          exact ⟨hq_pos, Nat.div_le_div_right hd_hi⟩
+          simpa [Finset.mem_coe, Finset.mem_Icc] using ⟨hq_pos, Nat.div_le_div_right hd_hi⟩
         · intro d₁ hd₁ d₂ hd₂ heq
           dsimp only at heq
           have h1 : a ∣ d₁ := (Finset.mem_filter.mp (Finset.mem_coe.mp hd₁)).2 ▸ smoothPart_dvd z d₁
@@ -592,8 +583,7 @@ private lemma sum_divWeight_smoothBad_le {m k L : ℕ}
             have hrpow_ge : ((2 ^ (k / 2) : ℕ) : ℝ) ^ θ ≤ (a : ℝ) ^ θ :=
               Real.rpow_le_rpow h2k2_pos.le (by exact_mod_cast ha_gt.le) hθ_pos.le
             have hmul1 : (1 : ℝ) ≤ ((2 ^ (k / 2) : ℕ) : ℝ) ^ (-θ) * (a : ℝ) ^ θ := by
-              rw [Real.rpow_neg h2k2_pos.le, ← div_eq_inv_mul, one_le_div (Real.rpow_pos_of_pos h2k2_pos θ)]
-              exact hrpow_ge
+              rwa [Real.rpow_neg h2k2_pos.le, ← div_eq_inv_mul, one_le_div (Real.rpow_pos_of_pos h2k2_pos θ)]
             have hsplit : (a : ℝ) ^ (1 - θ) = (a : ℝ) / (a : ℝ) ^ θ := by
               rw [Real.rpow_sub ha_pos, Real.rpow_one]
             rw [hsplit]
@@ -707,8 +697,7 @@ private lemma sum_divWeight_smoothBad_le {m k L : ℕ}
         rw [mul_div_assoc', div_le_div_iff₀ (Real.rpow_pos_of_pos hm_pos 9) (by positivity)]
         have : Real.exp 52 * (2 * (Real.log (z : ℝ)) ^ 2) * ((m : ℝ) * Real.sqrt (k : ℝ)) =
             Real.exp 52 * (2 * (Real.log (z : ℝ)) ^ 2 * ((m : ℝ) * Real.sqrt (k : ℝ))) := by ring
-        rw [this]
-        exact mul_le_mul_of_nonneg_left hm9_big (Real.exp_pos 52).le
+        simpa [this] using mul_le_mul_of_nonneg_left hm9_big (Real.exp_pos 52).le
 
 private lemma sum_divWeight_smooth_le (m z M : ℕ) (hz3 : 3 ≤ z) :
     let Am := (Finset.Icc 1 M).filter (fun a => (∀ p ∈ a.primeFactors, p ≤ z) ∧ a.Coprime m)
@@ -794,7 +783,7 @@ private lemma sum_divWeight_main_le {m k L : ℕ}
     have hd0 : d ≠ 0 := by omega
     have hd_cop : d.Coprime m := by
       have hmod : d % m = 1 % m := hd.1.2
-      rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, hmod, Nat.mod_eq_of_lt (by omega : 1 < m)]
+      rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, hmod]
       simp
     simp only [Am, Finset.mem_filter, Finset.mem_Icc]
     exact ⟨⟨smoothPart_pos z d, hd.2⟩, smoothPart_primeFactors_le z hd0, hd_cop.coprime_dvd_left (smoothPart_dvd z d)⟩
@@ -846,9 +835,7 @@ private lemma sum_divWeight_main_le {m k L : ℕ}
     have hcard_b_r : ((Main.filter (fun d => smoothPart z d = a)).card : ℝ) ≤
         (((Finset.Icc 1 (2 ^ (k + 1) / a)).filter (fun b => b ≡ r [MOD m] ∧ (APBounds.sieveProd m z).Coprime b)).card : ℝ) := by
       exact_mod_cast hcard_b
-    have hcard_bt : ((Main.filter (fun d => smoothPart z d = a)).card : ℝ) ≤
-        ((2 ^ (k + 1) / a : ℕ) : ℝ) / ((Nat.totient m : ℝ) * Real.log ((z : ℝ) / (m : ℝ))) + (z : ℝ) ^ 2 :=
-      hcard_b_r.trans (APBounds.card_ap_coprime_le_bt hm1 r (2 ^ (k + 1) / a) hz_ge_2m)
+    have hcard_bt := hcard_b_r.trans (APBounds.card_ap_coprime_le_bt hm1 r (2 ^ (k + 1) / a) hz_ge_2m)
     have hbt_simp : ((2 ^ (k + 1) / a : ℕ) : ℝ) / ((Nat.totient m : ℝ) * Real.log ((z : ℝ) / (m : ℝ))) ≤
         (2 * ((2 ^ k : ℕ) : ℝ) / (a : ℝ)) / ((Nat.totient m : ℝ) * (Real.log (z : ℝ) / 2)) := by
       have hdiv_le : ((2 ^ (k + 1) / a : ℕ) : ℝ) ≤ 2 * ((2 ^ k : ℕ) : ℝ) / (a : ℝ) := by
@@ -882,8 +869,7 @@ private lemma sum_divWeight_main_le {m k L : ℕ}
       _ = (4 / ((Nat.totient m : ℝ) * Real.log (z : ℝ))) * (divWeight a / (a : ℝ)) +
           (divWeight a / ((2 ^ k : ℕ) : ℝ)) * (z : ℝ) ^ 2 := by
           rw [mul_add]; congr 1; field_simp [h2k_pos.ne', ha_pos.ne', hphi_pos.ne', hlogz_pos.ne']; ring
-  have hsum_wa : ∑ a ∈ Am, divWeight a / (a : ℝ) ≤ Real.exp 13 * Real.sqrt (Real.log (z : ℝ)) :=
-    sum_divWeight_smooth_le m z (2 ^ (k / 2)) hz_ge3
+  have hsum_wa := sum_divWeight_smooth_le m z (2 ^ (k / 2)) hz_ge3
   have hlogz_ge : (k : ℝ) / (240 * Real.log (m : ℝ)) ≤ Real.log (z : ℝ) := by
     have hlogz_eq : Real.log (z : ℝ) = (e : ℝ) * Real.log 2 := by
       simp only [z, Nat.cast_pow, Real.log_pow, Nat.cast_ofNat]

@@ -56,14 +56,14 @@ lemma sum_range_mul_crt {p M : ℕ} (hp : 0 < p) (hM : 0 < M) (hcop : p.Coprime 
       ∑ n ∈ Finset.range k, g n = ∑ x : ZMod k, g x.val := fun {k} _ g =>
     Finset.sum_bij (fun n _ => (n : ZMod k)) (fun _ _ => Finset.mem_univ _)
       (fun a ha b hb hab => by
-        have hmod : a ≡ b [MOD k] := (ZMod.natCast_eq_natCast_iff a b k).mp hab
+        have hmod := (ZMod.natCast_eq_natCast_iff a b k).mp hab
         rwa [Nat.ModEq, Nat.mod_eq_of_lt (Finset.mem_range.mp ha),
           Nat.mod_eq_of_lt (Finset.mem_range.mp hb)] at hmod)
       (fun x _ => ⟨x.val, Finset.mem_range.mpr x.val_lt, ZMod.natCast_zmod_val x⟩)
       (fun n hn => by rw [ZMod.val_natCast_of_lt (Finset.mem_range.mp hn)])
-  rw [hrange (fun n => F n n), hrange (fun a => ∑ b ∈ Finset.range M, F a b)]
+  rw [hrange (fun a => ∑ b ∈ Finset.range M, F a b)]
   simp_rw [hrange (fun b => F _ b)]
-  let e : ZMod (p * M) ≃+* ZMod p × ZMod M := ZMod.chineseRemainder hcop
+  let e := ZMod.chineseRemainder hcop
   rw [← Fintype.sum_prod_type']
   refine Fintype.sum_equiv e.toEquiv _ _ fun x => ?_
   have hp_eq : x.val ≡ (e x).1.val [MOD p] := by
@@ -125,8 +125,7 @@ theorem sum_prod_dvd_eq {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) (f : ℕ �
       simp [hiff]
     rw [sum_range_mul_of_coprime hp.pos (primeProd_pos hs) hcop _ _ hf1 hf2, ih hs]
     have hsum_p : ∑ a ∈ Finset.range p, (if p ∣ a then f p else 1) = (p : ℝ) * (1 + (f p - 1) / (p : ℝ)) := by
-      have h0 : Finset.range p = insert 0 ((Finset.range p).erase 0) :=
-        (Finset.insert_erase (Finset.mem_range.mpr hp.pos)).symm
+      have h0 := (Finset.insert_erase (Finset.mem_range.mpr hp.pos)).symm
       rw [h0, Finset.sum_insert (Finset.notMem_erase 0 _)]
       simp only [dvd_zero, ↓reduceIte]
       have hrest : ∑ a ∈ (Finset.range p).erase 0, (if p ∣ a then f p else 1) = ((p - 1 : ℕ) : ℝ) := by
@@ -154,7 +153,7 @@ private lemma sum_range_dvd_eq {Q d : ℕ} (hd : 0 < d) (hdvd : d ∣ Q) :
   have himg : (Finset.range Q).filter (fun n => d ∣ n) =
       (Finset.range (Q / d)).image (fun k => k * d) := by
     ext n
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image]
+    simp
     constructor
     · rintro ⟨hn, ⟨k, rfl⟩⟩; exact ⟨k, (Nat.lt_div_iff_mul_lt' hdvd _).mpr hn, mul_comm k d⟩
     · rintro ⟨k, hk, rfl⟩
@@ -184,12 +183,12 @@ theorem sum_omegaIn_sub_mean_sq_le {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) 
     let μ := ∑ p ∈ P, (1 / (p : ℝ))
     ∑ n ∈ Finset.range (primeProd P), ((omegaIn P n : ℝ) - μ) ^ 2 ≤ (primeProd P : ℝ) * μ := by
   intro μ
-  have hQ_pos : 0 < primeProd P := primeProd_pos hP
+  have hQ_pos := primeProd_pos hP
   -- Expand `(∑_{p ∈ P} (X_p(n) - 1/p))^2` into diagonal and off-diagonal terms!
   let X : ℕ → ℕ → ℝ := fun p n => (if p ∣ n then (1 : ℝ) else 0) - 1 / (p : ℝ)
   have hdiff : ∀ n, (omegaIn P n : ℝ) - μ = ∑ p ∈ P, X p n := by
     intro n
-    simp only [omegaIn, Finset.sum_boole, μ, X, Finset.sum_sub_distrib]
+    simp [omegaIn, Finset.sum_boole, μ, X, Finset.sum_sub_distrib]
   simp_rw [hdiff, sq, Finset.sum_mul, Finset.mul_sum]
   rw [Finset.sum_comm]
   have hcomm2 : ∑ p ∈ P, ∑ n ∈ Finset.range (primeProd P), ∑ q ∈ P, X p n * X q n =
@@ -203,8 +202,8 @@ theorem sum_omegaIn_sub_mean_sq_le {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) 
     have hcnt : ∀ d : ℕ, 0 < d → d ∣ primeProd P →
         ∑ n ∈ Finset.range (primeProd P), (if d ∣ n then (1 : ℝ) else 0) = (primeProd P : ℝ) / d :=
       fun _ hd hdvd => sum_range_dvd_eq hd hdvd
-    have hp_dvd : p ∣ primeProd P := Finset.dvd_prod_of_mem id hp
-    have hq_dvd : q ∣ primeProd P := Finset.dvd_prod_of_mem id hq
+    have hp_dvd := Finset.dvd_prod_of_mem id hp
+    have hq_dvd := Finset.dvd_prod_of_mem id hq
     have hp_pos : 0 < p := (hP p hp).pos
     have hq_pos : 0 < q := (hP q hq).pos
     have hexpand : ∀ n, X p n * X q n =
@@ -223,7 +222,7 @@ theorem sum_omegaIn_sub_mean_sq_le {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) 
       simp_rw [this, hcnt p hp_pos hp_dvd]
       ring
     · have hcop : p.Coprime q := (Nat.coprime_primes (hP p hp) (hP q hq)).mpr heq
-      have hpq_dvd : p * q ∣ primeProd P := hcop.mul_dvd_of_dvd_of_dvd hp_dvd hq_dvd
+      have hpq_dvd := hcop.mul_dvd_of_dvd_of_dvd hp_dvd hq_dvd
       have hiff_pq : ∀ n, (p ∣ n ∧ q ∣ n) ↔ p * q ∣ n := fun n =>
         ⟨fun ⟨h1, h2⟩ => hcop.mul_dvd_of_dvd_of_dvd h1 h2,
          fun h => ⟨(dvd_mul_right p q).trans h, (dvd_mul_left q p).trans h⟩⟩
@@ -260,9 +259,8 @@ theorem card_omegaIn_dev_le {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) {Δ : �
     _ ≤ ∑ n ∈ (Finset.range (primeProd P)).filter (fun n => Δ ≤ |(omegaIn P n : ℝ) - μ|),
           ((omegaIn P n : ℝ) - μ) ^ 2 := by
         refine Finset.sum_le_sum fun n hn => ?_
-        have hle : Δ ≤ |(omegaIn P n : ℝ) - μ| := (Finset.mem_filter.mp hn).2
-        have hsq : Δ ^ 2 ≤ |(omegaIn P n : ℝ) - μ| ^ 2 := pow_le_pow_left₀ hΔ.le hle 2
-        simpa [sq_abs] using hsq
+        have hle := (Finset.mem_filter.mp hn).2
+        simpa [sq_abs] using pow_le_pow_left₀ hΔ.le hle 2
     _ ≤ ∑ n ∈ Finset.range (primeProd P), ((omegaIn P n : ℝ) - μ) ^ 2 :=
         Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun _ _ _ => sq_nonneg _
     _ ≤ (primeProd P : ℝ) * μ := sum_omegaIn_sub_mean_sq_le hP
@@ -287,10 +285,10 @@ theorem sum_prod_dvd_of_dvd_eq {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime)
     refine Nat.Coprime.prod_right fun p hp => ?_
     have hprime : p.Prime := hP' p hp
     have hnot : p ∉ d.primeFactors := (Finset.mem_sdiff.mp hp).2
-    have hndvd : ¬ p ∣ d := fun hdvd =>
+    have hndvd := fun hdvd =>
       hnot (Nat.mem_primeFactors.mpr ⟨hprime, hdvd, hd.ne'⟩)
     exact (hprime.coprime_iff_not_dvd.mpr hndvd).symm
-  have hpart : P = d.primeFactors ∪ P' := (Finset.union_sdiff_of_subset hdP).symm
+  have hpart := (Finset.union_sdiff_of_subset hdP).symm
   have hdisj : Disjoint d.primeFactors P' := Finset.disjoint_sdiff
   have hsplit_n : ∀ n,
       (if d ∣ n then ∏ p ∈ P, (if p ∣ n then f p else 1) else 0) =
@@ -310,7 +308,7 @@ theorem sum_prod_dvd_of_dvd_eq {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime)
       (if d ∣ a then ∏ p ∈ d.primeFactors, f p else 0) =
       (if d ∣ b then ∏ p ∈ d.primeFactors, f p else 0) := by
     intro a b hab
-    have hiff : d ∣ a ↔ d ∣ b := Nat.ModEq.dvd_iff hab dvd_rfl
+    have hiff := Nat.ModEq.dvd_iff hab dvd_rfl
     simp [hiff]
   have hf2 : ∀ a b, a ≡ b [MOD primeProd P'] →
       (∏ p ∈ P', if p ∣ a then f p else 1) = (∏ p ∈ P', if p ∣ b then f p else 1) := by
@@ -329,7 +327,7 @@ theorem sum_prod_dvd_of_dvd_eq {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime)
     · intro h0; exact absurd (Finset.mem_range.mpr hd) h0
   rw [hsum_d]
   have hd_pos : (0 : ℝ) < d := by exact_mod_cast hd
-  simp only [M, Nat.cast_mul]
+  simp [M, Nat.cast_mul]
   field_simp [hd_pos.ne']
 
 end Erdos697.ProbCRT

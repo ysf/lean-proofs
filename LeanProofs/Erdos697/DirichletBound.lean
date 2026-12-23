@@ -38,14 +38,13 @@ lemma sum_period_eq_zero {m : ℕ} [NeZero m] {χ : DirichletCharacter ℂ m} (h
     refine Finset.sum_bij (fun k _ => ((a + k : ℕ) : ZMod m)) ?_ ?_ ?_ ?_
     · intro _ _; exact Finset.mem_univ _
     · intro k₁ hk₁ k₂ hk₂ heq
-      have h1 : k₁ < m := Finset.mem_range.mp hk₁
-      have h2 : k₂ < m := Finset.mem_range.mp hk₂
+      have h1 := Finset.mem_range.mp hk₁
+      have h2 := Finset.mem_range.mp hk₂
       have hcast : ((k₁ : ℕ) : ZMod m) = ((k₂ : ℕ) : ZMod m) := by
         push_cast at heq
         exact add_left_cancel heq
       have hmod := (ZMod.natCast_eq_natCast_iff k₁ k₂ m).mp hcast
-      rw [Nat.ModEq, Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] at hmod
-      exact hmod
+      rwa [Nat.ModEq, Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] at hmod
     · intro x _
       let k := (x - (a : ZMod m)).val
       refine ⟨k, Finset.mem_range.mpr (ZMod.val_lt _), ?_⟩
@@ -53,13 +52,12 @@ lemma sum_period_eq_zero {m : ℕ} [NeZero m] {χ : DirichletCharacter ℂ m} (h
       rw [ZMod.natCast_zmod_val]
       ring
     · intro _ _; rfl
-  rw [hbij]
-  exact MulChar.sum_eq_zero_of_ne_one hχ
+  simpa only [hbij] using MulChar.sum_eq_zero_of_ne_one hχ
 
 /-- Every partial sum of a non-principal Dirichlet character modulo `m` has norm `≤ m`. -/
 theorem norm_partialSum_le {m : ℕ} [NeZero m] {χ : DirichletCharacter ℂ m} (hχ : χ ≠ 1) (N : ℕ) :
     ‖∑ n ∈ Finset.Icc 1 N, χ (n : ZMod m)‖ ≤ (m : ℝ) := by
-  have hm_pos : 0 < m := NeZero.pos m
+  have hm_pos := NeZero.pos m
   induction N using Nat.strong_induction_on with
   | h N ih =>
     by_cases hlt : N < m
@@ -82,8 +80,7 @@ theorem norm_partialSum_le {m : ℕ} [NeZero m] {χ : DirichletCharacter ℂ m} 
             (fun a ha b hb hab => by simp only [Finset.mem_Icc] at ha hb; omega)
             (fun k hk => ⟨N - m + 1 + k, by simp only [Finset.mem_Icc, Finset.mem_range] at hk ⊢; omega, by omega⟩)
             (fun n hn => by simp only [Finset.mem_Icc] at hn; congr 2; omega)
-        rw [hbij]
-        exact sum_period_eq_zero hχ (N - m + 1)
+        simpa [hbij] using sum_period_eq_zero hχ (N - m + 1)
       rw [hpart, Finset.sum_union hdisj, htail, add_zero]
       exact ih (N - m) (by omega)
 
@@ -109,16 +106,16 @@ lemma sum_inv_Icc_le_log_add_one (m : ℕ) (hm : 1 ≤ m) :
 theorem norm_LSeries_le_log_add {m : ℕ} [NeZero m] {χ : DirichletCharacter ℂ m}
     (hχ : χ ≠ 1) {σ : ℝ} (hσ : 1 < σ) :
     ‖LSeries (fun n => χ n) (σ : ℂ)‖ ≤ Real.log m + 4 := by
-  have hm1 : 1 ≤ m := NeZero.pos m
+  have hm1 := NeZero.pos m
   have hs_re : 1 < (σ : ℂ).re := by simpa using hσ
   have hsum : Summable (fun n : ℕ => LSeries.term (fun n => χ n) (σ : ℂ) n) := by
-    have hrpow : Summable (fun n : ℕ => ((n : ℝ) ^ σ)⁻¹) := Real.summable_nat_rpow_inv.mpr hσ
+    have hrpow := Real.summable_nat_rpow_inv.mpr hσ
     refine Summable.of_norm_bounded hrpow fun n => ?_
     rcases eq_or_ne n 0 with rfl | hn
     · simp only [LSeries.term_zero, norm_zero]
       positivity
     · simp only [LSeries.term, hn, ↓reduceIte, norm_div]
-      have hn_pos : 0 < n := Nat.pos_of_ne_zero hn
+      have hn_pos := Nat.pos_of_ne_zero hn
       rw [Complex.norm_natCast_cpow_of_pos hn_pos, Complex.ofReal_re]
       calc ‖χ (n : ZMod m)‖ / (n : ℝ) ^ σ ≤ 1 / (n : ℝ) ^ σ :=
             div_le_div_of_nonneg_right (DirichletCharacter.norm_le_one χ _) (Real.rpow_nonneg (Nat.cast_nonneg n) _)
@@ -167,7 +164,7 @@ theorem norm_LSeries_le_log_add {m : ℕ} [NeZero m] {χ : DirichletCharacter �
         _ ≤ Real.log m + 1 := sum_inv_Icc_le_log_add_one m hm1
     -- Tail `Icc (m + 1) N` via Abel summation with `S(k) = ∑_{j=1}^k χ(j)`, `‖S(k)‖ ≤ m`!
     let S : ℕ → ℂ := fun k => ∑ j ∈ Finset.Icc 1 k, χ (j : ZMod m)
-    have hS_norm : ∀ k, ‖S k‖ ≤ (m : ℝ) := fun k => norm_partialSum_le hχ k
+    have hS_norm := fun k => norm_partialSum_le hχ k
     have h2 : ‖∑ n ∈ Finset.Icc (m + 1) N, χ (n : ZMod m) * Complex.ofReal ((n : ℝ) ^ (-σ))‖ ≤ 3 := by
       rcases eq_or_lt_of_le hN with rfl | hlt
       · simp
@@ -194,8 +191,7 @@ theorem norm_LSeries_le_log_add {m : ℕ} [NeZero m] {χ : DirichletCharacter �
               have hj1 : j + 1 - 1 = j := by omega
               have hjsplit : Finset.Icc (m + 1) j = insert j (Finset.Icc (m + 1) (j - 1)) := by
                 ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-              have hjnot : j ∉ Finset.Icc (m + 1) (j - 1) := by
-                simp only [Finset.mem_Icc]; omega
+              have hjnot : j ∉ Finset.Icc (m + 1) (j - 1) := by simp only [Finset.mem_Icc]; omega
               rw [hj1, hjsplit, Finset.sum_insert hjnot]
               have hSstep : S (j + 1) - S j = χ ((j + 1 : ℕ) : ZMod m) := by
                 simp only [S, Finset.sum_Icc_succ_top (by omega : 1 ≤ j + 1)]; ring
@@ -218,8 +214,8 @@ theorem norm_LSeries_le_log_add {m : ℕ} [NeZero m] {χ : DirichletCharacter �
           rw [Real.rpow_neg ha_pos.le, Real.rpow_neg hb_pos.le]
           exact inv_anti₀ (Real.rpow_pos_of_pos ha_pos σ)
             (Real.rpow_le_rpow ha_pos.le (by exact_mod_cast hab) (by linarith))
-        have hN_le : (N : ℝ) ^ (-σ) ≤ (m : ℝ) ^ (-σ) := hmono m N hm1 hN
-        have hm1_le : ((m + 1 : ℕ) : ℝ) ^ (-σ) ≤ (m : ℝ) ^ (-σ) := hmono m (m + 1) hm1 (by omega)
+        have hN_le := hmono m N hm1 hN
+        have hm1_le := hmono m (m + 1) hm1 (by omega)
         have ht1 : ‖S N * Complex.ofReal ((N : ℝ) ^ (-σ))‖ ≤ 1 := by
           rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg N) _)]
           calc ‖S N‖ * (N : ℝ) ^ (-σ) ≤ (m : ℝ) * (m : ℝ) ^ (-σ) :=
@@ -238,8 +234,7 @@ theorem norm_LSeries_le_log_add {m : ℕ} [NeZero m] {χ : DirichletCharacter �
                 (m : ℝ) * ((k : ℝ) ^ (-σ) - ((k + 1 : ℕ) : ℝ) ^ (-σ)) := by
                 refine Finset.sum_le_sum fun k hk => ?_
                 have hk1 : 1 ≤ k := by have := (Finset.mem_Icc.mp hk).1; omega
-                have hdiff_nn : 0 ≤ (k : ℝ) ^ (-σ) - ((k + 1 : ℕ) : ℝ) ^ (-σ) :=
-                  sub_nonneg.mpr (hmono k (k + 1) hk1 (by omega))
+                have hdiff_nn := sub_nonneg.mpr (hmono k (k + 1) hk1 (by omega))
                 rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hdiff_nn]
                 exact mul_le_mul_of_nonneg_right (hS_norm k) hdiff_nn
             _ = (m : ℝ) * ∑ k ∈ Finset.Icc (m + 1) (N - 1),

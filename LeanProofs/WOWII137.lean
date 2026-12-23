@@ -174,8 +174,8 @@ private theorem exists_induced_P4_of_compl_not_connected {γ : Type*} [Nontrivia
     (G : SimpleGraph γ) (hG : G.Connected) (hGc : Gᶜ.Connected) (x₀ : γ)
     (hK_not_conn : ¬ (Gᶜ.induce {z : γ | z ≠ x₀}).Connected) :
     ∃ a b c d : γ, G.isInducedPath [a, b, c, d] := by
-  let S : Set γ := {z : γ | z ≠ x₀}
-  let K : SimpleGraph S := Gᶜ.induce S
+  let S := {z : γ | z ≠ x₀}
+  let K := Gᶜ.induce S
   -- Pick a `G`-neighbor `u ∈ S` of `x₀`, and a vertex `z ∈ S` in another `K`-component.
   obtain ⟨u₀, hu_adj⟩ := exists_neighbor_of_connected hG x₀
   let u : S := ⟨u₀, hu_adj.ne.symm⟩
@@ -201,7 +201,7 @@ private theorem exists_induced_P4_of_compl_not_connected {γ : Type*} [Nontrivia
   have hnot_x₀w : ¬ G.Adj x₀ w.1 := fun hadj => hw_adjc.2 hadj.symm
   obtain ⟨a, b, hua, hab_K, hxa, hnot_xb⟩ :=
     exists_edge_crossing (fun v : S => G.Adj x₀ v.1) p_uw hu_adj hnot_x₀w
-  have hub : K.Reachable u b := hua.trans hab_K.reachable
+  have hub := hua.trans hab_K.reachable
   -- Vertices in different `K`-components cannot be non-adjacent in `G`, so both `a` and `b`
   -- are adjacent to `c` in `G`.
   have adj_of_not_reach {x y : S} (hxy : ¬ K.Reachable x y) : G.Adj x.1 y.1 := by
@@ -209,8 +209,8 @@ private theorem exists_induced_P4_of_compl_not_connected {γ : Type*} [Nontrivia
     have hne : x.1 ≠ y.1 := fun h => hxy (Subtype.ext h ▸ SimpleGraph.Reachable.refl x)
     have hstep : K.Adj x y := ⟨hne, hnot⟩
     exact hxy hstep.reachable
-  have hac : G.Adj a.1 c.1 := adj_of_not_reach fun h => huc (hua.trans h)
-  have hcb : G.Adj c.1 b.1 := (adj_of_not_reach fun h => huc (hub.trans h)).symm
+  have hac := adj_of_not_reach fun h => huc (hua.trans h)
+  have hcb := (adj_of_not_reach fun h => huc (hub.trans h)).symm
   have hnot_xc : ¬ G.Adj x₀ c.1 := fun hadj => hc_adjc.2 hadj.symm
   have hnot_ab : ¬ G.Adj a.1 b.1 := hab_K.2
   have hac_ne : a ≠ c := fun h => huc (h ▸ hua)
@@ -262,10 +262,10 @@ private theorem exists_induced_P4 :
     intro γ _ _ G hcard hn2 hG hGc
     classical
     have : Nontrivial γ := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-    have h3 : 3 ≤ Fintype.card γ := three_le_card_of_connected_and_compl G (by omega) hG hGc
+    have h3 := three_le_card_of_connected_and_compl G (by omega) hG hGc
     -- Delete an arbitrary vertex `x₀ : γ`.
     obtain ⟨x₀⟩ := (inferInstance : Nonempty γ)
-    let S : Set γ := {z : γ | z ≠ x₀}
+    let S := {z : γ | z ≠ x₀}
     have hScard : Fintype.card S = n - 1 := by
       have h1 := Fintype.card_subtype_compl (fun z : γ => z = x₀)
       have h2 : Fintype.card {z : γ // z = x₀} = 1 := Fintype.card_unique
@@ -282,11 +282,9 @@ private theorem exists_induced_P4 :
         fin_cases i <;> fin_cases j <;> exact hij
       · -- Case 2: `G - x₀` is disconnected; apply the complement case to `Gᶜ` and dualize `P₄`.
         have hGc_ind_not : ¬ ((Gᶜ)ᶜ.induce S).Connected := by
-          rw [compl_compl G]
-          exact hH
+          rwa [compl_compl G]
         have hGcc : (Gᶜ)ᶜ.Connected := by
-          rw [compl_compl G]
-          exact hG
+          rwa [compl_compl G]
         obtain ⟨a, b, c, d, hP4c⟩ :=
           exists_induced_P4_of_compl_not_connected Gᶜ hGc hGcc x₀ hGc_ind_not
         exact ⟨b, d, a, c, isInducedPath_of_compl_P4 hP4c⟩
@@ -304,14 +302,14 @@ for every connected nontrivial finite simple graph `G`,
 -/
 theorem conjecture137 [Nontrivial α] (G : SimpleGraph α) (h : G.Connected) :
     (4 : ℝ) / Gᶜ.pathCoverNumber ≤ G.path := by
-  have hpc1 : 1 ≤ Gᶜ.pathCoverNumber := one_le_pathCoverNumber Gᶜ
-  have hp2 : 2 ≤ G.path := two_le_path G h
+  have hpc1 := one_le_pathCoverNumber Gᶜ
+  have hp2 := two_le_path G h
   by_cases heq1 : Gᶜ.pathCoverNumber = 1
   · -- Case 1: `Gᶜ` is covered by a single path, so both `G` and `Gᶜ` are connected.
-    have hGc : Gᶜ.Connected := connected_of_pathCoverNumber_eq_one Gᶜ heq1
+    have hGc := connected_of_pathCoverNumber_eq_one Gᶜ heq1
     have hcard2 : 2 ≤ Fintype.card α := Fintype.one_lt_card_iff_nontrivial.mpr inferInstance
     obtain ⟨a, b, c, d, hP4⟩ := exists_induced_P4 (Fintype.card α) G rfl hcard2 h hGc
-    have hp4 : 4 ≤ G.path := length_le_path_of_isInducedPath G hP4
+    have hp4 := length_le_path_of_isInducedPath G hP4
     rw [heq1]
     norm_num
     exact_mod_cast hp4

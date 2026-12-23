@@ -48,12 +48,12 @@ private lemma mem_validDivisors {m : ℕ} {α : ℝ} {d : ℕ} :
 
 private lemma validDivisors_gt_one {m : ℕ} {α : ℝ} {d : ℕ} (hd : d ∈ validDivisors m α) :
     1 < d := by
-  have h1 : (1 : ℝ) < (d : ℝ) := (mem_validDivisors.mp hd).2.1
+  have h1 := (mem_validDivisors.mp hd).2.1
   exact_mod_cast h1
 
 private lemma divSet_eq_exists_validDivisors (m : ℕ) (α : ℝ) (n : ℕ) :
     n ∈ divSet m α ↔ ∃ d ∈ validDivisors m α, d ∣ n := by
-  simp only [divSet, Set.mem_ofPred_eq, mem_validDivisors]
+  simp only [divSet, mem_validDivisors]
   constructor
   · rintro ⟨d, h1, h2, h3⟩; exact ⟨d, ⟨h1, h2⟩, h3⟩
   · rintro ⟨d, ⟨h1, h2⟩, h3⟩; exact ⟨d, h1, h2, h3⟩
@@ -82,7 +82,7 @@ private lemma periodic_card_mul {P : ℕ → Prop} [DecidablePred P] {L : ℕ}
     have hunion : (Finset.range (M + L)).filter P =
         (Finset.range L).filter P ∪ ((Finset.range M).filter P).image (· + L) := by
       ext x
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_union, Finset.mem_image]
+      simp
       constructor
       · rintro ⟨hx, hxP⟩
         rcases lt_or_ge x L with hlt | hge
@@ -96,7 +96,7 @@ private lemma periodic_card_mul {P : ℕ → Prop} [DecidablePred P] {L : ℕ}
         (((Finset.range M).filter P).image (· + L)) := by
       rw [Finset.disjoint_left]
       intro x hx1 hx2
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image] at hx1 hx2
+      simp at hx1 hx2
       rcases hx2 with ⟨y, _, rfl⟩
       omega
     rw [hunion, Finset.card_union_of_disjoint hdisj,
@@ -174,8 +174,7 @@ private lemma hasDensity_of_periodic {S : Set ℕ} {L : ℕ} (hL : 0 < L)
 /-- `divSet m α` is periodic with period `∏ d ∈ validDivisors m α, d`. -/
 private lemma divSet_periodic (m : ℕ) (α : ℝ) :
     ∀ n, n + ∏ d ∈ validDivisors m α, d ∈ divSet m α ↔ n ∈ divSet m α := fun n => by
-  simp only [divSet_eq_exists_validDivisors]
-  exact exists_congr fun d => and_congr_right fun hd =>
+  simpa only [divSet_eq_exists_validDivisors] using exists_congr fun d => and_congr_right fun hd =>
     Nat.dvd_add_left (Finset.dvd_prod_of_mem _ hd)
 
 /-- For each `m` and `α`, the density of integers divisible by some `d ≡ 1 (mod m)`
@@ -214,17 +213,17 @@ private lemma delta_le_sum_inv (m : ℕ) (α : ℝ) :
   have hcover : (Finset.range L).filter (· ∈ divSet m α) ⊆
       D.biUnion fun d => (Finset.range L).filter (d ∣ ·) := by
     intro n hn
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_biUnion] at hn ⊢
+    simp at hn ⊢
     rcases (divSet_eq_exists_validDivisors m α n).mp hn.2 with ⟨d, hd, hdvd⟩
     exact ⟨d, hd, hn.1, hdvd⟩
   have hcard_d : ∀ d ∈ D, (((Finset.range L).filter (d ∣ ·)).card : ℝ) = (L : ℝ) / (d : ℝ) := by
     intro d hd
-    have hd_pos : 0 < d := Nat.zero_lt_of_lt (validDivisors_gt_one hd)
+    have hd_pos := Nat.zero_lt_of_lt (validDivisors_gt_one hd)
     have hdL : d ∣ L := Finset.dvd_prod_of_mem _ hd
     have hsingle : ((Finset.range d).filter (d ∣ ·)).card = 1 := by
       have heq : (Finset.range d).filter (d ∣ ·) = {0} := by
         ext n
-        simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
+        simp
         exact ⟨fun ⟨hn, hdn⟩ => by
           by_contra h0
           have := Nat.le_of_dvd (Nat.pos_of_ne_zero h0) hdn
@@ -235,9 +234,7 @@ private lemma delta_le_sum_inv (m : ℕ) (α : ℝ) :
       rw [periodic_card_mul (P := (d ∣ ·)) (fun _ => Nat.dvd_add_left dvd_rfl) (L / d),
         hsingle, mul_one]
     rw [hnat, Nat.cast_div hdL (by exact_mod_cast hd_pos.ne')]
-  have hcard_nat : ((Finset.range L).filter (· ∈ divSet m α)).card ≤
-      ∑ d ∈ D, ((Finset.range L).filter (d ∣ ·)).card :=
-    (Finset.card_le_card hcover).trans Finset.card_biUnion_le
+  have hcard_nat := (Finset.card_le_card hcover).trans Finset.card_biUnion_le
   calc (((Finset.range L).filter (· ∈ divSet m α)).card : ℝ)
       ≤ ∑ d ∈ D, (((Finset.range L).filter (d ∣ ·)).card : ℝ) := by exact_mod_cast hcard_nat
     _ = ∑ d ∈ D, (L : ℝ) / (d : ℝ) := Finset.sum_congr rfl hcard_d
@@ -265,7 +262,7 @@ private lemma harmonic_le_one_add_log : ∀ K : ℕ, 1 ≤ K →
 theorem erdos_697.variants.delta_lt (m : ℕ) (α : ℝ) (hm : 0 < m) :
     δ m α < (m ^ α + 1) / m := by
   have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
-  have hpow_pos : (0 : ℝ) < (m : ℝ) ^ α := Real.rpow_pos_of_pos hm_pos α
+  have hpow_pos := Real.rpow_pos_of_pos hm_pos α
   by_cases hD : (validDivisors m α).Nonempty
   · -- Nonempty divisor set: map each `d ∈ validDivisors m α` to `k = (d - 1) / m ∈ [1, K]`.
     set D := validDivisors m α
@@ -274,19 +271,19 @@ theorem erdos_697.variants.delta_lt (m : ℕ) (α : ℝ) (hm : 0 < m) :
     have hd_form : ∀ d ∈ D, 1 ≤ (d - 1) / m ∧ ((d - 1) / m) * m + 1 = d := by
       intro d hd
       have hgt := validDivisors_gt_one hd
-      have hmod : d ≡ 1 [MOD m] := (mem_validDivisors.mp hd).1
-      have hdvd : m ∣ (d - 1) := (Nat.modEq_iff_dvd' (by omega)).mp hmod.symm
-      have hmul : ((d - 1) / m) * m = d - 1 := Nat.div_mul_cancel hdvd
+      have hmod := (mem_validDivisors.mp hd).1
+      have hdvd := (Nat.modEq_iff_dvd' (by omega)).mp hmod.symm
+      have hmul := Nat.div_mul_cancel hdvd
       have hk1 : 1 ≤ (d - 1) / m :=
         Nat.pos_of_ne_zero fun h0 => by
           rw [h0, zero_mul] at hmul
           omega
       exact ⟨hk1, by omega⟩
-    have hK_ge1 : 1 ≤ K := (hd_form dmax (D.max'_mem hD)).1
+    have hK_ge1 := (hd_form dmax (D.max'_mem hD)).1
     have hK_eq : K * m + 1 = dmax := (hd_form dmax (D.max'_mem hD)).2
     have hD_sub : D ⊆ (Finset.Icc 1 K).image (fun k => k * m + 1) := by
       intro d hd
-      have hle : d ≤ dmax := D.le_max' d hd
+      have hle := D.le_max' d hd
       have ⟨hk1, hkeq⟩ := hd_form d hd
       refine Finset.mem_image.mpr ⟨(d - 1) / m, Finset.mem_Icc.mpr ⟨hk1, ?_⟩, hkeq⟩
       exact Nat.div_le_div_right (by omega)
@@ -304,7 +301,7 @@ theorem erdos_697.variants.delta_lt (m : ℕ) (α : ℝ) (hm : 0 < m) :
     have hstrict : ∑ k ∈ Finset.Icc 1 K, (1 : ℝ) / ((k * m + 1 : ℕ) : ℝ) <
         ∑ k ∈ Finset.Icc 1 K, (1 : ℝ) / ((k * m : ℕ) : ℝ) := by
       refine Finset.sum_lt_sum_of_nonempty ⟨1, Finset.mem_Icc.mpr ⟨le_rfl, hK_ge1⟩⟩ fun k hk => ?_
-      have hk1 : 1 ≤ k := (Finset.mem_Icc.mp hk).1
+      have hk1 := (Finset.mem_Icc.mp hk).1
       have hkm_pos : (0 : ℝ) < ((k * m : ℕ) : ℝ) := by exact_mod_cast Nat.mul_pos hk1 hm
       have hkm_lt : ((k * m : ℕ) : ℝ) < ((k * m + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.lt_succ_self (k * m)
       exact one_div_lt_one_div_of_lt hkm_pos hkm_lt
@@ -314,8 +311,7 @@ theorem erdos_697.variants.delta_lt (m : ℕ) (α : ℝ) (hm : 0 < m) :
       refine Finset.sum_congr rfl fun k _ => ?_
       push_cast; ring
     have hlogK : Real.log (K : ℝ) < (m : ℝ) ^ α := by
-      have hdmax_lt : (dmax : ℝ) < Real.exp ((m : ℝ) ^ α) :=
-        (mem_validDivisors.mp (D.max'_mem hD)).2.2
+      have hdmax_lt := (mem_validDivisors.mp (D.max'_mem hD)).2.2
       have hK_lt_dmax : (K : ℝ) < (dmax : ℝ) := by
         have : K < dmax := by nlinarith
         exact_mod_cast this
@@ -336,9 +332,8 @@ theorem erdos_697.variants.delta_lt (m : ℕ) (α : ℝ) (hm : 0 < m) :
           mul_le_mul_of_nonneg_left (by linarith) (by positivity)
       _ = ((m : ℝ) ^ α + 1) / (m : ℝ) := by ring
   · -- Empty divisor set: `δ(m, α) ≤ 0 < (m ^ α + 1) / m`.
-    have hEmpty : validDivisors m α = ∅ := Finset.not_nonempty_iff_eq_empty.mp hD
-    have hle0 : δ m α ≤ 0 := by
-      simpa [hEmpty] using delta_le_sum_inv m α
+    have hEmpty := Finset.not_nonempty_iff_eq_empty.mp hD
+    have hle0 : δ m α ≤ 0 := by simpa [hEmpty] using delta_le_sum_inv m α
     have hpos : (0 : ℝ) < ((m : ℝ) ^ α + 1) / (m : ℝ) := by positivity
     linarith
 
