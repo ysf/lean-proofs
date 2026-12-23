@@ -1,8 +1,14 @@
 /-
-SPDX-License-Identifier: CC-BY-NC-4.0
+SPDX-License-Identifier: CC-BY-NC-4.0 AND Apache-2.0
 Copyright (c) 2026 ysf
 
-Licensed under the Creative Commons Attribution-NonCommercial 4.0 International License (CC-BY-NC-4.0). See LICENSE.
+Original proofs and facade in this file are licensed under the Creative Commons
+Attribution-NonCommercial 4.0 International License (CC-BY-NC-4.0); see LICENSE.
+
+The theorem statement signatures `Erdos697.erdos_697.parts.i` and `Erdos697.erdos_697.parts.ii`
+are reused from `google-deepmind/formal-conjectures` (`FormalConjectures/ErdosProblems/697.lean`,
+Copyright 2026 The Formal Conjectures Authors) under the Apache License, Version 2.0; see
+`THIRD_PARTY_LICENSES/APACHE-2.0.txt` (https://www.apache.org/licenses/LICENSE-2.0).
 -/
 module
 

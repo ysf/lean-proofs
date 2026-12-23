@@ -1,8 +1,33 @@
 /-
-SPDX-License-Identifier: CC-BY-NC-4.0
-Copyright (c) 2026 ysf
+SPDX-License-Identifier: Apache-2.0
 
-Licensed under the Creative Commons Attribution-NonCommercial 4.0 International License (CC-BY-NC-4.0). See LICENSE.
+This file reuses and adapts definitions from `google-deepmind/formal-conjectures`
+(https://github.com/google-deepmind/formal-conjectures):
+- `namespace SimpleGraph` (`maxEccentricityVertices`, `distEven`, `isInducedPath`, `path`,
+  `IsPathCover`, `pathCoverNumber`, `Ls`, `pendantVertices`, `internalEdges`):
+  adapted from `FormalConjectures/WrittenOnTheWallII/`
+  Copyright 2025-2026 The Formal Conjectures Authors.
+- `namespace Set` (`Set.partialDensity`, `Set.HasDensity`):
+  reused from `FormalConjecturesForMathlib/Data/Set/Density.lean`
+  Copyright 2025 The Formal Conjectures Authors.
+
+Upstream notice (preserved verbatim from `google-deepmind/formal-conjectures`):
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    https://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+Local adaptations (standalone Mathlib4 packaging):
+Copyright (c) 2026 ysf; likewise licensed under the Apache License, Version 2.0.
+Full license text is included in `THIRD_PARTY_LICENSES/APACHE-2.0.txt`.
+(Original proof files in this repository are separately licensed under CC-BY-NC-4.0; see `LICENSE`.)
 -/
 module
 
@@ -16,6 +41,8 @@ Standard definitions matching `google-deepmind/formal-conjectures` over pure Mat
 
 @[expose] public section
 
+-- Adapted from `google-deepmind/formal-conjectures`,
+-- `FormalConjectures/WrittenOnTheWallII/` (Copyright 2025-2026 The Formal Conjectures Authors, Apache-2.0).
 namespace SimpleGraph
 
 variable {α : Type*} [Fintype α] [DecidableEq α]
@@ -70,6 +97,8 @@ def internalEdges (G : SimpleGraph α) [DecidableRel G.Adj] (S : Finset α) :
 
 end SimpleGraph
 
+-- Reused from `google-deepmind/formal-conjectures`,
+-- `FormalConjecturesForMathlib/Data/Set/Density.lean` (Copyright 2025 The Formal Conjectures Authors, Apache-2.0).
 namespace Set
 
 open Filter

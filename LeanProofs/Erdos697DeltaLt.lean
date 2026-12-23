@@ -1,8 +1,15 @@
 /-
-SPDX-License-Identifier: CC-BY-NC-4.0
+SPDX-License-Identifier: CC-BY-NC-4.0 AND Apache-2.0
 Copyright (c) 2026 ysf
 
-Licensed under the Creative Commons Attribution-NonCommercial 4.0 International License (CC-BY-NC-4.0). See LICENSE.
+Original proofs and helper lemmas in this file are licensed under the Creative Commons
+Attribution-NonCommercial 4.0 International License (CC-BY-NC-4.0); see LICENSE.
+
+The definition `Erdos697.δ` and the theorem statement signatures `Erdos697.density_exists` and
+`Erdos697.erdos_697.variants.delta_lt` are reused from `google-deepmind/formal-conjectures`
+(`FormalConjectures/ErdosProblems/697.lean`, Copyright 2026 The Formal Conjectures Authors)
+under the Apache License, Version 2.0; see `THIRD_PARTY_LICENSES/APACHE-2.0.txt`
+(https://www.apache.org/licenses/LICENSE-2.0).
 -/
 module
 

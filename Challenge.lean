@@ -1,8 +1,34 @@
 /-
-SPDX-License-Identifier: CC-BY-NC-4.0
-Copyright (c) 2026 ysf
+SPDX-License-Identifier: Apache-2.0
 
-Licensed under the Creative Commons Attribution-NonCommercial 4.0 International License (CC-BY-NC-4.0). See LICENSE.
+Portions of this file are reused from `google-deepmind/formal-conjectures`
+(https://github.com/google-deepmind/formal-conjectures):
+- `namespace Set` (`Set.partialDensity`, `Set.HasDensity`):
+  reused from `FormalConjecturesForMathlib/Data/Set/Density.lean`
+  Copyright 2025 The Formal Conjectures Authors.
+- `namespace Erdos697` (`Erdos697.density_exists`, `Erdos697.δ`,
+  `Erdos697.erdos_697.variants.delta_lt`, `Erdos697.erdos_697.parts.i`,
+  `Erdos697.erdos_697.parts.ii`):
+  reused from `FormalConjectures/ErdosProblems/697.lean`
+  Copyright 2026 The Formal Conjectures Authors.
+
+Upstream notice (preserved verbatim from `google-deepmind/formal-conjectures`):
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    https://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+Local adaptations (standalone Mathlib4 Challenge packaging):
+Copyright (c) 2026 ysf; likewise licensed under the Apache License, Version 2.0.
+Full license text is included in `THIRD_PARTY_LICENSES/APACHE-2.0.txt`.
+(Original proof files in this repository are separately licensed under CC-BY-NC-4.0; see `LICENSE`.)
 -/
 module
 
@@ -20,6 +46,8 @@ Verbatim statements of `FormalConjectures/ErdosProblems/697.lean` over pure Math
 
 @[expose] public section
 
+-- Reused from `google-deepmind/formal-conjectures`,
+-- `FormalConjecturesForMathlib/Data/Set/Density.lean` (Copyright 2025 The Formal Conjectures Authors, Apache-2.0).
 namespace Set
 
 open Filter
@@ -41,6 +69,8 @@ end Set
 open Filter Set Real
 open scoped Topology
 
+-- Reused from `google-deepmind/formal-conjectures`,
+-- `FormalConjectures/ErdosProblems/697.lean` (Copyright 2026 The Formal Conjectures Authors, Apache-2.0).
 namespace Erdos697
 
 /-- For each `m` and `α`, the density of integers divisible by some `d ≡ 1 (mod m)`

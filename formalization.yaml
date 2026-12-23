@@ -134,4 +134,10 @@ alignment:
 
 acknowledgements: >-
   Mathlib4, Lean 4, and google-deepmind/formal-conjectures for the statement
-  formalization and density definitions in FormalConjecturesUtil.
+  formalization (`FormalConjectures/ErdosProblems/697.lean`) and density definitions
+  (`FormalConjecturesForMathlib/Data/Set/Density.lean`). Portions reused from
+  Formal Conjectures in `Challenge.lean`, `LeanProofs/Defs.lean`,
+  `LeanProofs/Erdos697.lean`, and `LeanProofs/Erdos697DeltaLt.lean` retain their
+  upstream Apache-2.0 license and copyright notices (full text in
+  `THIRD_PARTY_LICENSES/APACHE-2.0.txt`), while the original proofs are licensed
+  under CC-BY-NC-4.0 (`LICENSE`).
