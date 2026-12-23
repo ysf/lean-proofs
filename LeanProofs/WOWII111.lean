@@ -22,13 +22,13 @@ Let `n = |V(G)|`, `α = α(G)`, `d = δ(G)`, and `Δ = ∑ v, (l(v) - 1)`.
 If `α ≤ 1` the bound is immediate. Assume `α ≥ 2` (so `n ≥ 3` and `d ≥ 1`), and pick a maximum
 independent set `I` of size `α`. The desired inequality is equivalent to `n * (α - 2) < |N̄(S)| * Δ`.
 
-1. **Connectivity bound (`sum_l_sub_one_ge_alpha_sub_one`):**
-   Consider the 2-step graph `H` on `I` linking `u, w ∈ I` that share a common neighbour in `G`.
-   Each neighbour `v ∈ R = N(I)` has all its `I`-neighbours inside a single component of `H`,
-   and summing `|N(v) ∩ I| - 1` over `v` in a component `C_j` gives at least `|C_j| - 1`.
-   Whenever `H` has `c ≥ 2` components, connectivity of `G` yields a boundary edge leaving
-   `C_j ∪ R_j` from some `x ∈ R_j` to a vertex `y` non-adjacent to all of `N(x) ∩ I`, boosting
-   `l(x)` to `|N(x) ∩ I| + 1`. Hence `Δ ≥ α - 1`.
+1. **Connectivity bound (`sum_l_sub_one_ge_indep_sub_one`):**
+   By strong induction on `|V(G)|`. If `|I| ≤ 1` the bound is trivial; otherwise pick `u ∉ I`
+   and decompose `G - u` into connected components. Let `A` be the family of `k` components
+   meeting `I`. Connectivity of `G` yields a neighbour `w_C ∈ C` of `u` for each `C ∈ A`,
+   and distinct components have no edges between them, so `{w_C : C ∈ A}` is an independent set
+   in `N(u)`, giving `l(u) ≥ k`. Applying the induction hypothesis to each component `C ∈ A`
+   yields `Δ ≥ (k - 1) + ∑_{C ∈ A} (|I ∩ C| - 1) = |I| - 1`.
 2. **Degree-counting bound:**
    Every `v ∈ V \ I` satisfies `l(v) ≥ |N(v) ∩ I|`, so `Δ ≥ ∑_{u ∈ I} deg(u) - (n - α)`.
    In general `Δ ≥ α(d + 1) - n`; if `S` is a clique, then `|I ∩ S| ≤ 1`, so `d + 1 ≤ n - α`
@@ -92,362 +92,247 @@ private lemma one_le_indepNeighborsCard (G : SimpleGraph α) (hG : G.Connected)
   simpa using card_le_indepNeighborsCard G v {u} (by simpa using hadj)
     (by simp [SimpleGraph.IsIndepSet])
 
-/-- A connected vertex set covered by cliques `K_v` (`v ∈ T`) satisfies
-`∑_{v ∈ T} (|K_v| - 1) ≥ |V| - 1`: greedily absorbing one overlapping clique at a time
-adds at most `|K_v| - 1` newly reached vertices per clique. -/
-private lemma sum_clique_excess_ge_card_sub_one {β : Type*} [Fintype β] [DecidableEq β]
-    {ι : Type*} [DecidableEq ι] (T : Finset ι) (K : ι → Finset β)
-    (_hK_nonempty : ∀ v ∈ T, (K v).Nonempty)
-    (hconn : ∀ a b : β, Relation.ReflTransGen
-      (fun x y => ∃ v ∈ T, x ∈ K v ∧ y ∈ K v) a b)
-    (hne : Nonempty β) :
-    Fintype.card β - 1 ≤ ∑ v ∈ T, ((K v).card - 1) := by
-  classical
-  -- Any path from `a ∈ S` to `b ∉ S` crosses out of `S` via some clique `K v` (`v ∈ T`).
-  have hcross : ∀ (S : Finset β) {a b : β}, a ∈ S → b ∉ S →
-      ∃ v ∈ T, ∃ x ∈ S, ∃ y ∉ S, x ∈ K v ∧ y ∈ K v := by
-    intro S a b ha hb
-    have hwalk : ∀ {p q : β}, Relation.ReflTransGen (fun x y => ∃ v ∈ T, x ∈ K v ∧ y ∈ K v) p q →
-        p ∈ S → q ∉ S → ∃ v ∈ T, ∃ x ∈ S, ∃ y ∉ S, x ∈ K v ∧ y ∈ K v := by
-      intro p q h
-      induction h with
-      | refl => intro hp hnp; exact absurd hp hnp
-      | @tail x y _ hxy ih =>
-        intro hp hny
-        by_cases hx : x ∈ S
-        · rcases hxy with ⟨v, hv, hxv, hyv⟩
-          exact ⟨v, hv, x, hx, y, hny, hxv, hyv⟩
-        · exact ih hp hx
-    exact hwalk (hconn a b) ha hb
-  -- Greedily grow a reached set `S` by absorbing one overlapping clique `K v` at a time.
-  have hgrow : ∀ k : ℕ, ∀ (U : Finset ι) (S : Finset β),
-      Fintype.card β - S.card = k → U ⊆ T → S.Nonempty →
-      (∀ w ∈ U, K w ⊆ S) → S.card - 1 ≤ ∑ w ∈ U, ((K w).card - 1) →
-      Fintype.card β - 1 ≤ ∑ w ∈ T, ((K w).card - 1) := by
-    intro k
-    induction k using Nat.strong_induction_on with
-    | h k ih =>
-      intro U S hk hUT hSne hcov hsum
-      by_cases hall : S = Finset.univ
-      · have hcard : S.card = Fintype.card β := by rw [hall, Finset.card_univ]
-        have hmono : ∑ w ∈ U, ((K w).card - 1) ≤ ∑ w ∈ T, ((K w).card - 1) :=
-          Finset.sum_le_sum_of_subset_of_nonneg hUT fun _ _ _ => Nat.zero_le _
-        omega
-      · obtain ⟨b, hb⟩ : ∃ b : β, b ∉ S := by
-          by_contra hnone; push Not at hnone
-          exact hall (Finset.eq_univ_iff_forall.mpr hnone)
-        obtain ⟨a, ha⟩ := hSne
-        obtain ⟨v, hvT, x, hxS, y, hyS, hxv, hyv⟩ := hcross S ha hb
-        have hvNotU : v ∉ U := fun hvU => hyS (hcov v hvU hyv)
-        have hinter_pos : 1 ≤ (S ∩ K v).card :=
-          Finset.one_le_card.mpr ⟨x, Finset.mem_inter.mpr ⟨hxS, hxv⟩⟩
-        have hunion_card := Finset.card_union_add_card_inter S (K v)
-        have hS_lt : S.card < (S ∪ K v).card :=
-          Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
-            ⟨Finset.subset_union_left, fun h => hyS (by rw [h]; exact Finset.mem_union_right S hyv)⟩)
-        have hle_univ : (S ∪ K v).card ≤ Fintype.card β := Finset.card_le_univ _
-        refine ih (Fintype.card β - (S ∪ K v).card) (by omega) (insert v U) (S ∪ K v) rfl
-          (Finset.insert_subset_iff.mpr ⟨hvT, hUT⟩) ⟨a, Finset.mem_union_left _ ha⟩ ?_ ?_
-        · intro w hw
-          rcases Finset.mem_insert.mp hw with rfl | hwU
-          · exact Finset.subset_union_right
-          · exact (hcov w hwU).trans Finset.subset_union_left
-        · rw [Finset.sum_insert hvNotU]
-          have hS_pos : 1 ≤ S.card := Finset.one_le_card.mpr ⟨a, ha⟩
-          have hKv_pos : 1 ≤ (K v).card := Finset.one_le_card.mpr ⟨x, hxv⟩
-          omega
-  obtain ⟨b₀⟩ := hne
-  exact hgrow (Fintype.card β - 1) ∅ {b₀} (by simp) (Finset.empty_subset T)
-    ⟨b₀, Finset.mem_singleton_self b₀⟩ (by simp) (by simp)
+omit [DecidableEq α] in
+/-- Every finite simple graph attains its independence number on some finset. -/
+private lemma exists_isNIndepSet_indepNum (G : SimpleGraph α) :
+    ∃ I : Finset α, G.IsNIndepSet G.indepNum I := by
+  have hne : ({k : ℕ | ∃ s : Finset α, G.IsNIndepSet k s}).Nonempty :=
+    ⟨0, ∅, ⟨by simp [SimpleGraph.IsIndepSet], rfl⟩⟩
+  have hbdd : BddAbove {k : ℕ | ∃ s : Finset α, G.IsNIndepSet k s} :=
+    ⟨Fintype.card α, fun _ ⟨s, hs⟩ => hs.card_eq ▸ s.card_le_univ⟩
+  exact Nat.sSup_mem hne hbdd
 
-/-- **Connectivity lower bound:** for any connected graph on `n ≥ 2` vertices and any independent
-set `I`, `∑ v, (indepNeighborsCard G v - 1) ≥ |I| - 1`. -/
-private lemma sum_l_sub_one_ge_indep_sub_one (G : SimpleGraph α) [DecidableRel G.Adj]
-    (hG : G.Connected) (I : Finset α)
+omit [DecidableEq α] in
+/-- Restricting to an induced subgraph cannot increase the neighbourhood independence number. -/
+private lemma indepNeighborsCard_induce_le (G : SimpleGraph α) (S : Set α) [Fintype S] (v : S) :
+    indepNeighborsCard (G.induce S) v ≤ indepNeighborsCard G v.1 := by
+  classical
+  obtain ⟨B, hB⟩ := exists_isNIndepSet_indepNum ((G.induce S).induce ((G.induce S).neighborSet v))
+  let f : (G.induce S).neighborSet v → α := fun x => x.1.1
+  have hinj : Function.Injective f := fun _ _ hxy => Subtype.ext (Subtype.ext hxy)
+  have hcard : (B.image f).card = indepNeighborsCard (G.induce S) v := by
+    rw [Finset.card_image_of_injective _ hinj, hB.card_eq]; rfl
+  rw [← hcard]
+  refine card_le_indepNeighborsCard G v.1 (B.image f) ?_ ?_
+  · intro a ha
+    rcases Finset.mem_image.mp ha with ⟨x, _, rfl⟩
+    exact x.2
+  · intro a ha b hb hab
+    rcases Finset.mem_image.mp (Finset.mem_coe.mp ha) with ⟨x, hx, rfl⟩
+    rcases Finset.mem_image.mp (Finset.mem_coe.mp hb) with ⟨y, hy, rfl⟩
+    exact hB.isIndepSet hx hy (fun hxy => hab (congrArg f hxy))
+
+/-- **Connectivity lower bound:** for every connected graph `G` and every independent set `I`,
+`∑ v, (indepNeighborsCard G v - 1) ≥ |I| - 1`.
+Proved by strong induction on `|V(G)|` by deleting a vertex `u ∉ I` and splitting `G - u`
+into its connected components. -/
+private lemma sum_l_sub_one_ge_indep_sub_one {α : Type*} [Fintype α] [DecidableEq α]
+    (G : SimpleGraph α) (hG : G.Connected) (I : Finset α)
     (hI : G.IsIndepSet (I : Set α)) :
     I.card - 1 ≤ ∑ v : α, (indepNeighborsCard G v - 1) := by
-  classical
-  by_cases hI1 : I.card ≤ 1
-  · omega
-  let R : Finset α := Finset.univ.filter fun v => v ∉ I ∧ ∃ u ∈ I, G.Adj v u
-  -- Two-step relation on `I`: `u ~ w` iff they share a common neighbour `v ∈ R`.
-  let stepI (u w : I) : Prop := ∃ v ∈ R, G.Adj v u.1 ∧ G.Adj v w.1
-  let relI : I → I → Prop := Relation.ReflTransGen stepI
-  have hrelI_symm : ∀ a b : I, relI a b → relI b a := by
-    intro a b hab
-    induction hab with
-    | refl => exact Relation.ReflTransGen.refl
-    | tail _ hstep ih =>
-      rcases hstep with ⟨v, hv, ha, hb⟩
-      exact Relation.ReflTransGen.trans (Relation.ReflTransGen.single ⟨v, hv, hb, ha⟩) ih
-  let comp (a : I) : Finset I := Finset.univ.filter fun b => relI a b
-  have hcomp_eq : ∀ a b : I, relI a b → comp a = comp b := by
-    intro a b hab
-    ext c
-    simp only [comp, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨fun hac => Relation.ReflTransGen.trans (hrelI_symm a b hab) hac,
-      fun hbc => Relation.ReflTransGen.trans hab hbc⟩
-  have hcomp_mem_self : ∀ a : I, a ∈ comp a := fun a => by
-    simp only [comp, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact Relation.ReflTransGen.refl
-  let comps : Finset (Finset I) := Finset.univ.image comp
-  -- Every `v ∈ R` has all its `I`-neighbours inside a single component `comp u`.
-  let R_of (C : Finset I) : Finset α :=
-    R.filter fun v => ∀ u : I, G.Adj v u.1 → u ∈ C
-  have hR_part : ∀ v ∈ R, ∃ C ∈ comps, v ∈ R_of C := by
-    intro v hv
-    obtain ⟨u, huI, hvu⟩ := (Finset.mem_filter.mp hv).2.2
-    refine ⟨comp ⟨u, huI⟩, Finset.mem_image_of_mem _ (Finset.mem_univ _), ?_⟩
-    simp only [R_of, Finset.mem_filter]
-    refine ⟨hv, fun w hvw => ?_⟩
-    simp only [comp, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact Relation.ReflTransGen.single ⟨v, hv, hvu, hvw⟩
-  have hR_disj : ∀ C₁ ∈ comps, ∀ C₂ ∈ comps, C₁ ≠ C₂ → Disjoint (R_of C₁) (R_of C₂) := by
-    intro C₁ hC₁ C₂ hC₂ hne
-    rw [Finset.disjoint_left]
-    intro v hv₁ hv₂
-    have hvR : v ∈ R := (Finset.mem_filter.mp hv₁).1
-    obtain ⟨u, huI, hvu⟩ := (Finset.mem_filter.mp hvR).2.2
-    have hu1 : (⟨u, huI⟩ : I) ∈ C₁ := (Finset.mem_filter.mp hv₁).2 ⟨u, huI⟩ hvu
-    have hu2 : (⟨u, huI⟩ : I) ∈ C₂ := (Finset.mem_filter.mp hv₂).2 ⟨u, huI⟩ hvu
-    rcases Finset.mem_image.mp hC₁ with ⟨a₁, _, rfl⟩
-    rcases Finset.mem_image.mp hC₂ with ⟨a₂, _, rfl⟩
-    have h1 : relI a₁ ⟨u, huI⟩ := (Finset.mem_filter.mp hu1).2
-    have h2 : relI a₂ ⟨u, huI⟩ := (Finset.mem_filter.mp hu2).2
-    exact hne (hcomp_eq a₁ a₂ (Relation.ReflTransGen.trans h1 (hrelI_symm _ _ h2)))
-  -- Inside each component `C ∈ comps`:
-  -- `|C| - 1 ≤ ∑ v ∈ R_of C, (|N_I(v)| - 1)`.
-  have hcomp_bound : ∀ C ∈ comps,
-      C.card - 1 ≤ ∑ v ∈ R_of C, ((I.filter fun u => G.Adj v u).card - 1) := by
-    intro C hC
-    rcases Finset.mem_image.mp hC with ⟨a₀, _, rfl⟩
-    let K : α → Finset (comp a₀) := fun v =>
-      Finset.univ.filter fun x => G.Adj v x.1.1
-    have hK_card : ∀ v ∈ R_of (comp a₀), (K v).card = (I.filter fun u => G.Adj v u).card := by
-      intro v hv
-      have hsub := (Finset.mem_filter.mp hv).2
-      refine Finset.card_bij (fun (x : comp a₀) _ => x.1.1) ?_ ?_ ?_
-      · intro x hx
-        exact Finset.mem_filter.mpr ⟨x.1.2, (Finset.mem_filter.mp hx).2⟩
-      · intro x _ y _ hxy
-        exact Subtype.ext (Subtype.ext hxy)
-      · intro u hu
-        rcases Finset.mem_filter.mp hu with ⟨huI, hvu⟩
-        exact ⟨⟨⟨u, huI⟩, hsub ⟨u, huI⟩ hvu⟩, by simp [K, hvu], rfl⟩
-    have hK_ne : ∀ v ∈ R_of (comp a₀), (K v).Nonempty := by
-      intro v hv
-      have hvR : v ∈ R := (Finset.mem_filter.mp hv).1
-      obtain ⟨u, huI, hvu⟩ := (Finset.mem_filter.mp hvR).2.2
-      exact ⟨⟨⟨u, huI⟩, (Finset.mem_filter.mp hv).2 ⟨u, huI⟩ hvu⟩, by simp [K, hvu]⟩
-    have hconnC : ∀ x y : comp a₀, Relation.ReflTransGen
-        (fun p q => ∃ v ∈ R_of (comp a₀), p ∈ K v ∧ q ∈ K v) x y := by
-      intro x y
-      have hxy : relI x.1 y.1 :=
-        Relation.ReflTransGen.trans (hrelI_symm _ _ (Finset.mem_filter.mp x.2).2)
-          (Finset.mem_filter.mp y.2).2
-      -- Lift the `relI` chain into `comp a₀`.
-      have hlift : ∀ p q : I, relI p q → ∀ (hp : p ∈ comp a₀) (hq : q ∈ comp a₀),
-          Relation.ReflTransGen
-            (fun r s : comp a₀ => ∃ v ∈ R_of (comp a₀), r ∈ K v ∧ s ∈ K v)
-            ⟨p, hp⟩ ⟨q, hq⟩ := by
-        intro p q hpq
-        induction hpq with
-        | refl => intro hp hq; exact Relation.ReflTransGen.refl
-        | @tail b c hpb hbc ih =>
-          intro hp hc
-          have hb : b ∈ comp a₀ := by
-            simp only [comp, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-            exact Relation.ReflTransGen.trans hp hpb
-          rcases hbc with ⟨v, hvR, hvb, hvc⟩
-          have hvC : v ∈ R_of (comp a₀) := by
-            simp only [R_of, Finset.mem_filter]
-            refine ⟨hvR, fun w hvw => ?_⟩
-            simp only [comp, Finset.mem_filter, Finset.mem_univ, true_and] at hb ⊢
-            exact Relation.ReflTransGen.trans hb (Relation.ReflTransGen.single ⟨v, hvR, hvb, hvw⟩)
-          exact Relation.ReflTransGen.tail (ih hp hb) ⟨v, hvC, by simp [K, hvb], by simp [K, hvc]⟩
-      exact hlift x.1 y.1 hxy x.2 y.2
-    have hcard_eq : Fintype.card (comp a₀) = (comp a₀).card := Fintype.card_coe (comp a₀)
-    have hneC : Nonempty (comp a₀) := ⟨⟨a₀, hcomp_mem_self a₀⟩⟩
-    have hle := sum_clique_excess_ge_card_sub_one (R_of (comp a₀)) K hK_ne hconnC hneC
-    rw [hcard_eq] at hle
-    calc (comp a₀).card - 1
-        ≤ ∑ v ∈ R_of (comp a₀), ((K v).card - 1) := hle
-      _ = ∑ v ∈ R_of (comp a₀), ((I.filter fun u => G.Adj v u).card - 1) :=
-          Finset.sum_congr rfl fun v hv => by rw [hK_card v hv]
-  -- Every `v ∈ R` has `l(v) ≥ |N_I(v)|`.
-  have hl_ge_degI : ∀ v ∈ R, (I.filter fun u => G.Adj v u).card ≤ indepNeighborsCard G v := by
-    intro v _
-    exact card_le_indepNeighborsCard G v (I.filter fun u => G.Adj v u)
-      (fun x hx => (Finset.mem_filter.mp hx).2)
-      (fun x hx y hy hne => hI (Finset.mem_filter.mp hx).1 (Finset.mem_filter.mp hy).1 hne)
-  -- Sum of `|C|` over `C ∈ comps` equals `I.card`.
-  have hsum_comps : ∑ C ∈ comps, C.card = I.card := by
-    have hdisjC : Set.PairwiseDisjoint (comps : Set (Finset I)) id := by
+  suffices hmain : ∀ n : ℕ, ∀ {β : Type _} [Fintype β] [DecidableEq β]
+      (G : SimpleGraph β), Fintype.card β = n → G.Connected →
+      ∀ I : Finset β, G.IsIndepSet (I : Set β) →
+      I.card - 1 ≤ ∑ v : β, (indepNeighborsCard G v - 1) from
+    hmain (Fintype.card α) G rfl hG I hI
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    intro β _ _ G hcard hG I hI
+    classical
+    by_cases hI1 : I.card ≤ 1
+    · omega
+    -- Pick a vertex `u ∉ I` (first step of any walk between two distinct vertices of `I`).
+    have ⟨u, huI⟩ : ∃ u : β, u ∉ I := by
+      obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp (by omega : 1 < I.card)
+      obtain ⟨p⟩ := hG a b
+      cases p with
+      | nil => exact absurd rfl hab
+      | @cons _ u _ hau _ => exact ⟨u, fun hu => hI ha hu (G.ne_of_adj hau) hau⟩
+    -- Delete `u` and decompose `H = G - u` into its connected components `comp x`.
+    let V' := {x : β // x ≠ u}
+    let H : SimpleGraph V' := G.induce {x : β | x ≠ u}
+    let comp (x : V') : Finset V' := Finset.univ.filter fun y => H.Reachable x y
+    have hcomp_self : ∀ x : V', x ∈ comp x := fun x => by
+      simp [comp]
+    have hcomp_eq : ∀ {x y : V'}, H.Reachable x y → comp x = comp y := fun hxy => by
+      ext z; simp only [comp, Finset.mem_filter, Finset.mem_univ, true_and]
+      exact ⟨hxy.symm.trans, hxy.trans⟩
+    let I' : Finset V' := Finset.univ.filter fun x => x.1 ∈ I
+    have hI'_card : I'.card = I.card := by
+      refine Finset.card_bij (fun x _ => x.1) (fun x hx => (Finset.mem_filter.mp hx).2)
+        (fun _ _ _ _ h => Subtype.ext h) (fun a ha => ?_)
+      have hau : a ≠ u := fun h => huI (h ▸ ha)
+      exact ⟨⟨a, hau⟩, by simp [I', ha], rfl⟩
+    -- Active components of `G - u` meeting `I`.
+    let A : Finset (Finset V') := I'.image comp
+    have hA_disj : Set.PairwiseDisjoint (A : Set (Finset V')) id := by
       intro C₁ hC₁ C₂ hC₂ hne
       rw [Function.onFun, Finset.disjoint_left]
-      intro x hx₁ hx₂
-      rcases Finset.mem_image.mp hC₁ with ⟨a₁, _, rfl⟩
-      rcases Finset.mem_image.mp hC₂ with ⟨a₂, _, rfl⟩
-      exact hne (hcomp_eq a₁ a₂ (Relation.ReflTransGen.trans
-        (Finset.mem_filter.mp hx₁).2 (hrelI_symm _ _ (Finset.mem_filter.mp hx₂).2)))
-    have hbiU : comps.biUnion id = Finset.univ := by
-      ext x
-      simp only [Finset.mem_biUnion, id_eq, Finset.mem_univ, iff_true]
-      exact ⟨comp x, Finset.mem_image_of_mem _ (Finset.mem_univ x), hcomp_mem_self x⟩
-    calc ∑ C ∈ comps, C.card = (comps.biUnion id).card := (Finset.card_biUnion hdisjC).symm
-      _ = (Finset.univ : Finset I).card := by rw [hbiU]
-      _ = I.card := Fintype.card_coe I
-  -- Sum over `R` equals sum over `C ∈ comps` of sum over `R_of C`.
-  have hR_biU : comps.biUnion R_of = R := by
-    ext v
-    simp only [Finset.mem_biUnion]
-    constructor
-    · rintro ⟨C, _, hv⟩; exact (Finset.mem_filter.mp hv).1
-    · exact hR_part v
-  have hR_pair : Set.PairwiseDisjoint (comps : Set (Finset I)) R_of :=
-    fun C₁ hC₁ C₂ hC₂ hne => hR_disj C₁ hC₁ C₂ hC₂ hne
-  have hsum_R_le : ∑ v ∈ R, (indepNeighborsCard G v - 1) ≤
-      ∑ v : α, (indepNeighborsCard G v - 1) :=
-    Finset.sum_le_univ_sum_of_nonneg fun _ => Nat.zero_le _
-  by_cases hc1 : comps.card ≤ 1
-  · -- Single component: `I.card - 1 = ∑_{C ∈ comps} (|C| - 1)`.
-    have hcomp_ne : comps.Nonempty := by
-      have hIne : I.Nonempty := Finset.card_pos.mp (by omega)
-      obtain ⟨u, hu⟩ := hIne
-      exact ⟨comp ⟨u, hu⟩, Finset.mem_image_of_mem _ (Finset.mem_univ _)⟩
-    have hc_eq : comps.card = 1 := le_antisymm hc1 (Finset.one_le_card.mpr hcomp_ne)
-    obtain ⟨C₀, hC₀_eq⟩ := Finset.card_eq_one.mp hc_eq
-    have hC₀_mem : C₀ ∈ comps := by rw [hC₀_eq]; exact Finset.mem_singleton_self C₀
-    have hC₀_card : C₀.card = I.card := by
-      have := hsum_comps
-      rw [hC₀_eq, Finset.sum_singleton] at this
-      exact this
-    have hR₀_sub : R_of C₀ ⊆ R := fun v hv => (Finset.mem_filter.mp hv).1
-    calc I.card - 1 = C₀.card - 1 := by rw [hC₀_card]
-      _ ≤ ∑ v ∈ R_of C₀, ((I.filter fun u => G.Adj v u).card - 1) := hcomp_bound C₀ hC₀_mem
-      _ ≤ ∑ v ∈ R_of C₀, (indepNeighborsCard G v - 1) :=
-          Finset.sum_le_sum fun v hv => Nat.sub_le_sub_right (hl_ge_degI v (hR₀_sub hv)) 1
-      _ ≤ ∑ v ∈ R, (indepNeighborsCard G v - 1) :=
-          Finset.sum_le_sum_of_subset_of_nonneg hR₀_sub (fun _ _ _ => Nat.zero_le _)
-      _ ≤ ∑ v : α, (indepNeighborsCard G v - 1) := hsum_R_le
-  · -- Multiple components (`comps.card ≥ 2`): each component gets an extra `+1` from a boundary edge!
-    have hcomp_boost : ∀ C ∈ comps,
-        C.card ≤ ∑ v ∈ R_of C, (indepNeighborsCard G v - 1) := by
+      intro z hz₁ hz₂
+      rcases Finset.mem_image.mp hC₁ with ⟨x₁, _, rfl⟩
+      rcases Finset.mem_image.mp hC₂ with ⟨x₂, _, rfl⟩
+      exact hne (hcomp_eq ((Finset.mem_filter.mp hz₁).2.trans (Finset.mem_filter.mp hz₂).2.symm))
+    -- Every active component `C ∈ A` contains a neighbour of `u` in `G`.
+    have hex_adj : ∀ C ∈ A, ∃ x ∈ C, G.Adj u x.1 := by
       intro C hC
-      rcases Finset.mem_image.mp hC with ⟨a₀, _, rfl⟩
-      let C_α : Finset α := (comp a₀).image Subtype.val
-      let B : Finset α := C_α ∪ R_of (comp a₀)
-      have ha₀B : a₀.1 ∈ B :=
-        Finset.mem_union_left _ (Finset.mem_image_of_mem _ (hcomp_mem_self a₀))
-      -- Pick another component to get a vertex outside `B`.
-      have hex_other : ∃ C' ∈ comps, C' ≠ comp a₀ := by
-        by_contra hall
-        push Not at hall
-        have hsub : comps ⊆ {comp a₀} := fun C' hC' => Finset.mem_singleton.mpr (hall C' hC')
-        have := Finset.card_le_card hsub
-        simp only [Finset.card_singleton] at this
-        omega
-      obtain ⟨C', hC'm, hC'ne⟩ := hex_other
-      rcases Finset.mem_image.mp hC'm with ⟨b₀, _, rfl⟩
-      have hb₀_notB : b₀.1 ∉ B := by
-        intro hbB
-        rcases Finset.mem_union.mp hbB with hbC | hbR
-        · rcases Finset.mem_image.mp hbC with ⟨x, hx, hxb⟩
-          have hx_eq : x = b₀ := Subtype.ext hxb
-          rw [hx_eq] at hx
-          exact hC'ne (hcomp_eq b₀ a₀ (hrelI_symm _ _ (Finset.mem_filter.mp hx).2))
-        · exact (Finset.mem_filter.mp (Finset.mem_filter.mp hbR).1).2.1 b₀.2
-      -- Connectivity of `G` produces a walk from `a₀.1 ∈ B` to `b₀.1 ∉ B`, hence a boundary edge `(x, y)`.
-      obtain ⟨p⟩ := hG a₀.1 b₀.1
-      have hboundary : ∃ x ∈ B, ∃ y ∉ B, G.Adj x y := by
-        have hwalk : ∀ {u w : α} (q : G.Walk u w), u ∈ B → w ∉ B → ∃ x ∈ B, ∃ y ∉ B, G.Adj x y := by
-          intro u w q
+      rcases Finset.mem_image.mp hC with ⟨x₀, _, rfl⟩
+      obtain ⟨p⟩ := hG x₀.1 u
+      have hwalk : ∀ {a t : β} (q : G.Walk a t) (ht : t = u) (ha : a ≠ u),
+          ∃ x : V', H.Reachable ⟨a, ha⟩ x ∧ G.Adj u x.1 := by
+        intro a t q
+        induction q with
+        | nil => intro ht ha; exact absurd ht ha
+        | @cons a b _ hadj rest ihw =>
+          intro ht ha
+          by_cases hb : b = u
+          · exact ⟨⟨a, ha⟩, SimpleGraph.Reachable.refl _, hb ▸ hadj.symm⟩
+          · obtain ⟨x, hrx, hux⟩ := ihw ht hb
+            have hab : H.Adj ⟨a, ha⟩ ⟨b, hb⟩ := hadj
+            exact ⟨x, hab.reachable.trans hrx, hux⟩
+      obtain ⟨x, hrx, hux⟩ := hwalk p rfl x₀.2
+      exact ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hrx⟩, hux⟩
+    -- Choosing one neighbour of `u` per component in `A` gives an independent set of size `|A|` in `N(u)`.
+    have hlu : A.card ≤ indepNeighborsCard G u := by
+      let w : Finset V' → β := fun C =>
+        if hC : C ∈ A then (hex_adj C hC).choose.1 else u
+      have hw_mem : ∀ C (hC : C ∈ A), ∃ x ∈ C, x.1 = w C ∧ G.Adj u (w C) := fun C hC =>
+        ⟨(hex_adj C hC).choose, (hex_adj C hC).choose_spec.1,
+          by simp [w, hC], by simpa [w, hC] using (hex_adj C hC).choose_spec.2⟩
+      have hcard_img : (A.image w).card = A.card := by
+        refine Finset.card_image_of_injOn fun C₁ hC₁ C₂ hC₂ heq => ?_
+        obtain ⟨x₁, hx₁, hx₁w, _⟩ := hw_mem C₁ hC₁
+        obtain ⟨x₂, hx₂, hx₂w, _⟩ := hw_mem C₂ hC₂
+        have hx : x₁ = x₂ := Subtype.ext (hx₁w.trans (heq.trans hx₂w.symm))
+        by_contra hne
+        exact Finset.disjoint_left.mp (hA_disj hC₁ hC₂ hne) hx₁ (hx ▸ hx₂)
+      rw [← hcard_img]
+      refine card_le_indepNeighborsCard G u (A.image w) ?_ ?_
+      · intro v hv
+        rcases Finset.mem_image.mp hv with ⟨C, hC, rfl⟩
+        exact (hw_mem C hC).choose_spec.2.2
+      · intro v₁ hv₁ v₂ hv₂ hne hadj
+        rcases Finset.mem_image.mp (Finset.mem_coe.mp hv₁) with ⟨C₁, hC₁, rfl⟩
+        rcases Finset.mem_image.mp (Finset.mem_coe.mp hv₂) with ⟨C₂, hC₂, rfl⟩
+        have hCne : C₁ ≠ C₂ := fun h => hne (congrArg w h)
+        obtain ⟨x₁, hx₁, hx₁w, _⟩ := hw_mem C₁ hC₁
+        obtain ⟨x₂, hx₂, hx₂w, _⟩ := hw_mem C₂ hC₂
+        have hHadj : H.Adj x₁ x₂ := by change G.Adj x₁.1 x₂.1; rwa [hx₁w, hx₂w]
+        rcases Finset.mem_image.mp hC₁ with ⟨a₁, _, rfl⟩
+        rcases Finset.mem_image.mp hC₂ with ⟨a₂, _, rfl⟩
+        exact hCne (hcomp_eq (((Finset.mem_filter.mp hx₁).2.trans hHadj.reachable).trans
+          (Finset.mem_filter.mp hx₂).2.symm))
+    -- Apply the induction hypothesis to each active component `C ∈ A`.
+    let S_of (C : Finset V') : Finset β := C.image Subtype.val
+    let I_of (C : Finset V') : Finset V' := C.filter fun x => x.1 ∈ I
+    have hcomp_ih : ∀ C ∈ A, (I_of C).card - 1 ≤
+        ∑ v ∈ S_of C, (indepNeighborsCard G v - 1) := by
+      intro C hC
+      rcases Finset.mem_image.mp hC with ⟨x₀, hx₀I', rfl⟩
+      let SC : Set β := (S_of (comp x₀) : Set β)
+      let GC : SimpleGraph SC := G.induce SC
+      have hSC_conn : GC.Connected := by
+        refine { preconnected := ?_,
+                 nonempty := ⟨⟨x₀.1, Finset.mem_image_of_mem _ (hcomp_self x₀)⟩⟩ }
+        intro a b
+        rcases Finset.mem_image.mp a.2 with ⟨xa, hxa, hxa_eq⟩
+        rcases Finset.mem_image.mp b.2 with ⟨xb, hxb, hxb_eq⟩
+        obtain ⟨p⟩ := (Finset.mem_filter.mp hxa).2.symm.trans (Finset.mem_filter.mp hxb).2
+        have hlift : ∀ {y z : V'} (q : H.Walk y z),
+            y ∈ comp x₀ → z ∈ comp x₀ →
+            ∀ (ay : SC) (az : SC), ay.1 = y.1 → az.1 = z.1 → GC.Reachable ay az := by
+          intro y z q
           induction q with
-          | nil => intro hu hnu; exact absurd hu hnu
-          | @cons u v w hadj rest ih =>
-            intro hu hnw
-            by_cases hv : v ∈ B
-            · exact ih hv hnw
-            · exact ⟨u, hu, v, hv, hadj⟩
-        exact hwalk p ha₀B hb₀_notB
-      obtain ⟨x, hxB, y, hyNotB, hxy⟩ := hboundary
-      -- `x` cannot lie in `C_α` (else `y ∈ R_of (comp a₀) ⊆ B`).
-      have hxR : x ∈ R_of (comp a₀) := by
-        rcases Finset.mem_union.mp hxB with hxC | hxR
-        · rcases Finset.mem_image.mp hxC with ⟨u, huC, rfl⟩
-          have hyNotI : y ∉ I := fun hyI => hI u.2 hyI (G.ne_of_adj hxy) hxy
-          have hyR : y ∈ R :=
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hyNotI, u.1, u.2, hxy.symm⟩
-          have hyRC : y ∈ R_of (comp a₀) := by
-            simp only [R_of, Finset.mem_filter]
-            refine ⟨hyR, fun w hyw => ?_⟩
-            simp only [comp, Finset.mem_filter, Finset.mem_univ, true_and] at huC ⊢
-            exact Relation.ReflTransGen.trans huC
-              (Relation.ReflTransGen.single ⟨y, hyR, hxy.symm, hyw⟩)
-          exact absurd (Finset.mem_union_right _ hyRC) hyNotB
-        · exact hxR
-      -- `y` is non-adjacent to every `u ∈ N_I(x)` and `y ∉ N_I(x)`, boosting `l(x)` by `+1`!
-      let NIx := I.filter fun u => G.Adj x u
-      have hy_not_NIx : y ∉ NIx := by
-        intro hyNI
-        have hyI : y ∈ I := (Finset.mem_filter.mp hyNI).1
-        have hyC : (⟨y, hyI⟩ : I) ∈ comp a₀ := (Finset.mem_filter.mp hxR).2 ⟨y, hyI⟩ hxy
-        exact hyNotB (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hyC))
-      have hy_nonadj : ∀ u ∈ NIx, ¬ G.Adj u y := by
-        intro u hu huy
-        have huI : u ∈ I := (Finset.mem_filter.mp hu).1
-        have hxu : G.Adj x u := (Finset.mem_filter.mp hu).2
-        have huC : (⟨u, huI⟩ : I) ∈ comp a₀ := (Finset.mem_filter.mp hxR).2 ⟨u, huI⟩ hxu
-        by_cases hyI : y ∈ I
-        · exact hI huI hyI (G.ne_of_adj huy) huy
-        · have hyR : y ∈ R :=
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hyI, u, huI, huy.symm⟩
-          have hyRC : y ∈ R_of (comp a₀) := by
-            simp only [R_of, Finset.mem_filter]
-            refine ⟨hyR, fun w hyw => ?_⟩
-            simp only [comp, Finset.mem_filter, Finset.mem_univ, true_and] at huC ⊢
-            exact Relation.ReflTransGen.trans huC
-              (Relation.ReflTransGen.single ⟨y, hyR, huy.symm, hyw⟩)
-          exact hyNotB (Finset.mem_union_right _ hyRC)
-      have hlx_boost : NIx.card + 1 ≤ indepNeighborsCard G x := by
-        have hcard_ins : (insert y NIx).card = NIx.card + 1 := Finset.card_insert_of_notMem hy_not_NIx
-        rw [← hcard_ins]
-        refine card_le_indepNeighborsCard G x (insert y NIx) ?_ ?_
-        · intro z hz
-          rcases Finset.mem_insert.mp hz with rfl | hzNI
-          · exact hxy
-          · exact (Finset.mem_filter.mp hzNI).2
-        · intro a ha b hb hab hadj
-          simp only [Finset.mem_coe, Finset.mem_insert] at ha hb
-          rcases ha with rfl | ha <;> rcases hb with rfl | hb
-          · exact hab rfl
-          · exact hy_nonadj b hb hadj.symm
-          · exact hy_nonadj a ha hadj
-          · exact hI (Finset.mem_filter.mp ha).1 (Finset.mem_filter.mp hb).1 hab hadj
-      have hNIx_pos : 1 ≤ NIx.card := by
-        have hxR' : x ∈ R := (Finset.mem_filter.mp hxR).1
-        obtain ⟨u, huI, hxu⟩ := (Finset.mem_filter.mp hxR').2.2
-        exact Finset.one_le_card.mpr ⟨u, Finset.mem_filter.mpr ⟨huI, hxu⟩⟩
-      have hC_pos : 1 ≤ (comp a₀).card := Finset.one_le_card.mpr ⟨a₀, hcomp_mem_self a₀⟩
-      have hcb := hcomp_bound (comp a₀) hC
-      have hsplit : ∑ v ∈ R_of (comp a₀), ((I.filter fun u => G.Adj v u).card - 1) + 1 ≤
-          ∑ v ∈ R_of (comp a₀), (indepNeighborsCard G v - 1) := by
-        rw [← Finset.add_sum_erase _ _ hxR, ← Finset.add_sum_erase _ _ hxR]
-        have herase : ∑ v ∈ (R_of (comp a₀)).erase x, ((I.filter fun u => G.Adj v u).card - 1) ≤
-            ∑ v ∈ (R_of (comp a₀)).erase x, (indepNeighborsCard G v - 1) :=
-          Finset.sum_le_sum fun v hv =>
-            Nat.sub_le_sub_right (hl_ge_degI v (Finset.mem_filter.mp (Finset.mem_of_mem_erase hv)).1) 1
-        dsimp only [NIx] at hlx_boost hNIx_pos
-        omega
-      omega
-    calc I.card - 1 ≤ I.card := Nat.sub_le _ _
-      _ = ∑ C ∈ comps, C.card := hsum_comps.symm
-      _ ≤ ∑ C ∈ comps, ∑ v ∈ R_of C, (indepNeighborsCard G v - 1) :=
-          Finset.sum_le_sum hcomp_boost
-      _ = ∑ v ∈ comps.biUnion R_of, (indepNeighborsCard G v - 1) :=
-          (Finset.sum_biUnion hR_pair).symm
-      _ = ∑ v ∈ R, (indepNeighborsCard G v - 1) := by rw [hR_biU]
-      _ ≤ ∑ v : α, (indepNeighborsCard G v - 1) := hsum_R_le
+          | nil =>
+            intro _ _ ay az hay haz
+            have : ay = az := Subtype.ext (hay.trans haz.symm)
+            rw [this]
+          | @cons y w z hyw rest ihl =>
+            intro hy hz ay az hay haz
+            have hw : w ∈ comp x₀ :=
+              Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hy).2.trans hyw.reachable⟩
+            let aw : SC := ⟨w.1, Finset.mem_image_of_mem _ hw⟩
+            have hadj : GC.Adj ay aw := by
+              change G.Adj ay.1 w.1; rw [hay]; exact hyw
+            exact hadj.reachable.trans (ihl hw hz aw az rfl haz)
+        exact hlift p hxa hxb a b hxa_eq.symm hxb_eq.symm
+      have hu_notSC : u ∉ S_of (comp x₀) := by
+        intro huS
+        rcases Finset.mem_image.mp huS with ⟨x, _, hxu⟩
+        exact x.2 hxu
+      have hSC_lt : Fintype.card SC < n := by
+        have hce : Fintype.card SC = (S_of (comp x₀)).card :=
+          (Fintype.card_congr (Equiv.subtypeEquivRight fun _ => Finset.mem_coe)).trans
+            (Fintype.card_coe (S_of (comp x₀)))
+        rw [hce, ← hcard]
+        exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
+          ⟨Finset.subset_univ _, fun h => hu_notSC (by rw [h]; exact Finset.mem_univ u)⟩)
+      let JC : Finset SC := Finset.univ.filter fun v => v.1 ∈ I
+      have hJC_indep : GC.IsIndepSet (JC : Set SC) := fun a ha b hb hne hadj =>
+        hI (Finset.mem_filter.mp ha).2 (Finset.mem_filter.mp hb).2
+          (fun h => hne (Subtype.ext h)) hadj
+      have hJC_card : JC.card = (I_of (comp x₀)).card := by
+        refine Finset.card_bij (fun (v : SC) hv =>
+          ⟨v.1, fun h => hu_notSC (h ▸ v.2)⟩) ?_ ?_ ?_
+        · intro v hv
+          rcases Finset.mem_image.mp v.2 with ⟨x, hx, hxv⟩
+          have hx' : (⟨v.1, fun h => hu_notSC (h ▸ v.2)⟩ : V') = x := Subtype.ext hxv.symm
+          exact Finset.mem_filter.mpr ⟨hx' ▸ hx, (Finset.mem_filter.mp hv).2⟩
+        · intro a _ b _ h; exact Subtype.ext (Subtype.mk.inj h)
+        · intro x hx
+          rcases Finset.mem_filter.mp hx with ⟨hxC, hxI⟩
+          exact ⟨⟨x.1, Finset.mem_image_of_mem _ hxC⟩, by simp [JC, hxI], Subtype.ext rfl⟩
+      have hstep := ih (Fintype.card SC) hSC_lt GC rfl hSC_conn JC hJC_indep
+      calc (I_of (comp x₀)).card - 1 = JC.card - 1 := by rw [hJC_card]
+        _ ≤ ∑ v : SC, (indepNeighborsCard GC v - 1) := hstep
+        _ ≤ ∑ v : SC, (indepNeighborsCard G v.1 - 1) :=
+            Finset.sum_le_sum fun v _ => Nat.sub_le_sub_right (indepNeighborsCard_induce_le G SC v) 1
+        _ = ∑ v ∈ S_of (comp x₀), (indepNeighborsCard G v - 1) := by
+            dsimp only [SC]
+            exact Finset.sum_coe_sort (S_of (comp x₀)) (fun v => indepNeighborsCard G v - 1)
+    -- Combine `u` with all active components `C ∈ A`.
+    have hI_part : ∑ C ∈ A, (I_of C).card = I.card := by
+      have hbiU : A.biUnion I_of = I' := by
+        ext x; simp only [Finset.mem_biUnion, I_of, Finset.mem_filter]
+        constructor
+        · rintro ⟨_, _, _, hxI⟩; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxI⟩
+        · intro hxI'
+          exact ⟨comp x, Finset.mem_image_of_mem _ hxI', hcomp_self x, (Finset.mem_filter.mp hxI').2⟩
+      have hI_disj : Set.PairwiseDisjoint (A : Set (Finset V')) I_of :=
+        fun C₁ hC₁ C₂ hC₂ hne =>
+          (hA_disj hC₁ hC₂ hne).mono (Finset.filter_subset _ _) (Finset.filter_subset _ _)
+      rw [← hI'_card, ← hbiU, Finset.card_biUnion hI_disj]
+    have hI_pos : ∀ C ∈ A, 1 ≤ (I_of C).card := by
+      intro C hC
+      rcases Finset.mem_image.mp hC with ⟨x, hxI', rfl⟩
+      exact Finset.one_le_card.mpr ⟨x, Finset.mem_filter.mpr ⟨hcomp_self x, (Finset.mem_filter.mp hxI').2⟩⟩
+    have hA_pos : 1 ≤ A.card := by
+      obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < I'.card)
+      exact Finset.one_le_card.mpr ⟨comp x, Finset.mem_image_of_mem _ hx⟩
+    have hsum_I_sub : ∑ C ∈ A, ((I_of C).card - 1) + A.card = I.card := by
+      have hA_sum : A.card = ∑ _C ∈ A, (1 : ℕ) := by simp
+      rw [← hI_part, hA_sum, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun C hC => Nat.sub_add_cancel (hI_pos C hC)
+    have hS_disj : Set.PairwiseDisjoint (A : Set (Finset V')) S_of := by
+      intro C₁ hC₁ C₂ hC₂ hne
+      rw [Function.onFun, Finset.disjoint_left]
+      intro v hv₁ hv₂
+      rcases Finset.mem_image.mp hv₁ with ⟨x₁, hx₁, rfl⟩
+      rcases Finset.mem_image.mp hv₂ with ⟨x₂, hx₂, heq⟩
+      exact Finset.disjoint_left.mp (hA_disj hC₁ hC₂ hne) hx₁ (Subtype.ext heq ▸ hx₂)
+    have hu_not_biU : u ∉ A.biUnion S_of := by
+      intro huB
+      rcases Finset.mem_biUnion.mp huB with ⟨C, _, huS⟩
+      rcases Finset.mem_image.mp huS with ⟨x, _, hxu⟩
+      exact x.2 hxu
+    have hsum_le : (indepNeighborsCard G u - 1) +
+        ∑ C ∈ A, ∑ v ∈ S_of C, (indepNeighborsCard G v - 1) ≤
+        ∑ v : β, (indepNeighborsCard G v - 1) := by
+      rw [← Finset.sum_biUnion hS_disj,
+          ← Finset.sum_insert (f := fun v => indepNeighborsCard G v - 1) hu_not_biU]
+      exact Finset.sum_le_univ_sum_of_nonneg fun _ => Nat.zero_le _
+    have hsum_ih := Finset.sum_le_sum hcomp_ih
+    omega
 
 /-- Degree-counting lower bound: `∑_{u ∈ I} deg(u) ≤ (n - |I|) + ∑ v, (l(v) - 1)`. -/
 private lemma sum_deg_le_compl_add_sum_l_sub_one (G : SimpleGraph α) [DecidableRel G.Adj]
@@ -633,14 +518,7 @@ theorem conjecture111 (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected
       omega
   · -- Main case: `α(G) ≥ 2`.
     have ha2 : 2 ≤ G.indepNum := by omega
-    -- Obtain a maximum independent set `I` of size `G.indepNum`.
-    have hI_ex : ∃ I : Finset α, G.IsNIndepSet G.indepNum I := by
-      have hne : ({k : ℕ | ∃ s : Finset α, G.IsNIndepSet k s}).Nonempty :=
-        ⟨0, ∅, ⟨by simp [SimpleGraph.IsIndepSet], rfl⟩⟩
-      have hbdd : BddAbove {k : ℕ | ∃ s : Finset α, G.IsNIndepSet k s} :=
-        ⟨Fintype.card α, fun _ ⟨s, hs⟩ => hs.card_eq ▸ s.card_le_univ⟩
-      exact Nat.sSup_mem hne hbdd
-    obtain ⟨I, hI⟩ := hI_ex
+    obtain ⟨I, hI⟩ := exists_isNIndepSet_indepNum G
     have hI_card : I.card = G.indepNum := hI.card_eq
     have hI_indep : G.IsIndepSet (I : Set α) := hI.isIndepSet
     have hcard2 : 2 ≤ Fintype.card α := by
