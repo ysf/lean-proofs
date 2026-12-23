@@ -2,9 +2,14 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "WrittenOnTheWallII.GraphConjecture107.conjecture107_disproof"
+    "WrittenOnTheWallII.GraphConjecture111.conjecture111"
   ],
-  "definition_names": [],
+  "definition_names": [
+    "SimpleGraph.indepNeighborsCard",
+    "SimpleGraph.indepNeighbors",
+    "SimpleGraph.averageIndepNeighbors",
+    "SimpleGraph.l"
+  ],
   "permitted_axioms": [
     "propext",
     "Quot.sound",

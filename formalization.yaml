@@ -2,17 +2,17 @@
 version: "v0.4"
 
 project:
-  name: "Disproof of Written on the Wall II Conjecture 107"
+  name: "Proof of Written on the Wall II Conjecture 111"
   description: >-
-    A machine-checked Lean 4 disproof of Conjecture 107 from Ermelinda DeLaViña's
-    Written on the Wall II (Graffiti.pc) conjecture register. The conjecture asserts
-    that for every connected finite simple graph G on at least two vertices, the
-    independence number α(G) is bounded above by max_v dist_even(v) times
-    ⌈dist_avg(B, V) / 2⌉, where dist_even(v) counts vertices at even distance from v
-    and dist_avg(B, V) is the average of positive distances from the periphery B to V.
-    We construct an explicit connected 10-vertex, 15-edge counterexample of diameter 3
-    with α(G) ≥ 6, max_v dist_even(v) ≤ 5, and dist_avg(B, V) = 2 (72 positive ordered
-    periphery pairs summing to 144), giving 6 ≤ 5 * ⌈2 / 2⌉ = 5, a contradiction.
+    A complete, elementary, kernel-verified Lean 4 proof of the open conjecture
+    Written on the Wall II Conjecture 111 (E. DeLaViña, Graffiti.pc): for every
+    connected nonempty finite simple graph G, α(G) ≤ ⌈1 + |N̄(S)| * (l(G) - 1)⌉,
+    where S is the set of vertices of maximum degree in Gᶜ (minimum degree in G),
+    N̄(S) is the open neighborhood of S in Gᶜ, and l(G) is the average independence
+    number of vertex neighborhoods. The proof combines a two-step connectivity lower
+    bound Δ ≥ α - 1 (with a boundary-edge boost when multiple two-step components
+    occur), a degree-counting lower bound on Δ, complement neighborhood bounds for
+    clique and non-clique S, and concave quadratic closure on integer intervals.
   authors:
     - "ysf"
   license: "CC-BY-NC-4.0"
@@ -21,10 +21,10 @@ project:
 
 classification:
   arxiv: ["math.CO"]
-  msc2020: ["05C12", "05C35", "05C69"]
+  msc2020: ["05C35", "05C69"]
 
 sources:
-  - title: "Written on the Wall II: Conjectures of Graffiti.pc (Conjecture 107)"
+  - title: "Written on the Wall II: Conjectures of Graffiti.pc (Conjecture 111)"
     authors:
       - "Ermelinda DeLaViña"
     id: "https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/index.html"
@@ -32,38 +32,35 @@ sources:
     location: "https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/index.html"
     relationship: "independently-proves"
     note: >-
-      Conjecture 107 is recorded in the Written on the Wall II register as closed by a
-      counterexample. This formalization constructs and verifies an explicit 10-vertex,
-      15-edge counterexample in Lean 4.
+      Listed as open in the Written on the Wall II register. This formalization gives
+      an independent, elementary, self-contained proof in Lean 4 over pure Mathlib4.
     license: "unknown"
     author_endorsement: "not-contacted"
-  - title: "Formal Conjectures: WrittenOnTheWallII/GraphConjecture107.lean"
+  - title: "Formal Conjectures: WrittenOnTheWallII/GraphConjecture111.lean"
     authors:
       - "The Formal Conjectures Authors"
-    id: "https://github.com/google-deepmind/formal-conjectures/blob/d4399c9755950c03b62b547218037120d8d73865/FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean"
+    id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/WrittenOnTheWallII/GraphConjecture111.lean"
     type: "formalization"
-    location: "FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean"
+    location: "FormalConjectures/WrittenOnTheWallII/GraphConjecture111.lean"
     relationship: "formalizes"
     note: >-
-      Exact statement formalized using pure Mathlib4 definitions matching FormalConjecturesUtil
-      (SimpleGraph.eccent, SimpleGraph.ediam, SimpleGraph.dist, SimpleGraph.indepNum).
+      Exact statement formalized using pure Mathlib4 definitions matching
+      FormalConjecturesForMathlib/Combinatorics/SimpleGraph/Independence.lean.
     license: "Apache-2.0"
     author_endorsement: "not-contacted"
 
 related_formalizations:
-  - id: "https://github.com/google-deepmind/formal-conjectures/blob/d4399c9755950c03b62b547218037120d8d73865/FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean"
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/WrittenOnTheWallII/GraphConjecture111.lean"
     relationship: "builds-on"
     note: >-
-      Supplies the kernel-verified proof for the open-statement entry in
+      Supplies the kernel-verified proof for the open research conjecture in
       google-deepmind/formal-conjectures.
 
 status:
   scope: >-
-    Complete disproof of Written on the Wall II Conjecture 107 for all connected
-    nontrivial finite simple graphs, stated identically to the upstream
-    formal-conjectures declaration. The repository also contains two unrelated
-    standalone Erdős problem proofs in LeanProofs/ that are outside this Comparator
-    configuration.
+    Complete proof of Written on the Wall II Conjecture 111 for all connected nonempty
+    finite simple graphs, stated identically to the upstream formal-conjectures
+    declaration.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -74,20 +71,21 @@ automation:
       models: []
       framework: "custom"
       tool_setup: >-
-        Finite graph counterexample search combined with AI-assisted Lean 4 proof
-        authoring, automated proof simplification, and official Lean 4 kernel checking.
+        AI-assisted mathematical discovery paired with SMT verification of the quadratic
+        reduction inequalities, Lean 4 formalization, and official Lean 4.35.0 kernel
+        checking.
       cost:
         wall_time: "not tracked"
         spend_usd: "not tracked"
-        hardware: "local machine"
+        hardware: "kintai-fleet"
       prompting_notes: >-
-        Automated search found the 10-vertex, 15-edge diameter-3 witness; Lean 4
-        kernel verification checks all distance, independence, even-distance, and
-        periphery average-distance calculations without sorry or custom axioms.
+        The elementary graph-theoretic proof and Lean 4 formalization were developed with
+        AI assistance and verified end to end by the Lean 4 kernel with zero sorry and
+        standard axioms only.
   spend_usd: "not tracked"
   notes: >-
-    The counterexample witness and Lean 4 formalization were developed with automated
-    search and AI assistance and verified end to end by the Lean 4 kernel.
+    Verified end to end by the Lean 4.35.0 kernel against the verbatim Challenge
+    statement.
 
 fidelity:
   divergences: "none known"
@@ -98,21 +96,21 @@ review:
     - "ysf"
   notes: >-
     Verified that Challenge.lean matches the upstream formal-conjectures statement
-    verbatim, that the 10-vertex counterexample satisfies all hypotheses (connected,
-    nontrivial, finite simple graph), and that the proof uses only standard Lean
-    axioms [propext, Classical.choice, Quot.sound].
+    verbatim, that all four helper definitions match FormalConjecturesUtil verbatim,
+    and that the proof uses only standard Lean axioms [propext, Classical.choice,
+    Quot.sound].
 
 alignment:
-  namespace: "WrittenOnTheWallII.GraphConjecture107"
+  namespace: "WrittenOnTheWallII.GraphConjecture111"
   statements:
-    - source: "Written on the Wall II, Conjecture 107"
-      lean: "WrittenOnTheWallII.GraphConjecture107.conjecture107_disproof"
+    - source: "Written on the Wall II, Conjecture 111"
+      lean: "WrittenOnTheWallII.GraphConjecture111.conjecture111"
       module: "Challenge"
       status: "proved"
       note: >-
-        Disproved by constructing a connected 10-vertex, 15-edge counterexample graph
-        with α(G) ≥ 6, max_v dist_even(v) ≤ 5, and dist_avg(B, V) = 2.
+        Proved for all connected nonempty finite simple graphs via two-step connectivity,
+        degree counting, complement neighborhood bounds, and concave quadratic closure.
 
 acknowledgements: >-
   Mathlib4, Lean 4, and google-deepmind/formal-conjectures for the statement
-  formalization and graph-invariant definitions in FormalConjecturesUtil.
+  formalization and graph-invariant definitions.
