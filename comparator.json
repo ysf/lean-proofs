@@ -2,9 +2,16 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "WrittenOnTheWallII.GraphConjecture107.conjecture107_disproof"
+    "Erdos697.density_exists",
+    "Erdos697.erdos_697.variants.delta_lt",
+    "Erdos697.erdos_697.parts.i",
+    "Erdos697.erdos_697.parts.ii"
   ],
-  "definition_names": [],
+  "definition_names": [
+    "Set.partialDensity",
+    "Set.HasDensity",
+    "Erdos697.δ"
+  ],
   "permitted_axioms": [
     "propext",
     "Quot.sound",

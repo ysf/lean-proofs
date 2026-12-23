@@ -9,42 +9,61 @@ module
 public import Mathlib
 
 /-!
-# Written on the Wall II: Conjecture 107 (Challenge Statement)
+# Erdős Problem 697 (Challenge Statements)
 
-Statement of Graffiti.pc / *Written on the Wall II* Conjecture 107 (E. DeLaViña),
-refuting the claimed upper bound on the independence number `α(G)` of a connected
-finite simple graph with at least two vertices in terms of the maximum even-distance
-count and the average positive distance from the periphery `B`.
-
-All terms in this Challenge statement use ordinary Mathlib4 definitions directly:
-- `G.indepNum`: the independence number `α(G)`;
-- `B`: the periphery `{v | G.eccent v = G.ediam}`;
-- `dist_even(v)`: the number of vertices `w` with `Even (G.dist v w)`;
-- `avgB`: the average of positive distances `G.dist b v` over ordered pairs `(b, v)` with `b ∈ B`.
+Verbatim statements of `FormalConjectures/ErdosProblems/697.lean` over pure Mathlib4:
+- `Erdos697.density_exists`
+- `Erdos697.erdos_697.variants.delta_lt`
+- `Erdos697.erdos_697.parts.i` (R. R. Hall 1992, `α < 1 / log 2`)
+- `Erdos697.erdos_697.parts.ii` (R. R. Hall 1992, `1 / log 2 < α`)
 -/
 
 @[expose] public section
 
-namespace WrittenOnTheWallII.GraphConjecture107
+namespace Set
 
-open SimpleGraph
+open Filter
+open scoped Topology
 
-open scoped Classical in
-/--
-Refutation of Written on the Wall II Conjecture 107: it is false that every connected
-nontrivial finite simple graph `G` satisfies
-`α(G) ≤ (max_v dist_even(v)) * ⌈dist_avg(B, V) / 2⌉`, where `B` is the periphery of `G`.
--/
-theorem conjecture107_disproof :
-    ¬ ∀ (α : Type) [Fintype α] [DecidableEq α] [Nontrivial α]
-      (G : SimpleGraph α) [DecidableRel G.Adj],
-      G.Connected →
-      let B := Finset.univ.filter fun v => G.eccent v = G.ediam
-      let PB := (B ×ˢ Finset.univ).filter fun p => 0 < G.dist p.1 p.2
-      let avgB := (∑ p ∈ PB, (G.dist p.1 p.2 : ℝ)) / PB.card
-      (G.indepNum : ℤ) ≤
-        Finset.univ.sup (fun v => (Finset.univ.filter fun w => Even (G.dist v w)).card) *
-          ⌈avgB / 2⌉ := by
+/-- Partial natural density of `S` relative to `A` below `b`. -/
+@[inline]
+noncomputable abbrev partialDensity {β : Type*} [Preorder β] [LocallyFiniteOrderBot β]
+    (S : Set β) (A : Set β := Set.univ) (b : β) : ℝ :=
+  ((S ∩ A) ∩ Iio b).ncard / (A ∩ Iio b).ncard
+
+/-- `HasDensity S α A` means the partial densities of `S` relative to `A` tend to `α`. -/
+def HasDensity {β : Type*} [Preorder β] [LocallyFiniteOrderBot β]
+    (S : Set β) (α : ℝ) (A : Set β := Set.univ) : Prop :=
+  Tendsto (fun (b : β) => S.partialDensity A b) atTop (𝓝 α)
+
+end Set
+
+open Filter Set Real
+open scoped Topology
+
+namespace Erdos697
+
+/-- For each `m` and `α`, the density of integers divisible by some `d ≡ 1 (mod m)`
+with `1 < d < exp (m ^ α)` exists. -/
+theorem density_exists (m : ℕ) (α : ℝ) : ∃ δ, HasDensity
+    {n : ℕ | ∃ d, d ≡ 1 [MOD m] ∧ (d : ℝ) ∈ Set.Ioo 1 (exp (m ^ α)) ∧ d ∣ n} δ := by
   sorry
 
-end WrittenOnTheWallII.GraphConjecture107
+/-- Natural density `δ(m, α)` chosen by `Classical.epsilon` (matching `FormalConjectures`). -/
+noncomputable def δ (m : ℕ) (α : ℝ) : ℝ :=
+  Classical.epsilon fun δ ↦ HasDensity
+    {n : ℕ | ∃ d, d ≡ 1 [MOD m] ∧ (d : ℝ) ∈ Set.Ioo 1 (exp (m ^ α)) ∧ d ∣ n} δ
+
+/-- `δ m α < (m ^ α + 1) / m` for every `m > 0` and `α : ℝ`. -/
+theorem erdos_697.variants.delta_lt (m : ℕ) (α : ℝ) (hm : 0 < m) : δ m α < (m ^ α + 1) / m := by
+  sorry
+
+/-- `lim_{m → ∞} δ(m, α) = 0` for every `α < 1 / log 2` (R. R. Hall 1992). -/
+theorem erdos_697.parts.i {α : ℝ} (hα : α < 1 / log (2 : ℝ)) : Tendsto (δ · α) atTop (𝓝 0) := by
+  sorry
+
+/-- `lim_{m → ∞} δ(m, α) = 1` for every `1 / log 2 < α` (R. R. Hall 1992). -/
+theorem erdos_697.parts.ii {α : ℝ} (hα : 1 / log (2 : ℝ) < α) : Tendsto (δ · α) atTop (𝓝 1) := by
+  sorry
+
+end Erdos697

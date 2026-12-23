@@ -2,17 +2,18 @@
 version: "v0.4"
 
 project:
-  name: "Disproof of Written on the Wall II Conjecture 107"
+  name: "Complete Elementary Proof of Erdős Problem 697 (R. R. Hall 1992)"
   description: >-
-    A machine-checked Lean 4 disproof of Conjecture 107 from Ermelinda DeLaViña's
-    Written on the Wall II (Graffiti.pc) conjecture register. The conjecture asserts
-    that for every connected finite simple graph G on at least two vertices, the
-    independence number α(G) is bounded above by max_v dist_even(v) times
-    ⌈dist_avg(B, V) / 2⌉, where dist_even(v) counts vertices at even distance from v
-    and dist_avg(B, V) is the average of positive distances from the periphery B to V.
-    We construct an explicit connected 10-vertex, 15-edge counterexample of diameter 3
-    with α(G) ≥ 6, max_v dist_even(v) ≤ 5, and dist_avg(B, V) = 2 (72 positive ordered
-    periphery pairs summing to 144), giving 6 ≤ 5 * ⌈2 / 2⌉ = 5, a contradiction.
+    A machine-checked, elementary Lean 4 formalization of Erdős Problem 697, proving
+    R. R. Hall's sharp 1992 threshold theorem at α₀ = 1 / log 2. For each m ≥ 1 and
+    α ∈ ℝ, let δ(m, α) denote the natural density of integers divisible by some
+    d ≡ 1 (mod m) with 1 < d < exp(m^α). We prove that δ(m, α) exists via periodicity,
+    satisfies δ(m, α) < (m^α + 1) / m for all m > 0, tends to 0 as m → ∞ whenever
+    α < 1 / log 2, and tends to 1 as m → ∞ whenever α > 1 / log 2. The proof is
+    self-contained over Mathlib4 using elementary Chebyshev/Mertens estimates, exact
+    CRT independence, a Selberg upper-bound sieve in arithmetic progressions, and
+    Parseval's identity for Dirichlet characters, without the Prime Number Theorem or
+    Siegel-Walfisz.
   authors:
     - "ysf"
   license: "CC-BY-NC-4.0"
@@ -20,50 +21,57 @@ project:
     - "ysf"
 
 classification:
-  arxiv: ["math.CO"]
-  msc2020: ["05C12", "05C35", "05C69"]
+  arxiv: ["math.NT"]
+  msc2020: ["11N25", "11N36", "11B05"]
 
 sources:
-  - title: "Written on the Wall II: Conjectures of Graffiti.pc (Conjecture 107)"
+  - title: "On some conjectures of Erdős in Astérisque. I"
     authors:
-      - "Ermelinda DeLaViña"
-    id: "https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/index.html"
-    type: "web post"
-    location: "https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/index.html"
+      - "R. R. Hall"
+    id: "https://doi.org/10.1016/0022-314X(92)90039-R"
+    type: "paper"
+    location: "Journal of Number Theory 42 (1992), 313-319"
     relationship: "independently-proves"
     note: >-
-      Conjecture 107 is recorded in the Written on the Wall II register as closed by a
-      counterexample. This formalization constructs and verifies an explicit 10-vertex,
-      15-edge counterexample in Lean 4.
+      Establishes the threshold β = 1 / log 2 for Erdős Problem 697: δ(m, α) → 0
+      for α < 1 / log 2 and δ(m, α) → 1 for α > 1 / log 2.
     license: "unknown"
     author_endorsement: "not-contacted"
-  - title: "Formal Conjectures: WrittenOnTheWallII/GraphConjecture107.lean"
+  - title: "Erdős Problem #697"
+    authors:
+      - "Thomas Bloom"
+    id: "https://www.erdosproblems.com/697"
+    type: "web post"
+    location: "https://www.erdosproblems.com/697"
+    relationship: "formalizes"
+    note: "Problem registry entry for Erdős Problem 697."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Formal Conjectures: ErdosProblems/697.lean"
     authors:
       - "The Formal Conjectures Authors"
-    id: "https://github.com/google-deepmind/formal-conjectures/blob/d4399c9755950c03b62b547218037120d8d73865/FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean"
+    id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/697.lean"
     type: "formalization"
-    location: "FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean"
+    location: "FormalConjectures/ErdosProblems/697.lean"
     relationship: "formalizes"
     note: >-
-      Exact statement formalized using pure Mathlib4 definitions matching FormalConjecturesUtil
-      (SimpleGraph.eccent, SimpleGraph.ediam, SimpleGraph.dist, SimpleGraph.indepNum).
+      Exact statements of density_exists, δ, erdos_697.variants.delta_lt,
+      erdos_697.parts.i, and erdos_697.parts.ii over pure Mathlib4.
     license: "Apache-2.0"
     author_endorsement: "not-contacted"
 
 related_formalizations:
-  - id: "https://github.com/google-deepmind/formal-conjectures/blob/d4399c9755950c03b62b547218037120d8d73865/FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean"
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/697.lean"
     relationship: "builds-on"
     note: >-
-      Supplies the kernel-verified proof for the open-statement entry in
-      google-deepmind/formal-conjectures.
+      Supplies the kernel-verified proofs for all four theorems in
+      FormalConjectures/ErdosProblems/697.lean.
 
 status:
   scope: >-
-    Complete disproof of Written on the Wall II Conjecture 107 for all connected
-    nontrivial finite simple graphs, stated identically to the upstream
-    formal-conjectures declaration. The repository also contains two unrelated
-    standalone Erdős problem proofs in LeanProofs/ that are outside this Comparator
-    configuration.
+    Complete formalization of all four theorems in FormalConjectures/ErdosProblems/697.lean
+    (density_exists, erdos_697.variants.delta_lt, erdos_697.parts.i, and erdos_697.parts.ii)
+    with zero sorries and zero compiler warnings.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -74,20 +82,19 @@ automation:
       models: []
       framework: "custom"
       tool_setup: >-
-        Finite graph counterexample search combined with AI-assisted Lean 4 proof
-        authoring, automated proof simplification, and official Lean 4 kernel checking.
+        AI-assisted Lean 4 formalization, automated proof simplification, and official
+        Lean 4 kernel verification.
       cost:
         wall_time: "not tracked"
         spend_usd: "not tracked"
-        hardware: "local machine"
+        hardware: "remote build fleet"
       prompting_notes: >-
-        Automated search found the 10-vertex, 15-edge diameter-3 witness; Lean 4
-        kernel verification checks all distance, independence, even-distance, and
-        periphery average-distance calculations without sorry or custom axioms.
+        Structured elementary decomposition (Mertens, CRT moments, Selberg AP sieve,
+        Dirichlet character sums, Parseval coverage) verified end to end by the Lean 4
+        kernel with zero sorries and standard axioms only.
   spend_usd: "not tracked"
   notes: >-
-    The counterexample witness and Lean 4 formalization were developed with automated
-    search and AI assistance and verified end to end by the Lean 4 kernel.
+    Developed with AI assistance and verified end to end by the Lean 4 kernel.
 
 fidelity:
   divergences: "none known"
@@ -97,22 +104,34 @@ review:
   reviewers:
     - "ysf"
   notes: >-
-    Verified that Challenge.lean matches the upstream formal-conjectures statement
-    verbatim, that the 10-vertex counterexample satisfies all hypotheses (connected,
-    nontrivial, finite simple graph), and that the proof uses only standard Lean
-    axioms [propext, Classical.choice, Quot.sound].
+    Verified verbatim agreement with FormalConjectures/ErdosProblems/697.lean, zero
+    sorries, zero compiler warnings across all 11 modules, and standard axioms only
+    [propext, Classical.choice, Quot.sound].
 
 alignment:
-  namespace: "WrittenOnTheWallII.GraphConjecture107"
+  namespace: "Erdos697"
   statements:
-    - source: "Written on the Wall II, Conjecture 107"
-      lean: "WrittenOnTheWallII.GraphConjecture107.conjecture107_disproof"
+    - source: "FormalConjectures/ErdosProblems/697.lean"
+      lean: "Erdos697.density_exists"
       module: "Challenge"
       status: "proved"
-      note: >-
-        Disproved by constructing a connected 10-vertex, 15-edge counterexample graph
-        with α(G) ≥ 6, max_v dist_even(v) ≤ 5, and dist_avg(B, V) = 2.
+      note: "Existence of natural density via periodicity modulo the product of admissible divisors."
+    - source: "FormalConjectures/ErdosProblems/697.lean"
+      lean: "Erdos697.erdos_697.variants.delta_lt"
+      module: "Challenge"
+      status: "proved"
+      note: "Strict upper bound δ(m, α) < (m^α + 1) / m for m > 0."
+    - source: "FormalConjectures/ErdosProblems/697.lean"
+      lean: "Erdos697.erdos_697.parts.i"
+      module: "Challenge"
+      status: "proved"
+      note: "Lower threshold: α < 1 / log 2 implies δ(m, α) → 0 (R. R. Hall 1992)."
+    - source: "FormalConjectures/ErdosProblems/697.lean"
+      lean: "Erdos697.erdos_697.parts.ii"
+      module: "Challenge"
+      status: "proved"
+      note: "Upper threshold: 1 / log 2 < α implies δ(m, α) → 1 (R. R. Hall 1992)."
 
 acknowledgements: >-
   Mathlib4, Lean 4, and google-deepmind/formal-conjectures for the statement
-  formalization and graph-invariant definitions in FormalConjecturesUtil.
+  formalization and density definitions in FormalConjecturesUtil.
