@@ -70,51 +70,19 @@ lemma delta_le_periodic_union {m Q₀ : ℕ} {α : ℝ} (hQ₀ : 0 < Q₀)
   classical
   -- Auxiliary upper bound on `(range N).filter (· ∈ T)` for any `L`-periodic set `T`.
   have hper_card : ∀ (T : Set ℕ) [DecidablePred (· ∈ T)] {L : ℕ} (hL : 0 < L)
-      (_hT : ∀ n, n + L ∈ T ↔ n ∈ T) (N : ℕ),
+      (hT : ∀ n, n + L ∈ T ↔ n ∈ T) (N : ℕ),
       (((Finset.range N).filter (· ∈ T)).card : ℝ) ≤
         ((N : ℝ) / (L : ℝ)) * (((Finset.range L).filter (· ∈ T)).card : ℝ) + (L : ℝ) := by
     intro T _ L hL hT N
-    have hmul : ∀ k r, k * L + r ∈ T ↔ r ∈ T := by
-      intro k r
-      induction k with
-      | zero => simp
-      | succ k ih => rw [show (k + 1) * L + r = (k * L + r) + L by ring, hT, ih]
-    set c := ((Finset.range L).filter (· ∈ T)).card
-    have hsub : (Finset.range N).filter (· ∈ T) ⊆
-        ((Finset.range (N / L)).biUnion fun k =>
-          ((Finset.range L).filter (· ∈ T)).image (fun r => k * L + r)) ∪
-        ((Finset.range L).image (fun r => (N / L) * L + r)) := by
-      intro x hx
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_union, Finset.mem_biUnion, Finset.mem_image] at hx ⊢
-      have hdiv_eq : (x / L) * L + x % L = x := by simpa [mul_comm] using Nat.div_add_mod x L
-      have hmod_lt : x % L < L := Nat.mod_lt x hL
-      have hx_div : x / L ≤ N / L := Nat.div_le_div_right hx.1.le
-      rcases lt_or_eq_of_le hx_div with hlt | heq
-      · left
-        refine ⟨x / L, hlt, x % L, ⟨hmod_lt, (hmul (x / L) (x % L)).mp (hdiv_eq.symm ▸ hx.2)⟩, hdiv_eq⟩
-      · right
-        exact ⟨x % L, hmod_lt, heq ▸ hdiv_eq⟩
-    have hcard_nat : ((Finset.range N).filter (· ∈ T)).card ≤ (N / L) * c + L := by
-      calc ((Finset.range N).filter (· ∈ T)).card
-          ≤ (((Finset.range (N / L)).biUnion fun k =>
-              ((Finset.range L).filter (· ∈ T)).image (fun r => k * L + r)) ∪
-            ((Finset.range L).image (fun r => (N / L) * L + r))).card := Finset.card_le_card hsub
-        _ ≤ ((Finset.range (N / L)).biUnion fun k =>
-              ((Finset.range L).filter (· ∈ T)).image (fun r => k * L + r)).card +
-            ((Finset.range L).image (fun r => (N / L) * L + r)).card := Finset.card_union_le _ _
-        _ ≤ (∑ k ∈ Finset.range (N / L), (((Finset.range L).filter (· ∈ T)).image (fun r => k * L + r)).card) +
-            (Finset.range L).card := Nat.add_le_add Finset.card_biUnion_le Finset.card_image_le
-        _ ≤ (∑ _k ∈ Finset.range (N / L), c) + L := by
-            refine Nat.add_le_add ?_ (by simp)
-            exact Finset.sum_le_sum fun _ _ => Finset.card_image_le
-        _ = (N / L) * c + L := by simp
     have hL_pos : (0 : ℝ) < L := by exact_mod_cast hL
     have hdiv_le : ((N / L : ℕ) : ℝ) ≤ (N : ℝ) / (L : ℝ) := by
       rw [le_div_iff₀ hL_pos]; exact_mod_cast Nat.div_mul_le_self N L
-    have hcast : (((Finset.range N).filter (· ∈ T)).card : ℝ) ≤ ((N / L : ℕ) : ℝ) * (c : ℝ) + (L : ℝ) := by
-      exact_mod_cast hcard_nat
-    have hmul_le : ((N / L : ℕ) : ℝ) * (c : ℝ) ≤ ((N : ℝ) / (L : ℝ)) * (c : ℝ) :=
-      mul_le_mul_of_nonneg_right hdiv_le (Nat.cast_nonneg c)
+    have hcast : (((Finset.range N).filter (· ∈ T)).card : ℝ) ≤
+        ((N / L : ℕ) : ℝ) * (((Finset.range L).filter (· ∈ T)).card : ℝ) + (L : ℝ) := by
+      exact_mod_cast (Mertens.periodic_card_bounds T hL hT N).2
+    have hmul_le : ((N / L : ℕ) : ℝ) * (((Finset.range L).filter (· ∈ T)).card : ℝ) ≤
+        ((N : ℝ) / (L : ℝ)) * (((Finset.range L).filter (· ∈ T)).card : ℝ) :=
+      mul_le_mul_of_nonneg_right hdiv_le (Nat.cast_nonneg _)
     linarith
   set B : ℝ := (((Finset.range Q₀).filter (· ∈ S₀)).card : ℝ) / (Q₀ : ℝ) +
       ∑ d ∈ D, (((Finset.range (M d)).filter (· ∈ S d)).card : ℝ) / (M d : ℝ)

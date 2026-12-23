@@ -89,47 +89,8 @@ lemma periodic_density_le_delta {m Q : ℕ} {α : ℝ} (hQ : 0 < Q)
     (((Finset.range Q).filter (· ∈ S)).card : ℝ) / (Q : ℝ) ≤ δ m α := by
   classical
   set c : ℕ := ((Finset.range Q).filter (· ∈ S)).card
-  have hper_mul : ∀ k r, k * Q + r ∈ S ↔ r ∈ S := by
-    intro k r
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [show (k + 1) * Q + r = (k * Q + r) + Q by ring, hper, ih]
-  have hcount : ∀ N : ℕ, (N / Q) * c ≤ ((Finset.range N).filter (· ∈ S)).card := by
-    intro N
-    have hdisj : Set.PairwiseDisjoint (Finset.range (N / Q) : Set ℕ)
-        (fun k => ((Finset.range Q).filter (· ∈ S)).image (fun r => k * Q + r)) := by
-      intro a _ b _ hab
-      dsimp only [Function.onFun]
-      rw [Finset.disjoint_left]
-      intro x hxa hxb
-      simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_range] at hxa hxb
-      rcases hxa with ⟨r₁, ⟨hr₁, _⟩, rfl⟩
-      rcases hxb with ⟨r₂, ⟨hr₂, _⟩, heq⟩
-      have : a = b := by
-        rcases lt_or_gt_of_ne hab with hlt | hgt
-        · exfalso; have : (a + 1) * Q ≤ b * Q := Nat.mul_le_mul_right Q hlt; nlinarith
-        · exfalso; have : (b + 1) * Q ≤ a * Q := Nat.mul_le_mul_right Q hgt; nlinarith
-      exact hab this
-    have hsubN : (Finset.range (N / Q)).biUnion
-        (fun k => ((Finset.range Q).filter (· ∈ S)).image (fun r => k * Q + r)) ⊆
-        (Finset.range N).filter (· ∈ S) := by
-      intro x hx
-      simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_image, Finset.mem_filter] at hx ⊢
-      rcases hx with ⟨k, hk, r, ⟨hrQ, hrS⟩, rfl⟩
-      have h1 : (k + 1) * Q ≤ (N / Q) * Q := Nat.mul_le_mul_right Q hk
-      have h2 : (N / Q) * Q ≤ N := Nat.div_mul_le_self N Q
-      exact ⟨by nlinarith, (hper_mul k r).mpr hrS⟩
-    calc (N / Q) * c
-        = ∑ _k ∈ Finset.range (N / Q), c := by simp
-      _ = ∑ k ∈ Finset.range (N / Q),
-            (((Finset.range Q).filter (· ∈ S)).image (fun r => k * Q + r)).card := by
-          refine Finset.sum_congr rfl fun k _ => ?_
-          rw [Finset.card_image_of_injective _ (fun a b hab => Nat.add_left_cancel hab)]
-      _ = ((Finset.range (N / Q)).biUnion
-            (fun k => ((Finset.range Q).filter (· ∈ S)).image (fun r => k * Q + r))).card :=
-          (Finset.card_biUnion hdisj).symm
-      _ ≤ ((Finset.range N).filter (· ∈ S)).card := Finset.card_le_card hsubN
+  have hcount : ∀ N : ℕ, (N / Q) * c ≤ ((Finset.range N).filter (· ∈ S)).card :=
+    fun N => (Mertens.periodic_card_bounds S hQ hper N).1
   have hQ_pos : (0 : ℝ) < Q := by exact_mod_cast hQ
   have hlim : Tendsto (fun N : ℕ => (c : ℝ) / (Q : ℝ) - (c : ℝ) / (N : ℝ)) atTop (𝓝 ((c : ℝ) / (Q : ℝ))) := by
     have h0 : Tendsto (fun N : ℕ => (c : ℝ) / (N : ℝ)) atTop (𝓝 0) :=

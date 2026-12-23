@@ -92,6 +92,73 @@ lemma tendsto_logsq_div_rpow {r : ℝ} (hr : 0 < r) :
       = (Real.log (m : ℝ)) ^ 2 / ((m : ℝ) ^ (r / 2) * (m : ℝ) ^ (r / 2)) := by ring
     _ = (Real.log (m : ℝ)) ^ 2 / (m : ℝ) ^ r := by rw [← Real.rpow_add hm_pos, add_halves]
 
+/-- Two-sided block-counting bounds for any `L`-periodic set `T ⊆ ℕ` (`L > 0`):
+    `(N / L) * c ≤ |(range N).filter (· ∈ T)| ≤ (N / L) * c + L`, where `c = |(range L).filter (· ∈ T)|`. -/
+lemma periodic_card_bounds (T : Set ℕ) [DecidablePred (· ∈ T)] {L : ℕ} (hL : 0 < L)
+    (hT : ∀ n, n + L ∈ T ↔ n ∈ T) (N : ℕ) :
+    (N / L) * ((Finset.range L).filter (· ∈ T)).card ≤ ((Finset.range N).filter (· ∈ T)).card ∧
+    ((Finset.range N).filter (· ∈ T)).card ≤ (N / L) * ((Finset.range L).filter (· ∈ T)).card + L := by
+  classical
+  set c := ((Finset.range L).filter (· ∈ T)).card
+  have hmul : ∀ k r, k * L + r ∈ T ↔ r ∈ T := by
+    intro k r
+    induction k with
+    | zero => simp
+    | succ k ih => rw [show (k + 1) * L + r = (k * L + r) + L by ring, hT, ih]
+  constructor
+  · have hdisj : Set.PairwiseDisjoint (Finset.range (N / L) : Set ℕ)
+        (fun k => ((Finset.range L).filter (· ∈ T)).image (fun r => k * L + r)) := by
+      intro a _ b _ hab
+      dsimp only [Function.onFun]
+      rw [Finset.disjoint_left]
+      intro x hxa hxb
+      simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_range] at hxa hxb
+      rcases hxa with ⟨r₁, ⟨hr₁, _⟩, rfl⟩
+      rcases hxb with ⟨r₂, ⟨hr₂, _⟩, heq⟩
+      rcases lt_or_gt_of_ne hab with hlt | hgt
+      · have : (a + 1) * L ≤ b * L := Nat.mul_le_mul_right L hlt; nlinarith
+      · have : (b + 1) * L ≤ a * L := Nat.mul_le_mul_right L hgt; nlinarith
+    have hsubN : (Finset.range (N / L)).biUnion
+        (fun k => ((Finset.range L).filter (· ∈ T)).image (fun r => k * L + r)) ⊆
+        (Finset.range N).filter (· ∈ T) := by
+      intro x hx
+      simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_image, Finset.mem_filter] at hx ⊢
+      rcases hx with ⟨k, hk, r, ⟨hrL, hrT⟩, rfl⟩
+      have h1 : (k + 1) * L ≤ (N / L) * L := Nat.mul_le_mul_right L hk
+      have h2 : (N / L) * L ≤ N := Nat.div_mul_le_self N L
+      exact ⟨by nlinarith, (hmul k r).mpr hrT⟩
+    calc (N / L) * c = ∑ _k ∈ Finset.range (N / L), c := by simp
+      _ = ∑ k ∈ Finset.range (N / L),
+            (((Finset.range L).filter (· ∈ T)).image (fun r => k * L + r)).card :=
+          Finset.sum_congr rfl fun _ _ =>
+            (Finset.card_image_of_injective _ fun _ _ h => Nat.add_left_cancel h).symm
+      _ = ((Finset.range (N / L)).biUnion
+            (fun k => ((Finset.range L).filter (· ∈ T)).image (fun r => k * L + r))).card :=
+          (Finset.card_biUnion hdisj).symm
+      _ ≤ ((Finset.range N).filter (· ∈ T)).card := Finset.card_le_card hsubN
+  · have hsub : (Finset.range N).filter (· ∈ T) ⊆
+        ((Finset.range (N / L)).biUnion fun k =>
+          ((Finset.range L).filter (· ∈ T)).image (fun r => k * L + r)) ∪
+        ((Finset.range L).image (fun r => (N / L) * L + r)) := by
+      intro x hx
+      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_union, Finset.mem_biUnion, Finset.mem_image] at hx ⊢
+      have hdiv_eq : (x / L) * L + x % L = x := by simpa [mul_comm] using Nat.div_add_mod x L
+      have hmod_lt : x % L < L := Nat.mod_lt x hL
+      rcases lt_or_eq_of_le (Nat.div_le_div_right hx.1.le) with hlt | heq
+      · exact Or.inl ⟨x / L, hlt, x % L, ⟨hmod_lt, (hmul (x / L) (x % L)).mp (hdiv_eq.symm ▸ hx.2)⟩, hdiv_eq⟩
+      · exact Or.inr ⟨x % L, hmod_lt, heq ▸ hdiv_eq⟩
+    calc ((Finset.range N).filter (· ∈ T)).card
+        ≤ (((Finset.range (N / L)).biUnion fun k =>
+            ((Finset.range L).filter (· ∈ T)).image (fun r => k * L + r)) ∪
+          ((Finset.range L).image (fun r => (N / L) * L + r))).card := Finset.card_le_card hsub
+      _ ≤ ((Finset.range (N / L)).biUnion fun k =>
+            ((Finset.range L).filter (· ∈ T)).image (fun r => k * L + r)).card +
+          ((Finset.range L).image (fun r => (N / L) * L + r)).card := Finset.card_union_le _ _
+      _ ≤ (∑ _k ∈ Finset.range (N / L), c) + L :=
+          Nat.add_le_add (Finset.card_biUnion_le.trans (Finset.sum_le_sum fun _ _ => Finset.card_image_le))
+            (Finset.card_image_le.trans (by simp))
+      _ = (N / L) * c + L := by simp
+
 /-- Telescoping sum over `Finset.Icc a b` (`a ≤ b`): `∑ k ∈ Icc a b, (f (k+1) - f k) = f (b+1) - f a`. -/
 lemma sum_Icc_telescope (f : ℕ → ℝ) {a b : ℕ} (hab : a ≤ b) :
     ∑ k ∈ Finset.Icc a b, (f (k + 1) - f k) = f (b + 1) - f a := by
