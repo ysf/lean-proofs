@@ -8,6 +8,9 @@ module
 
 public import LeanProofs.Defs
 public import LeanProofs.WOWII107
+public import LeanProofs.WOWII111
+public import LeanProofs.WOWII137
+public import LeanProofs.WOWII157
 public import LeanProofs.Erdos23N5Tight
 public import LeanProofs.Erdos697DeltaLt
 public import LeanProofs.Erdos697

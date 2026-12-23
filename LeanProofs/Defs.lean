@@ -68,6 +68,21 @@ def internalEdges (G : SimpleGraph α) [DecidableRel G.Adj] (S : Finset α) :
     Finset (Sym2 α) :=
   G.edgeFinset.filter fun e => e.toFinset ⊆ S
 
+/-- Independence number of the neighbourhood of `v`. -/
+noncomputable def indepNeighborsCard (G : SimpleGraph α) (v : α) : ℕ :=
+  (G.induce (G.neighborSet v)).indepNum
+
+/-- The same quantity as a real number. -/
+noncomputable def indepNeighbors (G : SimpleGraph α) (v : α) : ℝ :=
+  (indepNeighborsCard G v : ℝ)
+
+/-- Average of `indepNeighbors` over all vertices. -/
+noncomputable def averageIndepNeighbors (G : SimpleGraph α) : ℝ :=
+  (∑ v ∈ Finset.univ, indepNeighbors G v) / (Fintype.card α : ℝ)
+
+/-- Abbreviation for the average independence number of the neighborhoods. -/
+noncomputable abbrev l (G : SimpleGraph α) : ℝ := averageIndepNeighbors G
+
 end SimpleGraph
 
 namespace Set

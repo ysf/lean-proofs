@@ -248,7 +248,7 @@ private theorem exists_induced_P4 :
       obtain ⟨a, b, c, d, hP4⟩ := ih (n - 1) (by omega) H hScard (by omega) hH_conn hHc
       refine ⟨a.1, b.1, c.1, d.1, by simpa [Subtype.ext_iff] using hP4.1, fun i j => ?_⟩
       have hij := hP4.2 i j
-      fin_cases i <;> fin_cases j <;> simpa [H, SimpleGraph.induce_adj] using hij
+      fin_cases i <;> fin_cases j <;> exact hij
     · -- Step 3 (Case B): `Hᶜ` is disconnected; construct an induced `P₄ = [x₀, a, c, b]`.
       have : Nontrivial γ := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
       -- Pick a `G`-neighbor `u ∈ S` of `x₀`, and a vertex `z ∈ S` in another `Hᶜ`-component.
