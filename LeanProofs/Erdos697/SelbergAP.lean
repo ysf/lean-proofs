@@ -47,12 +47,44 @@ lemma selbergDenom_pos (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z) :
   · exact (s.selbergTerms_pos (Nat.dvd_of_mem_divisors (Finset.mem_filter.mp hl).1)).le
   · exact s.selbergTerms_pos (one_dvd _)
 
-private lemma div_dvd_div_local {a b c : ℕ} (hab : a ∣ b) (hbc : b ∣ c) : b / a ∣ c / a := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp
-  · rcases hbc with ⟨k, rfl⟩
-    refine ⟨k, ?_⟩
-    rw [Nat.mul_comm b k, Nat.mul_div_assoc k hab, Nat.mul_comm]
+/-- Factor a multiplicative function `f` out of a divisor sum restricted to multiples of `d`
+    dividing a squarefree `N ≠ 0`:
+    `∑ l ∈ N.divisors.filter (fun l => d ∣ l ∧ Q l), f l =
+      f d * ∑ t ∈ (N / d).divisors.filter (fun t => Q (d * t)), f t`. -/
+private lemma sum_divisors_filter_dvd_mul {N d : ℕ} (hN_ne : N ≠ 0) (hN_sq : Squarefree N)
+    (hdN : d ∣ N) (f : ℕ → ℝ) (hf : ∀ a b, a.Coprime b → f (a * b) = f a * f b)
+    (Q : ℕ → Prop) [DecidablePred Q] :
+    ∑ l ∈ N.divisors.filter (fun l => d ∣ l ∧ Q l), f l =
+      f d * ∑ t ∈ (N / d).divisors.filter (fun t => Q (d * t)), f t := by
+  have hd_pos : 0 < d := Nat.pos_of_ne_zero (ne_zero_of_dvd_ne_zero hN_ne hdN)
+  have hNd_ne : N / d ≠ 0 := fun h0 => hN_ne (by rw [← Nat.mul_div_cancel' hdN, h0, mul_zero])
+  have hcop : d.Coprime (N / d) :=
+    Nat.coprime_of_squarefree_mul ((Nat.mul_div_cancel' hdN).symm ▸ hN_sq)
+  rw [Finset.mul_sum]
+  refine Finset.sum_bij (fun l _ => l / d) ?_ ?_ ?_ ?_
+  · intro l hl
+    rcases Finset.mem_filter.mp hl with ⟨hlN, hdl, hQl⟩
+    have hdiv : l / d ∣ N / d := by
+      rcases Nat.dvd_of_mem_divisors hlN with ⟨m, hm⟩
+      exact ⟨m, by rw [hm, Nat.mul_comm l m, Nat.mul_div_assoc m hdl, Nat.mul_comm]⟩
+    exact Finset.mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨hdiv, hNd_ne⟩, (Nat.mul_div_cancel' hdl).symm ▸ hQl⟩
+  · intro a ha b hb hab
+    rw [← Nat.mul_div_cancel' (Finset.mem_filter.mp ha).2.1,
+      ← Nat.mul_div_cancel' (Finset.mem_filter.mp hb).2.1, hab]
+  · intro t ht
+    rcases Finset.mem_filter.mp ht with ⟨htNd, hQdt⟩
+    have hdtN : d * t ∣ N := by
+      have := Nat.mul_dvd_mul_left d (Nat.dvd_of_mem_divisors htNd)
+      rwa [Nat.mul_div_cancel' hdN] at this
+    exact ⟨d * t, Finset.mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨hdtN, hN_ne⟩, dvd_mul_right d t, hQdt⟩,
+      Nat.mul_div_cancel_left t hd_pos⟩
+  · intro l hl
+    rcases Finset.mem_filter.mp hl with ⟨hlN, hdl, _⟩
+    have hdiv : l / d ∣ N / d := by
+      rcases Nat.dvd_of_mem_divisors hlN with ⟨m, hm⟩
+      exact ⟨m, by rw [hm, Nat.mul_comm l m, Nat.mul_div_assoc m hdl, Nat.mul_comm]⟩
+    have hm := hf d (l / d) (hcop.coprime_dvd_right hdiv)
+    rwa [Nat.mul_div_cancel' hdl] at hm
 
 /-- Optimal Selberg weights `w(d)` supported on `d ∣ P, d ≤ z`. -/
 noncomputable def selbergWeight (s : BoundingSieve) (z : ℕ) (d : ℕ) : ℝ :=
@@ -130,42 +162,18 @@ lemma sum_nu_mul_selbergWeight (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
     have hkP : k ∣ s.prodPrimes := Nat.dvd_of_mem_divisors (Finset.mem_filter.mp hk).1
     have hlk : l ∣ k := (Finset.mem_filter.mp hk).2.1
     have hksq : Squarefree k := s.squarefree_of_dvd_prodPrimes hkP
-    have hcop : l.Coprime (k / l) :=
-      Nat.coprime_of_squarefree_mul ((Nat.mul_div_cancel' hlk).symm ▸ hksq)
     have hbij : (∑ d ∈ s.prodPrimes.divisors.filter (fun d => l ∣ d ∧ d ∣ k), (μ d : ℝ)) =
         (μ l : ℝ) * ∑ t ∈ (k / l).divisors, (μ t : ℝ) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_bij (fun d _ => d / l) ?_ ?_ ?_ ?_
-      · intro d hd
-        have hld : l ∣ d := (Finset.mem_filter.mp hd).2.1
-        have hdk : d ∣ k := (Finset.mem_filter.mp hd).2.2
-        have hkl_ne : k / l ≠ 0 := by
-          intro h0
-          have hk0 : k = 0 := by rw [← Nat.mul_div_cancel' hlk, h0, mul_zero]
-          exact s.prodPrimes_ne_zero (zero_dvd_iff.mp (hk0 ▸ hkP))
-        exact Nat.mem_divisors.mpr ⟨div_dvd_div_local hld hdk, hkl_ne⟩
-      · intro a ha b hb hab
-        have hla : l ∣ a := (Finset.mem_filter.mp ha).2.1
-        have hlb : l ∣ b := (Finset.mem_filter.mp hb).2.1
-        rw [← Nat.mul_div_cancel' hla, ← Nat.mul_div_cancel' hlb, hab]
-      · intro t ht
-        have ht_dvd : t ∣ k / l := Nat.dvd_of_mem_divisors ht
-        have hlt_dvd : l * t ∣ k := by
-          have := Nat.mul_dvd_mul_left l ht_dvd
-          rwa [Nat.mul_div_cancel' hlk] at this
-        have hl_pos : 0 < l := Nat.pos_of_ne_zero (ne_zero_of_dvd_ne_zero s.prodPrimes_ne_zero hl)
-        refine ⟨l * t, ?_, Nat.mul_div_cancel_left t hl_pos⟩
-        simp only [Finset.mem_filter, Nat.mem_divisors]
-        exact ⟨⟨hlt_dvd.trans hkP, s.prodPrimes_ne_zero⟩, dvd_mul_right l t, hlt_dvd⟩
-      · intro d hd
-        have hld : l ∣ d := (Finset.mem_filter.mp hd).2.1
-        have hdk : d ∣ k := (Finset.mem_filter.mp hd).2.2
-        have hdl_dvd : d / l ∣ k / l := div_dvd_div_local hld hdk
-        have hcop_dt : l.Coprime (d / l) := hcop.coprime_dvd_right hdl_dvd
-        have hmul : μ (l * (d / l)) = μ l * μ (d / l) :=
-          ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime hcop_dt
-        rw [Nat.mul_div_cancel' hld] at hmul
-        exact_mod_cast hmul
+      have hk_ne : k ≠ 0 := ne_zero_of_dvd_ne_zero s.prodPrimes_ne_zero hkP
+      have hset : s.prodPrimes.divisors.filter (fun d => l ∣ d ∧ d ∣ k) =
+          k.divisors.filter (fun d => l ∣ d ∧ True) := by
+        ext d; simp only [Finset.mem_filter, Nat.mem_divisors, and_true]
+        exact ⟨fun ⟨_, hld, hdk⟩ => ⟨⟨hdk, hk_ne⟩, hld⟩,
+          fun ⟨⟨hdk, _⟩, hld⟩ => ⟨⟨hdk.trans hkP, s.prodPrimes_ne_zero⟩, hld, hdk⟩⟩
+      rw [hset, sum_divisors_filter_dvd_mul hk_ne hksq hlk (fun d => (μ d : ℝ))
+        (fun a b hab => by exact_mod_cast ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime hab)
+        (fun _ => True)]
+      simp
     rw [hbij]
     have hmob : ∑ t ∈ (k / l).divisors, (μ t : ℝ) = if k / l = 1 then 1 else 0 := by
       have h1 : ∑ t ∈ (k / l).divisors, μ t = if k / l = 1 then 1 else 0 := by
@@ -231,38 +239,13 @@ theorem abs_selbergWeight_le_one (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z) (d
       have hfactor_l : ∑ l ∈ s.prodPrimes.divisors.filter (fun l => d ∣ l ∧ l ≤ z), s.selbergTerms l =
           s.selbergTerms d *
             ∑ k ∈ (s.prodPrimes / d).divisors.filter (fun k => k ≤ z / d), s.selbergTerms k := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_bij (fun l _ => l / d) ?_ ?_ ?_ ?_
-        · intro l hl
-          have hlP : l ∣ s.prodPrimes := Nat.dvd_of_mem_divisors (Finset.mem_filter.mp hl).1
-          have hdl : d ∣ l := (Finset.mem_filter.mp hl).2.1
-          have hlz : l ≤ z := (Finset.mem_filter.mp hl).2.2
-          have hPd_ne : s.prodPrimes / d ≠ 0 := by
-            intro h0; exact s.prodPrimes_ne_zero (by rw [← Nat.mul_div_cancel' hdP, h0, mul_zero])
-          simp only [Finset.mem_filter, Nat.mem_divisors]
-          exact ⟨⟨div_dvd_div_local hdl hlP, hPd_ne⟩, Nat.div_le_div_right hlz⟩
-        · intro a ha b hb hab
-          have hda : d ∣ a := (Finset.mem_filter.mp ha).2.1
-          have hdb : d ∣ b := (Finset.mem_filter.mp hb).2.1
-          rw [← Nat.mul_div_cancel' hda, ← Nat.mul_div_cancel' hdb, hab]
-        · intro k hk
-          have hkPd : k ∣ s.prodPrimes / d := Nat.dvd_of_mem_divisors (Finset.mem_filter.mp hk).1
-          have hkzd : k ≤ z / d := (Finset.mem_filter.mp hk).2
-          have hdkP : d * k ∣ s.prodPrimes := by
-            have := Nat.mul_dvd_mul_left d hkPd
-            rwa [Nat.mul_div_cancel' hdP] at this
-          have hdkz : d * k ≤ z := (Nat.le_div_iff_mul_le hd_pos).mp hkzd |> fun h => by linarith
-          refine ⟨d * k, ?_, Nat.mul_div_cancel_left k hd_pos⟩
-          simp only [Finset.mem_filter, Nat.mem_divisors]
-          exact ⟨⟨hdkP, s.prodPrimes_ne_zero⟩, dvd_mul_right d k, hdkz⟩
-        · intro l hl
-          have hlP : l ∣ s.prodPrimes := Nat.dvd_of_mem_divisors (Finset.mem_filter.mp hl).1
-          have hdl : d ∣ l := (Finset.mem_filter.mp hl).2.1
-          have hlsq : Squarefree l := s.squarefree_of_dvd_prodPrimes hlP
-          have hcop : d.Coprime (l / d) :=
-            Nat.coprime_of_squarefree_mul ((Nat.mul_div_cancel' hdl).symm ▸ hlsq)
-          have hm := s.selbergTerms_isMultiplicative.map_mul_of_coprime hcop
-          rwa [Nat.mul_div_cancel' hdl] at hm
+        rw [sum_divisors_filter_dvd_mul s.prodPrimes_ne_zero s.prodPrimes_squarefree hdP
+          s.selbergTerms (fun a b hab => s.selbergTerms_isMultiplicative.map_mul_of_coprime hab)
+          (· ≤ z)]
+        congr 1
+        refine Finset.sum_congr ?_ fun _ _ => rfl
+        ext k
+        simp only [Finset.mem_filter, Nat.le_div_iff_mul_le hd_pos, mul_comm d k]
       rw [hfactor_l, ← mul_assoc, mul_comm (s.nu d)⁻¹,
         ← s.sum_divisors_selbergTerms_eq_selbergTerms_mul_nu_inv hdP]
       -- Expand `(∑ r ∣ d, g r) * (∑ k ∣ (P/d), k ≤ z/d, g k) = ∑_{(r,k)} g(r * k) ≤ G(s, z)`!

@@ -293,65 +293,64 @@ theorem card_uncovered_units_mul_two_pow_le {m : ℕ} [NeZero m]
       exact eq_or_ne χ 1
     conv_lhs => rw [hunion]
     rw [Finset.sum_insert (by simp), hF1]
-  -- Variance identity: `∑ g, (c g - 2^|S|/φ(m))^2 = ∑ g, (c g)^2 - (2^|S|)^2 / φ(m)`.
-  have hvar : ∑ g : (ZMod m)ˣ, (c g - (2 : ℝ) ^ S.card / (Nat.totient m : ℝ)) ^ 2 =
-      (Nat.totient m : ℝ)⁻¹ *
-        ∑ χ ∈ (Finset.univ : Finset (DirichletCharacter ℂ m)).filter (· ≠ 1), ‖F χ‖ ^ 2 := by
-    have hexp : ∑ g : (ZMod m)ˣ, (c g - (2 : ℝ) ^ S.card / (Nat.totient m : ℝ)) ^ 2 =
-        (∑ g : (ZMod m)ˣ, (c g) ^ 2) - ((2 : ℝ) ^ S.card) ^ 2 / (Nat.totient m : ℝ) := by
-      have h1 : ∀ g : (ZMod m)ˣ, (c g - (2 : ℝ) ^ S.card / (Nat.totient m : ℝ)) ^ 2 =
-          (c g) ^ 2 - 2 * ((2 : ℝ) ^ S.card / (Nat.totient m : ℝ)) * c g +
-          ((2 : ℝ) ^ S.card / (Nat.totient m : ℝ)) ^ 2 := fun g => by ring
-      simp_rw [h1, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
-        Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcardG, hsum_c]
-      field_simp [hphi_pos.ne']; ring
-    rw [hexp]
-    have hmul : (Nat.totient m : ℝ) *
-        ((∑ g : (ZMod m)ˣ, (c g) ^ 2) - ((2 : ℝ) ^ S.card) ^ 2 / (Nat.totient m : ℝ)) =
-        ∑ χ ∈ (Finset.univ : Finset (DirichletCharacter ℂ m)).filter (· ≠ 1), ‖F χ‖ ^ 2 := by
-      rw [mul_sub, mul_div_cancel₀ _ hphi_pos.ne', hparseval, hsplit_chi]; ring
-    rw [← hmul, inv_mul_cancel_left₀ hphi_pos.ne']
-  -- Lower bound LHS by restricting to `g ∈ univ \ A` where `c g = 0`!
-  have hlow : ((Finset.univ \ A).card : ℝ) * ((2 : ℝ) ^ S.card / (Nat.totient m : ℝ)) ^ 2 ≤
-      ∑ g : (ZMod m)ˣ, (c g - (2 : ℝ) ^ S.card / (Nat.totient m : ℝ)) ^ 2 := by
-    calc ((Finset.univ \ A).card : ℝ) * ((2 : ℝ) ^ S.card / (Nat.totient m : ℝ)) ^ 2
-        = ∑ g ∈ (Finset.univ \ A), (c g - (2 : ℝ) ^ S.card / (Nat.totient m : ℝ)) ^ 2 := by
-          symm
-          calc ∑ g ∈ (Finset.univ \ A), (c g - (2 : ℝ) ^ S.card / (Nat.totient m : ℝ)) ^ 2
-              = ∑ _g ∈ (Finset.univ \ A), ((2 : ℝ) ^ S.card / (Nat.totient m : ℝ)) ^ 2 := by
-                refine Finset.sum_congr rfl fun g hg => by rw [hc_zero g hg]; ring
-            _ = ((Finset.univ \ A).card : ℝ) * ((2 : ℝ) ^ S.card / (Nat.totient m : ℝ)) ^ 2 := by
-                rw [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ ∑ g : (ZMod m)ˣ, (c g - (2 : ℝ) ^ S.card / (Nat.totient m : ℝ)) ^ 2 :=
-          Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ => sq_nonneg _
+  -- Cauchy-Schwarz on `A`: `(2^|S|)^2 ≤ |A| * ∑ g, (c g)^2`.
+  have hsum_A : ∑ g ∈ A, c g = (2 : ℝ) ^ S.card := by
+    rw [← hsum_c]
+    exact Finset.sum_subset (Finset.subset_univ A) fun g _ hgA =>
+      hc_zero g (Finset.mem_sdiff.mpr ⟨Finset.mem_univ g, hgA⟩)
+  have hcs : ((2 : ℝ) ^ S.card) ^ 2 ≤ (A.card : ℝ) * ∑ g : (ZMod m)ˣ, (c g) ^ 2 := by
+    have hcsA : (∑ g ∈ A, c g) ^ 2 ≤ (A.card : ℝ) * ∑ g ∈ A, (c g) ^ 2 := by
+      have hnn : 0 ≤ ∑ g ∈ A, ∑ h ∈ A, (c g - c h) ^ 2 :=
+        Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+      have hid : ∑ g ∈ A, ∑ h ∈ A, (c g - c h) ^ 2 =
+          2 * ((A.card : ℝ) * ∑ g ∈ A, (c g) ^ 2 - (∑ g ∈ A, c g) ^ 2) := by
+        simp_rw [sub_sq, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const,
+          nsmul_eq_mul, ← Finset.mul_sum, ← Finset.sum_mul]
+        rw [← Finset.mul_sum]
+        ring
+      linarith
+    calc ((2 : ℝ) ^ S.card) ^ 2 = (∑ g ∈ A, c g) ^ 2 := by rw [hsum_A]
+      _ ≤ (A.card : ℝ) * ∑ g ∈ A, (c g) ^ 2 := hcsA
+      _ ≤ (A.card : ℝ) * ∑ g : (ZMod m)ˣ, (c g) ^ 2 :=
+          mul_le_mul_of_nonneg_left
+            (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ A) fun _ _ _ => sq_nonneg _)
+            (Nat.cast_nonneg _)
   -- Rewrite `‖F χ‖^2 = 2^|S| * ∏ p ∈ S, (1 + (χ p).re)` using `norm_one_add_sq`.
   have hF_norm : ∀ χ : DirichletCharacter ℂ m,
-      ‖F χ‖ ^ 2 = (2 : ℝ) ^ S.card * ∏ p ∈ S, (1 + (χ (p : ZMod m)).re) := by
-    intro χ
+      ‖F χ‖ ^ 2 = (2 : ℝ) ^ S.card * ∏ p ∈ S, (1 + (χ (p : ZMod m)).re) := fun χ => by
     rw [hF_eval χ, norm_prod, ← Finset.prod_pow]
     have hfactor : ∀ p ∈ S, ‖(1 : ℂ) + χ (p : ZMod m)‖ ^ 2 = 2 * (1 + (χ (p : ZMod m)).re) :=
       fun p hp => norm_one_add_sq (by
         rw [← ZMod.coe_unitOfCoprime p (hS p hp)]
         exact norm_dirichlet_unit_eq_one χ (ZMod.unitOfCoprime p (hS p hp)))
     rw [Finset.prod_congr rfl hfactor, Finset.prod_mul_distrib, Finset.prod_const]
-  rw [hvar] at hlow
-  simp_rw [hF_norm, ← Finset.mul_sum] at hlow
+  have hA_compl : (A.card : ℝ) + ((Finset.univ \ A).card : ℝ) = (Nat.totient m : ℝ) := by
+    have h1 : A.card + (Finset.univ \ A).card = Fintype.card (ZMod m)ˣ := by
+      rw [← Finset.card_univ, Finset.card_sdiff, Finset.inter_univ]
+      exact Nat.add_sub_of_le (Finset.card_le_univ A)
+    have h2 : (A.card : ℝ) + ((Finset.univ \ A).card : ℝ) = (Fintype.card (ZMod m)ˣ : ℝ) := by
+      exact_mod_cast h1
+    linarith [hcardG]
+  set E : ℝ := ∑ χ ∈ (Finset.univ : Finset (DirichletCharacter ℂ m)).filter (· ≠ 1), ‖F χ‖ ^ 2
+  have hE_nn : 0 ≤ E := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hcs_phi : (Nat.totient m : ℝ) * ((2 : ℝ) ^ S.card) ^ 2 ≤
+      (A.card : ℝ) * (((2 : ℝ) ^ S.card) ^ 2 + E) := by
+    calc (Nat.totient m : ℝ) * ((2 : ℝ) ^ S.card) ^ 2
+        ≤ (Nat.totient m : ℝ) * ((A.card : ℝ) * ∑ g : (ZMod m)ˣ, (c g) ^ 2) :=
+          mul_le_mul_of_nonneg_left hcs hphi_pos.le
+      _ = (A.card : ℝ) * ((Nat.totient m : ℝ) * ∑ g : (ZMod m)ˣ, (c g) ^ 2) := by ring
+      _ = (A.card : ℝ) * (((2 : ℝ) ^ S.card) ^ 2 + E) := by rw [hparseval, hsplit_chi]
+  have hbound_E : ((Finset.univ \ A).card : ℝ) * ((2 : ℝ) ^ S.card) ^ 2 ≤
+      (Nat.totient m : ℝ) * E := by
+    have hnn : 0 ≤ ((Finset.univ \ A).card : ℝ) * E := mul_nonneg (Nat.cast_nonneg _) hE_nn
+    nlinarith [hA_compl, hcs_phi, hnn]
+  have hE_eq : E = (2 : ℝ) ^ S.card *
+      ∑ χ ∈ (Finset.univ : Finset (DirichletCharacter ℂ m)).filter (· ≠ 1),
+        ∏ p ∈ S, (1 + (χ (p : ZMod m)).re) := by
+    simp only [E, hF_norm, ← Finset.mul_sum]
   have h2pos : (0 : ℝ) < (2 : ℝ) ^ S.card := by positivity
-  -- Multiply both sides of `hlow` by `φ(m)^2 / 2^|S|`!
-  have hmul := mul_le_mul_of_nonneg_left hlow (show (0 : ℝ) ≤ (Nat.totient m : ℝ) ^ 2 / (2 : ℝ) ^ S.card by positivity)
-  have hL : (Nat.totient m : ℝ) ^ 2 / (2 : ℝ) ^ S.card *
-      (((Finset.univ \ A).card : ℝ) * ((2 : ℝ) ^ S.card / (Nat.totient m : ℝ)) ^ 2) =
-      ((Finset.univ \ A).card : ℝ) * (2 : ℝ) ^ S.card := by
-    field_simp [hphi_pos.ne', h2pos.ne']
-  have hR : (Nat.totient m : ℝ) ^ 2 / (2 : ℝ) ^ S.card *
-      ((Nat.totient m : ℝ)⁻¹ * ((2 : ℝ) ^ S.card *
-        ∑ χ ∈ (Finset.univ : Finset (DirichletCharacter ℂ m)).filter (· ≠ 1),
-          ∏ p ∈ S, (1 + (χ (p : ZMod m)).re))) =
-      (Nat.totient m : ℝ) *
-        ∑ χ ∈ (Finset.univ : Finset (DirichletCharacter ℂ m)).filter (· ≠ 1),
-          ∏ p ∈ S, (1 + (χ (p : ZMod m)).re) := by
-    field_simp [hphi_pos.ne', h2pos.ne']
-  linarith
+  rw [hE_eq] at hbound_E
+  nlinarith
 
 /-- **Dyadic Brun–Titchmarsh prime reciprocal bound in a single residue class**:
     for `m ≥ 3`, `x₁ ≤ x₂` with `x₁ ≥ m ^ 6`, and any `r : ℕ`:
@@ -1144,59 +1143,21 @@ private lemma card_crt_good_eq {P₁ P₂ : Finset ℕ}
   classical
   set Q₁ := ProbCRT.primeProd P₁
   set Q₂ := ProbCRT.primeProd P₂
-  have hind_split : ∀ n ∈ Finset.range (Q₁ * Q₂),
-      (if Good₁ n ∧ ∃ q ∈ B n, q ∣ n then (1 : ℝ) else 0) =
-        ∑ n₁ ∈ (Finset.range Q₁).filter Good₁,
-          (if n ≡ n₁ [MOD Q₁] then (1 : ℝ) else 0) *
-            (if ∃ q ∈ B n₁, q ∣ n then (1 : ℝ) else 0) := by
-    intro n _
-    have hn1_mem : n % Q₁ ∈ Finset.range Q₁ := Finset.mem_range.mpr (Nat.mod_lt n hQ₁_pos)
-    have hmod_n1 : n ≡ n % Q₁ [MOD Q₁] := (Nat.mod_modEq n Q₁).symm
-    by_cases hg : Good₁ (n % Q₁)
-    · rw [Finset.sum_eq_single (n % Q₁)]
-      · simp only [hGood_mod n, hg, true_and, hB_mod n, hmod_n1, ↓reduceIte, one_mul]
-      · intro n₁ hn₁ hne
-        have hn1_lt : n₁ < Q₁ := Finset.mem_range.mp (Finset.mem_filter.mp hn₁).1
-        have hnot : ¬ n ≡ n₁ [MOD Q₁] := fun h => by
-          rw [Nat.ModEq, Nat.mod_eq_of_lt hn1_lt] at h; exact hne h.symm
-        simp [hnot]
-      · intro hnot; exact absurd (Finset.mem_filter.mpr ⟨hn1_mem, hg⟩) hnot
-    · have hnotS : ¬ (Good₁ n ∧ ∃ q ∈ B n, q ∣ n) := fun h => hg ((hGood_mod n).mp h.1)
-      simp only [hnotS, ↓reduceIte]
-      symm
-      refine Finset.sum_eq_zero fun n₁ hn₁ => ?_
-      have hn1_lt : n₁ < Q₁ := Finset.mem_range.mp (Finset.mem_filter.mp hn₁).1
-      have hn1_g : Good₁ n₁ := (Finset.mem_filter.mp hn₁).2
-      have hnot : ¬ n ≡ n₁ [MOD Q₁] := fun h => by
-        rw [Nat.ModEq, Nat.mod_eq_of_lt hn1_lt] at h; exact hg (h ▸ hn1_g)
-      simp [hnot]
-  rw [← Finset.sum_boole, Finset.sum_congr rfl hind_split, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun n₁ hn₁ => ?_
-  have hf1 : ∀ a b, a ≡ b [MOD Q₁] →
-      (if a ≡ n₁ [MOD Q₁] then (1 : ℝ) else 0) = (if b ≡ n₁ [MOD Q₁] then (1 : ℝ) else 0) := by
-    intro a b hab
-    have : a ≡ n₁ [MOD Q₁] ↔ b ≡ n₁ [MOD Q₁] := ⟨fun h => hab.symm.trans h, fun h => hab.trans h⟩
-    simp [this]
-  have hf2 : ∀ a b, a ≡ b [MOD Q₂] →
-      (if ∃ q ∈ B n₁, q ∣ a then (1 : ℝ) else 0) = (if ∃ q ∈ B n₁, q ∣ b then (1 : ℝ) else 0) := by
-    intro a b hab
-    have hiff : (∃ q ∈ B n₁, q ∣ a) ↔ (∃ q ∈ B n₁, q ∣ b) :=
-      exists_congr fun q => and_congr_right fun hqB =>
-        Nat.ModEq.dvd_iff hab (Finset.dvd_prod_of_mem id (hB_sub n₁ hqB))
-    simp [hiff]
-  rw [ProbCRT.sum_range_mul_of_coprime hQ₁_pos hQ₂_pos hQ₁₂_cop _ _ hf1 hf2]
-  have h1_eq : ∑ a ∈ Finset.range Q₁, (if a ≡ n₁ [MOD Q₁] then (1 : ℝ) else 0) = 1 := by
-    have hn1_mem : n₁ ∈ Finset.range Q₁ := (Finset.mem_filter.mp hn₁).1
-    have hn1_lt : n₁ < Q₁ := Finset.mem_range.mp hn1_mem
-    rw [Finset.sum_eq_single n₁]
-    · simp [Nat.ModEq.refl]
-    · intro a ha hne
-      have ha_lt : a < Q₁ := Finset.mem_range.mp ha
-      have hnot : ¬ a ≡ n₁ [MOD Q₁] := fun h => by
-        rw [Nat.ModEq, Nat.mod_eq_of_lt ha_lt, Nat.mod_eq_of_lt hn1_lt] at h; exact hne h
-      simp [hnot]
-    · intro hnot; exact absurd hn1_mem hnot
-  rw [h1_eq, one_mul, Finset.sum_boole]
+  rw [← Finset.sum_boole,
+    ProbCRT.sum_range_mul_crt hQ₁_pos hQ₂_pos hQ₁₂_cop
+      (fun n₁ n₂ => if Good₁ n₁ ∧ ∃ q ∈ B n₁, q ∣ n₂ then (1 : ℝ) else 0)
+      (fun a₁ a₂ b ha => by
+        have hg : Good₁ a₁ ↔ Good₁ a₂ := by rw [hGood_mod a₁, hGood_mod a₂, ha]
+        have hb : B a₁ = B a₂ := by rw [hB_mod a₁, hB_mod a₂, ha]
+        simp [hg, hb])
+      (fun a b₁ b₂ hb => by
+        have hiff : (∃ q ∈ B a, q ∣ b₁) ↔ (∃ q ∈ B a, q ∣ b₂) :=
+          exists_congr fun q => and_congr_right fun hq =>
+            Nat.ModEq.dvd_iff hb (Finset.dvd_prod_of_mem id (hB_sub a hq))
+        simp [hiff])]
+  rw [Finset.sum_filter]
+  refine Finset.sum_congr rfl fun n₁ _ => ?_
+  by_cases hg : Good₁ n₁ <;> simp [hg, Finset.sum_boole]
 
 /-- **Erdős Problem 697 (`parts.ii`)**: for every `α > 1 / log 2`, `δ(m, α) → 1` as `m → ∞`. -/
 theorem erdos_697.parts.ii {α : ℝ} (hα : 1 / Real.log (2 : ℝ) < α) :

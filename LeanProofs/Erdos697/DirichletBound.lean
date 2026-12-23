@@ -60,65 +60,32 @@ lemma sum_period_eq_zero {m : ℕ} [NeZero m] {χ : DirichletCharacter ℂ m} (h
 theorem norm_partialSum_le {m : ℕ} [NeZero m] {χ : DirichletCharacter ℂ m} (hχ : χ ≠ 1) (N : ℕ) :
     ‖∑ n ∈ Finset.Icc 1 N, χ (n : ZMod m)‖ ≤ (m : ℝ) := by
   have hm_pos : 0 < m := NeZero.pos m
-  set q := N / m
-  set r := N % m
-  have hN : q * m + r = N := by simpa [mul_comm] using Nat.div_add_mod N m
-  have hsplit : ∑ n ∈ Finset.Icc 1 N, χ (n : ZMod m) =
-      (∑ j ∈ Finset.range q, ∑ k ∈ Finset.range m, χ ((1 + j * m + k : ℕ) : ZMod m)) +
-      ∑ k ∈ Finset.range r, χ ((1 + q * m + k : ℕ) : ZMod m) := by
-    have hind : ∀ t : ℕ,
-        ∑ n ∈ Finset.Icc 1 (t * m), χ (n : ZMod m) =
-          ∑ j ∈ Finset.range t, ∑ k ∈ Finset.range m, χ ((1 + j * m + k : ℕ) : ZMod m) := by
-      intro t
-      induction t with
-      | zero => simp
-      | succ s ih =>
-        rw [Finset.sum_range_succ, ← ih]
-        have hsm : (s + 1) * m = s * m + m := by ring
-        have hpart : Finset.Icc 1 ((s + 1) * m) =
-            Finset.Icc 1 (s * m) ∪ Finset.Icc (s * m + 1) ((s + 1) * m) := by
-          ext x; simp only [Finset.mem_Icc, Finset.mem_union]; omega
-        have hdisj : Disjoint (Finset.Icc 1 (s * m)) (Finset.Icc (s * m + 1) ((s + 1) * m)) := by
-          rw [Finset.disjoint_left]; intro x hx1 hx2
-          simp only [Finset.mem_Icc] at hx1 hx2; omega
-        rw [hpart, Finset.sum_union hdisj]
-        congr 1
-        refine Finset.sum_bij (fun n _ => n - (s * m + 1)) ?_ ?_ ?_ ?_
-        · intro n hn; simp only [Finset.mem_Icc, Finset.mem_range] at hn ⊢; omega
-        · intro a ha b hb hab; simp only [Finset.mem_Icc] at ha hb; omega
-        · intro k hk
-          refine ⟨1 + s * m + k, ?_, by omega⟩
-          simp only [Finset.mem_Icc, Finset.mem_range] at hk ⊢; omega
-        · intro n hn
-          simp only [Finset.mem_Icc] at hn
-          congr 2; omega
-    have hpart : Finset.Icc 1 N =
-        Finset.Icc 1 (q * m) ∪ Finset.Icc (q * m + 1) (q * m + r) := by
-      ext x; simp only [Finset.mem_Icc, Finset.mem_union]; omega
-    have hdisj : Disjoint (Finset.Icc 1 (q * m)) (Finset.Icc (q * m + 1) (q * m + r)) := by
-      rw [Finset.disjoint_left]; intro x hx1 hx2
-      simp only [Finset.mem_Icc] at hx1 hx2; omega
-    rw [hpart, Finset.sum_union hdisj, hind q]
-    congr 1
-    refine Finset.sum_bij (fun n _ => n - (q * m + 1)) ?_ ?_ ?_ ?_
-    · intro n hn; simp only [Finset.mem_Icc, Finset.mem_range] at hn ⊢; omega
-    · intro a ha b hb hab; simp only [Finset.mem_Icc] at ha hb; omega
-    · intro k hk
-      refine ⟨1 + q * m + k, ?_, by omega⟩
-      simp only [Finset.mem_Icc, Finset.mem_range] at hk ⊢; omega
-    · intro n hn
-      simp only [Finset.mem_Icc] at hn
-      congr 2; omega
-  rw [hsplit]
-  have hzero : ∑ j ∈ Finset.range q, ∑ k ∈ Finset.range m, χ ((1 + j * m + k : ℕ) : ZMod m) = 0 :=
-    Finset.sum_eq_zero fun j _ => sum_period_eq_zero hχ (1 + j * m)
-  rw [hzero, zero_add]
-  calc ‖∑ k ∈ Finset.range r, χ ((1 + q * m + k : ℕ) : ZMod m)‖
-      ≤ ∑ k ∈ Finset.range r, ‖χ ((1 + q * m + k : ℕ) : ZMod m)‖ := norm_sum_le _ _
-    _ ≤ ∑ _k ∈ Finset.range r, (1 : ℝ) :=
-        Finset.sum_le_sum fun k _ => DirichletCharacter.norm_le_one χ _
-    _ = (r : ℝ) := by simp
-    _ ≤ (m : ℝ) := by exact_mod_cast (Nat.mod_lt N hm_pos).le
+  induction N using Nat.strong_induction_on with
+  | h N ih =>
+    by_cases hlt : N < m
+    · calc ‖∑ n ∈ Finset.Icc 1 N, χ (n : ZMod m)‖
+          ≤ ∑ n ∈ Finset.Icc 1 N, ‖χ (n : ZMod m)‖ := norm_sum_le _ _
+        _ ≤ ∑ _n ∈ Finset.Icc 1 N, (1 : ℝ) :=
+            Finset.sum_le_sum fun _ _ => DirichletCharacter.norm_le_one χ _
+        _ = (N : ℝ) := by simp
+        _ ≤ (m : ℝ) := by exact_mod_cast hlt.le
+    · push Not at hlt
+      have hpart : Finset.Icc 1 N = Finset.Icc 1 (N - m) ∪ Finset.Icc (N - m + 1) N := by
+        ext x; simp only [Finset.mem_Icc, Finset.mem_union]; omega
+      have hdisj : Disjoint (Finset.Icc 1 (N - m)) (Finset.Icc (N - m + 1) N) := by
+        rw [Finset.disjoint_left]; intro x hx1 hx2; simp only [Finset.mem_Icc] at hx1 hx2; omega
+      have htail : ∑ n ∈ Finset.Icc (N - m + 1) N, χ (n : ZMod m) = 0 := by
+        have hbij : ∑ n ∈ Finset.Icc (N - m + 1) N, χ (n : ZMod m) =
+            ∑ k ∈ Finset.range m, χ (((N - m + 1) + k : ℕ) : ZMod m) :=
+          Finset.sum_bij (fun n _ => n - (N - m + 1))
+            (fun n hn => by simp only [Finset.mem_Icc, Finset.mem_range] at hn ⊢; omega)
+            (fun a ha b hb hab => by simp only [Finset.mem_Icc] at ha hb; omega)
+            (fun k hk => ⟨N - m + 1 + k, by simp only [Finset.mem_Icc, Finset.mem_range] at hk ⊢; omega, by omega⟩)
+            (fun n hn => by simp only [Finset.mem_Icc] at hn; congr 2; omega)
+        rw [hbij]
+        exact sum_period_eq_zero hχ (N - m + 1)
+      rw [hpart, Finset.sum_union hdisj, htail, add_zero]
+      exact ih (N - m) (by omega)
 
 /-- Elementary harmonic bound: `∑ n ∈ Icc 1 m, 1 / (n : ℝ) ≤ Real.log m + 1` for `m ≥ 1`. -/
 lemma sum_inv_Icc_le_log_add_one (m : ℕ) (hm : 1 ≤ m) :

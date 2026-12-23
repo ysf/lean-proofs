@@ -40,39 +40,31 @@ lemma primeProd_pos {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) : 0 < primeProd
 /-- Number of primes in `P` dividing `n`. -/
 def omegaIn (P : Finset ℕ) (n : ℕ) : ℕ := (P.filter fun p => p ∣ n).card
 
-/-- Auxiliary periodicity sum lemma: if `g` is `M`-periodic, summing `g` over `range (p * M)`
-    splits into residue classes modulo `p` and `M` when `Nat.Coprime p M`. -/
-lemma sum_range_mul_of_coprime {p M : ℕ} (hp : 0 < p) (hM : 0 < M) (hcop : p.Coprime M)
-    (f₁ f₂ : ℕ → ℝ) (hf₁ : ∀ a b, a ≡ b [MOD p] → f₁ a = f₁ b)
-    (hf₂ : ∀ a b, a ≡ b [MOD M] → f₂ a = f₂ b) :
-    ∑ n ∈ Finset.range (p * M), f₁ n * f₂ n =
-      (∑ a ∈ Finset.range p, f₁ a) * (∑ b ∈ Finset.range M, f₂ b) := by
+/-- General **CRT Fubini lemma**: for coprime moduli `p, M > 0` and any `F : ℕ → ℕ → ℝ`
+    periodic modulo `p` in its first argument and modulo `M` in its second,
+    `∑ n ∈ range (p * M), F n n = ∑ a ∈ range p, ∑ b ∈ range M, F a b`. -/
+lemma sum_range_mul_crt {p M : ℕ} (hp : 0 < p) (hM : 0 < M) (hcop : p.Coprime M)
+    (F : ℕ → ℕ → ℝ)
+    (hF₁ : ∀ a₁ a₂ b, a₁ ≡ a₂ [MOD p] → F a₁ b = F a₂ b)
+    (hF₂ : ∀ a b₁ b₂, b₁ ≡ b₂ [MOD M] → F a b₁ = F a b₂) :
+    ∑ n ∈ Finset.range (p * M), F n n =
+      ∑ a ∈ Finset.range p, ∑ b ∈ Finset.range M, F a b := by
   have : NeZero p := ⟨hp.ne'⟩
   have : NeZero M := ⟨hM.ne'⟩
   have : NeZero (p * M) := ⟨(Nat.mul_pos hp hM).ne'⟩
-  -- Transfer sums from `Finset.range` to `ZMod` and apply `ZMod.chineseRemainder`.
-  have h1 : ∀ {k : ℕ} [NeZero k] (g : ℕ → ℝ), (∀ a b, a ≡ b [MOD k] → g a = g b) →
-      ∑ n ∈ Finset.range k, g n = ∑ x : ZMod k, g x.val := by
-    intro k hk g hg
-    refine Finset.sum_bij (fun n _ => (n : ZMod k)) ?_ ?_ ?_ ?_
-    · intro n _; exact Finset.mem_univ _
-    · intro a ha b hb hab
-      have ha' : a < k := Finset.mem_range.mp ha
-      have hb' : b < k := Finset.mem_range.mp hb
-      have hmod : a ≡ b [MOD k] := (ZMod.natCast_eq_natCast_iff a b k).mp hab
-      rw [Nat.ModEq, Nat.mod_eq_of_lt ha', Nat.mod_eq_of_lt hb'] at hmod
-      exact hmod
-    · intro x _
-      exact ⟨x.val, Finset.mem_range.mpr x.val_lt, ZMod.natCast_zmod_val x⟩
-    · intro n hn
-      have hn' : n < k := Finset.mem_range.mp hn
-      rw [ZMod.val_natCast_of_lt hn']
-  have hf12 : ∀ a b, a ≡ b [MOD p * M] → f₁ a * f₂ a = f₁ b * f₂ b := by
-    intro a b hab
-    rw [hf₁ a b (hab.of_dvd (dvd_mul_right p M)), hf₂ a b (hab.of_dvd (dvd_mul_left M p))]
-  rw [h1 (fun n => f₁ n * f₂ n) hf12, h1 f₁ hf₁, h1 f₂ hf₂]
+  have hrange : ∀ {k : ℕ} [NeZero k] (g : ℕ → ℝ),
+      ∑ n ∈ Finset.range k, g n = ∑ x : ZMod k, g x.val := fun {k} _ g =>
+    Finset.sum_bij (fun n _ => (n : ZMod k)) (fun _ _ => Finset.mem_univ _)
+      (fun a ha b hb hab => by
+        have hmod : a ≡ b [MOD k] := (ZMod.natCast_eq_natCast_iff a b k).mp hab
+        rwa [Nat.ModEq, Nat.mod_eq_of_lt (Finset.mem_range.mp ha),
+          Nat.mod_eq_of_lt (Finset.mem_range.mp hb)] at hmod)
+      (fun x _ => ⟨x.val, Finset.mem_range.mpr x.val_lt, ZMod.natCast_zmod_val x⟩)
+      (fun n hn => by rw [ZMod.val_natCast_of_lt (Finset.mem_range.mp hn)])
+  rw [hrange (fun n => F n n), hrange (fun a => ∑ b ∈ Finset.range M, F a b)]
+  simp_rw [hrange (fun b => F _ b)]
   let e : ZMod (p * M) ≃+* ZMod p × ZMod M := ZMod.chineseRemainder hcop
-  rw [Fintype.sum_mul_sum, ← Fintype.sum_prod_type']
+  rw [← Fintype.sum_prod_type']
   refine Fintype.sum_equiv e.toEquiv _ _ fun x => ?_
   have hp_eq : x.val ≡ (e x).1.val [MOD p] := by
     rw [← ZMod.natCast_eq_natCast_iff, ZMod.natCast_zmod_val]
@@ -84,8 +76,17 @@ lemma sum_range_mul_of_coprime {p M : ℕ} (hp : 0 < p) (hM : 0 < M) (hcop : p.C
     have hcast : (e x).2 = ZMod.castHom (dvd_mul_left M p) (ZMod M) x := by
       simp [e, ZMod.chineseRemainder]
     rw [hcast, ← ZMod.natCast_zmod_val x, map_natCast, ZMod.natCast_zmod_val]
-  change f₁ x.val * f₂ x.val = f₁ (e x).1.val * f₂ (e x).2.val
-  rw [hf₁ _ _ hp_eq, hf₂ _ _ hM_eq]
+  exact (hF₁ _ _ _ hp_eq).trans (hF₂ _ _ _ hM_eq)
+
+/-- Product specialization of `sum_range_mul_crt`. -/
+lemma sum_range_mul_of_coprime {p M : ℕ} (hp : 0 < p) (hM : 0 < M) (hcop : p.Coprime M)
+    (f₁ f₂ : ℕ → ℝ) (hf₁ : ∀ a b, a ≡ b [MOD p] → f₁ a = f₁ b)
+    (hf₂ : ∀ a b, a ≡ b [MOD M] → f₂ a = f₂ b) :
+    ∑ n ∈ Finset.range (p * M), f₁ n * f₂ n =
+      (∑ a ∈ Finset.range p, f₁ a) * (∑ b ∈ Finset.range M, f₂ b) := by
+  rw [sum_range_mul_crt hp hM hcop (fun a b => f₁ a * f₂ b)
+    (fun _ _ _ h => by rw [hf₁ _ _ h]) (fun _ _ _ h => by rw [hf₂ _ _ h]),
+    Finset.sum_mul_sum]
 
 /-- **Exact CRT Multiplicative Expectation**: for any finite set of primes `P` and any `f : ℕ → ℝ`,
     `∑ n ∈ range (primeProd P), ∏ p ∈ P, (if p ∣ n then f p else 1)
@@ -147,38 +148,36 @@ theorem sum_prod_dvd_eq {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) (f : ℕ �
     rw [hsum_p, Finset.prod_insert hps, Nat.cast_mul]
     ring
 
+/-- Exact count of multiples of `d` in `Finset.range Q` when `0 < d` and `d ∣ Q`. -/
+private lemma sum_range_dvd_eq {Q d : ℕ} (hd : 0 < d) (hdvd : d ∣ Q) :
+    ∑ n ∈ Finset.range Q, (if d ∣ n then (1 : ℝ) else 0) = (Q : ℝ) / d := by
+  have himg : (Finset.range Q).filter (fun n => d ∣ n) =
+      (Finset.range (Q / d)).image (fun k => k * d) := by
+    ext n
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image]
+    constructor
+    · rintro ⟨hn, ⟨k, rfl⟩⟩; exact ⟨k, (Nat.lt_div_iff_mul_lt' hdvd _).mpr hn, mul_comm k d⟩
+    · rintro ⟨k, hk, rfl⟩
+      exact ⟨by rw [mul_comm]; exact (Nat.lt_div_iff_mul_lt' hdvd _).mp hk, ⟨k, mul_comm k d⟩⟩
+  rw [Finset.sum_boole, himg,
+    Finset.card_image_of_injective _ (fun a b hab => Nat.eq_of_mul_eq_mul_right hd hab),
+    Finset.card_range]
+  have hmul : ((Q / d : ℕ) : ℝ) * (d : ℝ) = (Q : ℝ) := by exact_mod_cast Nat.div_mul_cancel hdvd
+  have hdr : (0 : ℝ) < d := by exact_mod_cast hd
+  field_simp [hdr.ne']; linarith
+
 /-- Exact mean of `omegaIn P` over `Finset.range (primeProd P)`. -/
 theorem sum_omegaIn_eq {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) :
     ∑ n ∈ Finset.range (primeProd P), (omegaIn P n : ℝ) =
       (primeProd P : ℝ) * ∑ p ∈ P, (1 / (p : ℝ)) := by
-  have hexp : ∀ n, (omegaIn P n : ℝ) = ∑ p ∈ P, if p ∣ n then (1 : ℝ) else 0 := by
-    intro n
+  have hexp : ∀ n, (omegaIn P n : ℝ) = ∑ p ∈ P, if p ∣ n then (1 : ℝ) else 0 := fun n => by
     simp [omegaIn, Finset.sum_boole]
   simp_rw [hexp]
   rw [Finset.sum_comm, Finset.mul_sum]
   refine Finset.sum_congr rfl fun p hp => ?_
-  have hQ_pos : 0 < primeProd P := primeProd_pos hP
   have hp_dvd : p ∣ primeProd P := Finset.dvd_prod_of_mem id hp
-  have hp_pos : 0 < p := (hP p hp).pos
-  have hcard : ((Finset.range (primeProd P)).filter (fun n => p ∣ n)).card = primeProd P / p := by
-    have himg : (Finset.range (primeProd P)).filter (fun n => p ∣ n) =
-        (Finset.range (primeProd P / p)).image (fun k => k * p) := by
-      ext n
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image]
-      constructor
-      · rintro ⟨hn, ⟨k, rfl⟩⟩
-        refine ⟨k, ?_, mul_comm k p⟩
-        exact (Nat.lt_div_iff_mul_lt' hp_dvd _).mpr hn
-      · rintro ⟨k, hk, rfl⟩
-        exact ⟨by rw [mul_comm]; exact (Nat.lt_div_iff_mul_lt' hp_dvd _).mp hk, ⟨k, mul_comm k p⟩⟩
-    rw [himg, Finset.card_image_of_injective _ (fun a b hab => Nat.eq_of_mul_eq_mul_right hp_pos hab),
-      Finset.card_range]
-  rw [Finset.sum_boole, hcard]
-  have hmul : ((primeProd P / p : ℕ) : ℝ) * (p : ℝ) = (primeProd P : ℝ) := by
-    exact_mod_cast Nat.div_mul_cancel hp_dvd
-  have hpr : (0 : ℝ) < p := by exact_mod_cast hp_pos
-  field_simp [hpr.ne']
-  linarith
+  rw [sum_range_dvd_eq (hP p hp).pos hp_dvd]
+  ring
 
 /-- Exact variance upper bound: `∑_{n < Q} (ω_P(n) - μ)^2 ≤ Q * μ`, where `μ = ∑_{p ∈ P} 1/p`. -/
 theorem sum_omegaIn_sub_mean_sq_le {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) :
@@ -202,22 +201,8 @@ theorem sum_omegaIn_sub_mean_sq_le {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) 
         if p = q then (primeProd P : ℝ) * (1 / (p : ℝ)) * (1 - 1 / (p : ℝ)) else 0 := by
     intro p hp q hq
     have hcnt : ∀ d : ℕ, 0 < d → d ∣ primeProd P →
-        ∑ n ∈ Finset.range (primeProd P), (if d ∣ n then (1 : ℝ) else 0) = (primeProd P : ℝ) / d := by
-      intro d hd hdvd
-      have hcard : ((Finset.range (primeProd P)).filter (fun n => d ∣ n)).card = primeProd P / d := by
-        have himg : (Finset.range (primeProd P)).filter (fun n => d ∣ n) =
-            (Finset.range (primeProd P / d)).image (fun k => k * d) := by
-          ext n; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image]
-          constructor
-          · rintro ⟨hn, ⟨k, rfl⟩⟩; exact ⟨k, (Nat.lt_div_iff_mul_lt' hdvd _).mpr hn, mul_comm k d⟩
-          · rintro ⟨k, hk, rfl⟩; exact ⟨by rw [mul_comm]; exact (Nat.lt_div_iff_mul_lt' hdvd _).mp hk, ⟨k, mul_comm k d⟩⟩
-        rw [himg, Finset.card_image_of_injective _ (fun a b hab => Nat.eq_of_mul_eq_mul_right hd hab),
-          Finset.card_range]
-      rw [Finset.sum_boole, hcard]
-      have hmul : ((primeProd P / d : ℕ) : ℝ) * (d : ℝ) = (primeProd P : ℝ) := by
-        exact_mod_cast Nat.div_mul_cancel hdvd
-      have hdr : (0 : ℝ) < d := by exact_mod_cast hd
-      field_simp [hdr.ne']; linarith
+        ∑ n ∈ Finset.range (primeProd P), (if d ∣ n then (1 : ℝ) else 0) = (primeProd P : ℝ) / d :=
+      fun _ hd hdvd => sum_range_dvd_eq hd hdvd
     have hp_dvd : p ∣ primeProd P := Finset.dvd_prod_of_mem id hp
     have hq_dvd : q ∣ primeProd P := Finset.dvd_prod_of_mem id hq
     have hp_pos : 0 < p := (hP p hp).pos
