@@ -10,6 +10,7 @@ public import LeanProofs.Defs
 public import LeanProofs.WOWII107
 public import LeanProofs.Erdos23N5Tight
 public import LeanProofs.Erdos697DeltaLt
+public import LeanProofs.Erdos697
 
 /-!
 # LeanProofs
