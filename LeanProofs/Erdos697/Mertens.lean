@@ -77,7 +77,7 @@ lemma log_floor_exp_bounds {T : ℝ} (hT : 1 ≤ T) :
 /-- Standard asymptotic: `log m / m^r → 0` as `m → ∞` for every `r > 0`. -/
 lemma tendsto_log_div_rpow {r : ℝ} (hr : 0 < r) :
     Filter.Tendsto (fun m : ℕ => Real.log (m : ℝ) / (m : ℝ) ^ r) Filter.atTop (nhds 0) :=
-  (isLittleO_log_rpow_atTop hr).tendsto_div_nhds_zero.comp Filter.tendsto_natCast_atTop_atTop
+  (isLittleO_log_rpow_atTop hr).tendsto_div_nhds_zero.comp tendsto_natCast_atTop_atTop
 
 /-- Standard asymptotic: `(log m)^2 / m^r → 0` as `m → ∞` for every `r > 0`. -/
 lemma tendsto_logsq_div_rpow {r : ℝ} (hr : 0 < r) :
@@ -176,8 +176,16 @@ lemma sum_Icc_telescope_sub (f : ℕ → ℝ) {a b : ℕ} (hab : a ≤ b) :
 /-- Monotonicity of finite real products with nonnegative factors. -/
 lemma prod_le_prod_real {ι : Type*} [DecidableEq ι] (s : Finset ι) (f g : ι → ℝ)
     (hf : ∀ i ∈ s, 0 ≤ f i) (hfg : ∀ i ∈ s, f i ≤ g i) :
-    ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i :=
-  Finset.prod_le_prod hf hfg
+    ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a s has ih =>
+    rw [Finset.prod_insert has, Finset.prod_insert has]
+    exact mul_le_mul (hfg a (Finset.mem_insert_self a s))
+      (ih (fun i hi => hf i (Finset.mem_insert_of_mem hi))
+          (fun i hi => hfg i (Finset.mem_insert_of_mem hi)))
+      (Finset.prod_nonneg fun i hi => hf i (Finset.mem_insert_of_mem hi))
+      ((hf a (Finset.mem_insert_self a s)).trans (hfg a (Finset.mem_insert_self a s)))
 
 /-- Subadditivity of nonnegative sums over a `Finset.biUnion`. -/
 lemma sum_biUnion_le {ι α : Type*} [DecidableEq α] (S : Finset ι) (t : ι → Finset α) (f : α → ℝ)
@@ -977,7 +985,7 @@ theorem div_totient_le {m : ℕ} (hm : 3 ≤ m) :
       linarith [Real.add_one_le_exp (1 / (p : ℝ) + 1 / ((p : ℝ) * ((p : ℝ) - 1)))]
     have hle1 : ∏ p ∈ m.primeFactors, (1 - 1 / (p : ℝ))⁻¹ ≤
         ∏ p ∈ m.primeFactors, Real.exp (1 / (p : ℝ) + 1 / ((p : ℝ) * ((p : ℝ) - 1))) := by
-      refine Finset.prod_le_prod (fun p hp => ?_) hterm
+      refine prod_le_prod_real m.primeFactors _ _ (fun p hp => ?_) hterm
       have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).two_le
       have : 0 < 1 - 1 / (p : ℝ) := by
         have : 1 / (p : ℝ) < 1 := by rw [div_lt_one (by linarith)]; linarith
@@ -986,7 +994,8 @@ theorem div_totient_le {m : ℕ} (hm : 3 ≤ m) :
     refine hle1.trans ?_
     rw [← Finset.prod_sdiff hsub]
     refine le_mul_of_one_le_left (Finset.prod_nonneg fun _ _ => (Real.exp_pos _).le) ?_
-    refine Finset.one_le_prod fun p hp => ?_
+    rw [← Finset.prod_const_one]
+    refine prod_le_prod_real _ _ _ (fun _ _ => zero_le_one) fun p hp => ?_
     have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast (Finset.mem_filter.mp (Finset.sdiff_subset hp)).2.two_le
     have hp1 : (0 : ℝ) < (p : ℝ) - 1 := by linarith
     exact Real.one_le_exp (by positivity)

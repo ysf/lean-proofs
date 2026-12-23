@@ -157,19 +157,7 @@ theorem sum_re_chi_div_prime_le {m : ℕ} [NeZero m] (hm : 3 ≤ m)
           ((χ (p : ZMod m)).re * (p : ℝ) ^ (-σ) - 1 / (2 * (p : ℝ) ^ 2))) ≤
         ∏ p ∈ Nat.primesBelow N, ‖(1 - χ p * (p : ℂ) ^ (-(σ : ℂ)))⁻¹‖ := by
       rw [Real.exp_sum]
-      have hprod_le : ∀ (S : Finset ℕ) (f g : ℕ → ℝ),
-          (∀ p ∈ S, 0 ≤ f p) → (∀ p ∈ S, f p ≤ g p) → ∏ p ∈ S, f p ≤ ∏ p ∈ S, g p := by
-        intro S f g hf hfg
-        induction S using Finset.induction_on with
-        | empty => simp
-        | @insert a s has ih =>
-          rw [Finset.prod_insert has, Finset.prod_insert has]
-          have hfa := hf a (Finset.mem_insert_self a s)
-          have hga := hfg a (Finset.mem_insert_self a s)
-          have hfs := Finset.prod_nonneg fun p hp => hf p (Finset.mem_insert_of_mem hp)
-          exact mul_le_mul hga (ih (fun p hp => hf p (Finset.mem_insert_of_mem hp))
-            (fun p hp => hfg p (Finset.mem_insert_of_mem hp))) hfs (hfa.trans hga)
-      exact hprod_le _ _ _ (fun _ _ => (Real.exp_pos _).le) hstep_p
+      exact Mertens.prod_le_prod_real _ _ _ (fun _ _ => (Real.exp_pos _).le) hstep_p
     refine le_trans (Real.exp_le_exp.mpr ?_) hprod_exp
     rw [Finset.sum_sub_distrib]
     have hsq_sum := sum_primesBelow_inv_two_sq_le N
@@ -224,9 +212,7 @@ theorem sum_re_chi_div_prime_le {m : ℕ} [NeZero m] (hm : 3 ≤ m)
         have hlogm_pos : 0 < Real.log m := Real.log_pos (by exact_mod_cast (by omega : 1 < m))
         rw [show ((2 : ℕ) : ℝ) * Real.log m = 2 * Real.log m by norm_num,
           Real.log_mul (by norm_num) hlogm_pos.ne']
-        have hlog2 : Real.log 2 < 1 := by
-          calc Real.log 2 < Real.log (Real.exp 1) := Real.log_lt_log (by norm_num) (by linarith [Real.exp_one_gt_d9])
-            _ = 1 := Real.log_exp 1
+        have hlog2 : Real.log 2 < 1 := Mertens.log2_lt_one
         linarith
       linarith [(abs_le.mp hle).1]
     -- Bound part 3 (`x < p < N`): `|∑ Re(χ p) p^{-σ}| ≤ ∑_{p ∈ (x, N-1]} p^{-σ} ≤ 50`.
