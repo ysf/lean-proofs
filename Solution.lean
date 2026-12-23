@@ -36,7 +36,7 @@ theorem conjecture107_disproof :
   intro hall
   apply WrittenOnTheWallII.GraphConjecture107.conjecture107
   intro α _ _ _ G _ hG
-  simpa only [SimpleGraph.maxEccentricityVertices, Set.mem_ofPred_eq, SimpleGraph.distEven] using
+  simpa only [SimpleGraph.maxEccentricityVertices, Set.mem_setOf_eq, SimpleGraph.distEven] using
     hall α G hG
 
 end WrittenOnTheWallII.GraphConjecture107

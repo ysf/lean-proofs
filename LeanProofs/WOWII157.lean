@@ -132,6 +132,19 @@ private theorem bfsSubgraph_connected (G : SimpleGraph α) (hG : G.Connected) (v
   exact SimpleGraph.Connected.mk fun a b =>
     (hreach _ a.1 rfl).symm.trans (hreach _ b.1 rfl)
 
+/-- Every nonempty walk ending at `x` has a final edge `s(x, y)` with `y` on its support. -/
+private theorem walk_last_edge {β : Type*} {H : SimpleGraph β} {x : β} :
+    ∀ {z : β} (p : H.Walk z x), 1 ≤ p.length →
+      ∃ y : β, H.Adj x y ∧ y ∈ p.support ∧ s(x, y) ∈ p.edges
+  | _, .nil, hp => by rw [SimpleGraph.Walk.length_nil] at hp; omega
+  | u, .cons huw .nil, _ =>
+    ⟨u, huw.symm, by simp [SimpleGraph.Walk.support_cons],
+      by simp [SimpleGraph.Walk.edges_cons, Sym2.eq_swap]⟩
+  | _, .cons _ (.cons hwk q'), _ =>
+    let ⟨y, hxy, hys, hye⟩ := walk_last_edge (.cons hwk q') (by rw [SimpleGraph.Walk.length_cons]; omega)
+    ⟨y, hxy, by rw [SimpleGraph.Walk.support_cons]; exact List.mem_cons_of_mem _ hys,
+      by rw [SimpleGraph.Walk.edges_cons]; exact List.mem_cons_of_mem _ hye⟩
+
 /-- Every BFS spanning subgraph is acyclic, hence a tree. -/
 private theorem bfsSubgraph_isTree (G : SimpleGraph α) (hG : G.Connected) (v₀ : α) :
     (bfsSubgraph G hG v₀).coe.IsTree := by
@@ -159,21 +172,6 @@ private theorem bfsSubgraph_isTree (G : SimpleGraph α) (hG : G.Connected) (v₀
     · have := bfsParent_dist G hG v₀ hy
       rw [hpy] at this
       omega
-  -- Every nonempty walk ending at `x` has a final edge `s(x, y)` with `y` on its support.
-  have last_edge : ∀ {z : T.verts} (p : T.coe.Walk z x), 1 ≤ p.length →
-      ∃ y : T.verts, T.coe.Adj x y ∧ y ∈ p.support ∧ s(x, y) ∈ p.edges := by
-    intro z p hp
-    induction p with
-    | nil => rw [SimpleGraph.Walk.length_nil] at hp; omega
-    | @cons u w _ huw q ih =>
-      cases q with
-      | nil =>
-        exact ⟨u, huw.symm, by simp [SimpleGraph.Walk.support_cons],
-          by simp [SimpleGraph.Walk.edges_cons, Sym2.eq_swap]⟩
-      | cons hwk q' =>
-        obtain ⟨y, hxy, hys, hye⟩ := ih (by rw [SimpleGraph.Walk.length_cons]; omega)
-        exact ⟨y, hxy, by rw [SimpleGraph.Walk.support_cons]; exact List.mem_cons_of_mem _ hys,
-          by rw [SimpleGraph.Walk.edges_cons]; exact List.mem_cons_of_mem _ hye⟩
   -- Both the first and last edges of `c'` join `x` to `bfsParent x`, violating `c'.edges.Nodup`.
   cases hce : c' with
   | nil =>
@@ -183,10 +181,10 @@ private theorem bfsSubgraph_isTree (G : SimpleGraph α) (hG : G.Connected) (v₀
     have hrest_pos : 1 ≤ rest.length := by
       rw [hce, SimpleGraph.Walk.length_cons] at hlen3
       omega
-    obtain ⟨y₂, h2, hy₂_rest, hedge₂⟩ := last_edge rest hrest_pos
+    obtain ⟨y₂, h2, hy₂_rest, hedge₂⟩ := walk_last_edge rest hrest_pos
     have mem_c : ∀ {z : T.verts}, z ∈ rest.support → z ∈ c.support.toFinset := fun hz =>
       List.mem_toFinset.mpr ((c.mem_support_rotate_iff x hx_supp).mp
-        (by rw [hce, SimpleGraph.Walk.support_cons]; exact List.mem_cons_of_mem x hz))
+        (show z ∈ c'.support by rw [hce, SimpleGraph.Walk.support_cons]; exact List.mem_cons_of_mem x hz))
     have hy₁_eq : y₁.1 = bfsParent G hG v₀ x.1 :=
       neighbor_eq_parent h1 (hx_max y₁ (mem_c rest.start_mem_support))
     have hy₂_eq : y₂.1 = bfsParent G hG v₀ x.1 :=
