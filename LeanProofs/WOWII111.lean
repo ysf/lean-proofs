@@ -92,133 +92,73 @@ private lemma one_le_indepNeighborsCard (G : SimpleGraph α) (hG : G.Connected)
   simpa using card_le_indepNeighborsCard G v {u} (by simpa using hadj)
     (by simp [SimpleGraph.IsIndepSet])
 
-/-- Adding a finite clique `K` of edges to a graph reduces the number of connected components by
-at most `K.card - 1` (equivalently, a connected graph covered by cliques `K_v` for `v ∈ T`
-satisfies `∑_{v ∈ T} (|K_v| - 1) ≥ |V| - 1`). -/
+/-- A connected vertex set covered by cliques `K_v` (`v ∈ T`) satisfies
+`∑_{v ∈ T} (|K_v| - 1) ≥ |V| - 1`: greedily absorbing one overlapping clique at a time
+adds at most `|K_v| - 1` newly reached vertices per clique. -/
 private lemma sum_clique_excess_ge_card_sub_one {β : Type*} [Fintype β] [DecidableEq β]
     {ι : Type*} [DecidableEq ι] (T : Finset ι) (K : ι → Finset β)
-    (hK_nonempty : ∀ v ∈ T, (K v).Nonempty)
+    (_hK_nonempty : ∀ v ∈ T, (K v).Nonempty)
     (hconn : ∀ a b : β, Relation.ReflTransGen
       (fun x y => ∃ v ∈ T, x ∈ K v ∧ y ∈ K v) a b)
     (hne : Nonempty β) :
     Fintype.card β - 1 ≤ ∑ v ∈ T, ((K v).card - 1) := by
   classical
-  -- Track the partition induced by `T' ⊆ T` via the number of equivalence classes of `ReflTransGen`.
-  let rel (U : Finset ι) : β → β → Prop :=
-    Relation.ReflTransGen (fun x y => ∃ v ∈ U, x ∈ K v ∧ y ∈ K v)
-  have hrel_symm : ∀ U x y, rel U x y → rel U y x := by
-    intro U x y hxy
-    induction hxy with
-    | refl => exact Relation.ReflTransGen.refl
-    | tail _ hstep ih =>
-      rcases hstep with ⟨v, hv, ha, hb⟩
-      exact Relation.ReflTransGen.trans (Relation.ReflTransGen.single ⟨v, hv, hb, ha⟩) ih
-  -- For any `U ⊆ T`, count distinct equivalence classes of `rel U` as `|image (cls U) univ|`.
-  let cls (U : Finset ι) (x : β) : Finset β := Finset.univ.filter fun y => rel U x y
-  have hcls_eq : ∀ U x y, rel U x y → cls U x = cls U y := by
-    intro U x y hxy
-    ext z
-    simp only [cls, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨fun hxz => Relation.ReflTransGen.trans (hrel_symm U x y hxy) hxz,
-      fun hyz => Relation.ReflTransGen.trans hxy hyz⟩
-  have hcls_self : ∀ U x, x ∈ cls U x := by
-    intro U x
-    simp only [cls, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact Relation.ReflTransGen.refl
-  -- Core induction: `Fintype.card β ≤ #(univ.image (cls U)) + ∑ v ∈ U, ((K v).card - 1)`.
-  have hstep : ∀ U : Finset ι, (∀ v ∈ U, (K v).Nonempty) →
-      Fintype.card β ≤ (Finset.univ.image (cls U)).card + ∑ v ∈ U, ((K v).card - 1) := by
-    intro U
-    induction U using Finset.induction_on with
-    | empty =>
-      intro _
-      have hinj : Function.Injective (cls ∅) := by
-        intro x y hxy
-        have hx : x ∈ cls ∅ y := hxy ▸ hcls_self ∅ x
-        simp only [cls, Finset.mem_filter, Finset.mem_univ, true_and, rel] at hx
-        cases hx with
-        | refl => rfl
-        | tail _ h => rcases h with ⟨v, hv, _⟩; exact absurd hv (Finset.notMem_empty v)
-      rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Finset.sum_empty, add_zero]
-    | @insert v U hv ih =>
-      intro hneU
-      have hneU' : ∀ w ∈ U, (K w).Nonempty := fun w hw => hneU w (Finset.mem_insert_of_mem hw)
-      have hih := ih hneU'
-      rw [Finset.sum_insert hv]
-      obtain ⟨x₀, hx₀⟩ := hneU v (Finset.mem_insert_self v U)
-      -- Every class in `U` either misses `K v` (maps injectively to `insert v U`) or hits `K v`
-      -- (merges into `cls (insert v U) x₀`). Thus the drop in class count is at most `|K v| - 1`.
-      let C_old := Finset.univ.image (cls U)
-      let C_hit := (K v).image (cls U)
-      let C_miss := C_old \ C_hit
-      have hhit_sub : C_hit ⊆ C_old := Finset.image_subset_image (Finset.subset_univ _)
-      have hcard_old : C_old.card = C_miss.card + C_hit.card := by
-        rw [Finset.card_sdiff_add_card_eq_card hhit_sub]
-      have hhit_le : C_hit.card ≤ (K v).card := Finset.card_image_le
-      have hhit_pos : 1 ≤ C_hit.card :=
-        Finset.one_le_card.mpr ⟨cls U x₀, Finset.mem_image_of_mem _ hx₀⟩
-      -- Map each `c ∈ C_miss` plus `cls (insert v U) x₀` into `univ.image (cls (insert v U))`.
-      -- Specifically, if `c = cls U a ∈ C_miss`, then `cls (insert v U) a = c` (no path can enter `K v`)!
-      have hmono : ∀ a b, rel U a b → rel (insert v U) a b := by
-        intro a b hab
-        induction hab with
-        | refl => exact Relation.ReflTransGen.refl
-        | tail _ hstep ih =>
-          rcases hstep with ⟨w, hw, h1, h2⟩
-          exact Relation.ReflTransGen.tail ih ⟨w, Finset.mem_insert_of_mem hw, h1, h2⟩
-      have hmiss_eq : ∀ a : β, cls U a ∉ C_hit → cls (insert v U) a = cls U a := by
-        intro a hna
-        have hnotK : ∀ z, rel U a z → z ∉ K v := by
-          intro z haz hzK
-          apply hna
-          rw [hcls_eq U a z haz]
-          exact Finset.mem_image_of_mem _ hzK
-        ext y
-        simp only [cls, Finset.mem_filter, Finset.mem_univ, true_and]
-        refine ⟨fun h => ?_, hmono a y⟩
-        induction h with
-        | refl => exact Relation.ReflTransGen.refl
-        | @tail b c _ hbc ihbc =>
-          rcases hbc with ⟨w, hw, hb, hc⟩
+  -- Any path from `a ∈ S` to `b ∉ S` crosses out of `S` via some clique `K v` (`v ∈ T`).
+  have hcross : ∀ (S : Finset β) {a b : β}, a ∈ S → b ∉ S →
+      ∃ v ∈ T, ∃ x ∈ S, ∃ y ∉ S, x ∈ K v ∧ y ∈ K v := by
+    intro S a b ha hb
+    have hwalk : ∀ {p q : β}, Relation.ReflTransGen (fun x y => ∃ v ∈ T, x ∈ K v ∧ y ∈ K v) p q →
+        p ∈ S → q ∉ S → ∃ v ∈ T, ∃ x ∈ S, ∃ y ∉ S, x ∈ K v ∧ y ∈ K v := by
+      intro p q h
+      induction h with
+      | refl => intro hp hnp; exact absurd hp hnp
+      | @tail x y _ hxy ih =>
+        intro hp hny
+        by_cases hx : x ∈ S
+        · rcases hxy with ⟨v, hv, hxv, hyv⟩
+          exact ⟨v, hv, x, hx, y, hny, hxv, hyv⟩
+        · exact ih hp hx
+    exact hwalk (hconn a b) ha hb
+  -- Greedily grow a reached set `S` by absorbing one overlapping clique `K v` at a time.
+  have hgrow : ∀ k : ℕ, ∀ (U : Finset ι) (S : Finset β),
+      Fintype.card β - S.card = k → U ⊆ T → S.Nonempty →
+      (∀ w ∈ U, K w ⊆ S) → S.card - 1 ≤ ∑ w ∈ U, ((K w).card - 1) →
+      Fintype.card β - 1 ≤ ∑ w ∈ T, ((K w).card - 1) := by
+    intro k
+    induction k using Nat.strong_induction_on with
+    | h k ih =>
+      intro U S hk hUT hSne hcov hsum
+      by_cases hall : S = Finset.univ
+      · have hcard : S.card = Fintype.card β := by rw [hall, Finset.card_univ]
+        have hmono : ∑ w ∈ U, ((K w).card - 1) ≤ ∑ w ∈ T, ((K w).card - 1) :=
+          Finset.sum_le_sum_of_subset_of_nonneg hUT fun _ _ _ => Nat.zero_le _
+        omega
+      · obtain ⟨b, hb⟩ : ∃ b : β, b ∉ S := by
+          by_contra hnone; push Not at hnone
+          exact hall (Finset.eq_univ_iff_forall.mpr hnone)
+        obtain ⟨a, ha⟩ := hSne
+        obtain ⟨v, hvT, x, hxS, y, hyS, hxv, hyv⟩ := hcross S ha hb
+        have hvNotU : v ∉ U := fun hvU => hyS (hcov v hvU hyv)
+        have hinter_pos : 1 ≤ (S ∩ K v).card :=
+          Finset.one_le_card.mpr ⟨x, Finset.mem_inter.mpr ⟨hxS, hxv⟩⟩
+        have hunion_card := Finset.card_union_add_card_inter S (K v)
+        have hS_lt : S.card < (S ∪ K v).card :=
+          Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
+            ⟨Finset.subset_union_left, fun h => hyS (by rw [h]; exact Finset.mem_union_right S hyv)⟩)
+        have hle_univ : (S ∪ K v).card ≤ Fintype.card β := Finset.card_le_univ _
+        refine ih (Fintype.card β - (S ∪ K v).card) (by omega) (insert v U) (S ∪ K v) rfl
+          (Finset.insert_subset_iff.mpr ⟨hvT, hUT⟩) ⟨a, Finset.mem_union_left _ ha⟩ ?_ ?_
+        · intro w hw
           rcases Finset.mem_insert.mp hw with rfl | hwU
-          · exact absurd hb (hnotK b ihbc)
-          · exact Relation.ReflTransGen.tail ihbc ⟨w, hwU, hb, hc⟩
-      let C_new := Finset.univ.image (cls (insert v U))
-      have hmiss_sub : C_miss ⊆ C_new := by
-        intro c hc
-        rcases Finset.mem_sdiff.mp hc with ⟨hcold, hnot⟩
-        rcases Finset.mem_image.mp hcold with ⟨a, _, rfl⟩
-        rw [← hmiss_eq a hnot]
-        exact Finset.mem_image_of_mem _ (Finset.mem_univ a)
-      have hx₀_new : cls (insert v U) x₀ ∈ C_new := Finset.mem_image_of_mem _ (Finset.mem_univ x₀)
-      have hx₀_not_miss : cls (insert v U) x₀ ∉ C_miss := by
-        intro hm
-        rcases Finset.mem_sdiff.mp hm with ⟨hcold, hnot⟩
-        rcases Finset.mem_image.mp hcold with ⟨a, _, ha⟩
-        have hx0_in : x₀ ∈ cls U a := by
-          rw [ha]
-          exact hcls_self (insert v U) x₀
-        simp only [cls, Finset.mem_filter, Finset.mem_univ, true_and] at hx0_in
-        apply hnot
-        rw [← ha, hcls_eq U a x₀ hx0_in]
-        exact Finset.mem_image_of_mem _ hx₀
-      have hnew_ge : C_miss.card + 1 ≤ C_new.card := by
-        have hsub : insert (cls (insert v U) x₀) C_miss ⊆ C_new :=
-          Finset.insert_subset_iff.mpr ⟨hx₀_new, hmiss_sub⟩
-        have hle := Finset.card_le_card hsub
-        rwa [Finset.card_insert_of_notMem hx₀_not_miss] at hle
-      dsimp only [C_old, C_new] at hcard_old hnew_ge
-      omega
-  have hT := hstep T hK_nonempty
+          · exact Finset.subset_union_right
+          · exact (hcov w hwU).trans Finset.subset_union_left
+        · rw [Finset.sum_insert hvNotU]
+          have hS_pos : 1 ≤ S.card := Finset.one_le_card.mpr ⟨a, ha⟩
+          have hKv_pos : 1 ≤ (K v).card := Finset.one_le_card.mpr ⟨x, hxv⟩
+          omega
   obtain ⟨b₀⟩ := hne
-  have h1 : (Finset.univ.image (cls T)).card ≤ 1 := by
-    have hsub : Finset.univ.image (cls T) ⊆ {cls T b₀} := by
-      intro c hc
-      rcases Finset.mem_image.mp hc with ⟨a, _, rfl⟩
-      rw [Finset.mem_singleton]
-      exact hcls_eq T a b₀ (hconn a b₀)
-    exact (Finset.card_le_card hsub).trans (by simp)
-  omega
+  exact hgrow (Fintype.card β - 1) ∅ {b₀} (by simp) (Finset.empty_subset T)
+    ⟨b₀, Finset.mem_singleton_self b₀⟩ (by simp) (by simp)
 
 /-- **Connectivity lower bound:** for any connected graph on `n ≥ 2` vertices and any independent
 set `I`, `∑ v, (indepNeighborsCard G v - 1) ≥ |I| - 1`. -/

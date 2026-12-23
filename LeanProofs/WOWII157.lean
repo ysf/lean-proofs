@@ -160,65 +160,42 @@ private theorem bfsSubgraph_isTree (G : SimpleGraph α) (hG : G.Connected) (v₀
     · have := bfsParent_dist G hG v₀ hy
       rw [hpy] at this
       omega
-  -- Compare the first edge `s(x, y₁)` and the last edge `s(y₂, x)` of `c'`.
+  -- Every nonempty walk ending at `x` has a final edge `s(x, y)` with `y` on its support.
+  have last_edge : ∀ {z : T.verts} (p : T.coe.Walk z x), 1 ≤ p.length →
+      ∃ y : T.verts, T.coe.Adj x y ∧ y ∈ p.support ∧ s(x, y) ∈ p.edges := by
+    intro z p hp
+    induction p with
+    | nil => rw [SimpleGraph.Walk.length_nil] at hp; omega
+    | @cons u w _ huw q ih =>
+      cases q with
+      | nil =>
+        exact ⟨u, huw.symm, by simp [SimpleGraph.Walk.support_cons],
+          by simp [SimpleGraph.Walk.edges_cons, Sym2.eq_swap]⟩
+      | cons hwk q' =>
+        obtain ⟨y, hxy, hys, hye⟩ := ih (by rw [SimpleGraph.Walk.length_cons]; omega)
+        exact ⟨y, hxy, by rw [SimpleGraph.Walk.support_cons]; exact List.mem_cons_of_mem _ hys,
+          by rw [SimpleGraph.Walk.edges_cons]; exact List.mem_cons_of_mem _ hye⟩
+  -- Both the first and last edges of `c'` join `x` to `bfsParent x`, violating `c'.edges.Nodup`.
   cases hce : c' with
   | nil =>
     rw [hce, SimpleGraph.Walk.length_nil] at hlen3
     omega
   | @cons _ y₁ _ h1 rest =>
-    cases hrev : c'.reverse with
-    | nil =>
-      have hlenr : c'.reverse.length = c'.length := SimpleGraph.Walk.length_reverse c'
-      rw [hrev, SimpleGraph.Walk.length_nil] at hlenr
+    have hrest_pos : 1 ≤ rest.length := by
+      rw [hce, SimpleGraph.Walk.length_cons] at hlen3
       omega
-    | @cons _ y₂ _ h2 rest2 =>
-      have hy₁_mem : y₁ ∈ c.support.toFinset := by
-        have hm : y₁ ∈ c'.support := by
-          rw [hce, SimpleGraph.Walk.support_cons]
-          exact List.mem_cons_of_mem x rest.start_mem_support
-        exact List.mem_toFinset.mpr ((c.mem_support_rotate_iff x hx_supp).mp hm)
-      have hy₂_mem : y₂ ∈ c.support.toFinset := by
-        have hm : y₂ ∈ c'.reverse.support := by
-          rw [hrev, SimpleGraph.Walk.support_cons]
-          exact List.mem_cons_of_mem x rest2.start_mem_support
-        rw [SimpleGraph.Walk.support_reverse, List.mem_reverse] at hm
-        exact List.mem_toFinset.mpr ((c.mem_support_rotate_iff x hx_supp).mp hm)
-      have hy₁_eq : y₁.1 = bfsParent G hG v₀ x.1 :=
-        neighbor_eq_parent h1 (hx_max y₁ hy₁_mem)
-      have hy₂_eq : y₂.1 = bfsParent G hG v₀ x.1 :=
-        neighbor_eq_parent h2 (hx_max y₂ hy₂_mem)
-      have hy_eq : y₁ = y₂ := Subtype.ext (hy₁_eq.trans hy₂_eq.symm)
-      -- First edge `s(x, y₁)` equals last edge `s(x, y₂)` of `c'.edges`, violating `Nodup`.
-      have hedg1 : c'.edges = s(x, y₁) :: rest.edges := by
-        rw [hce, SimpleGraph.Walk.edges_cons]
-      have hedg2 : c'.edges.reverse = s(x, y₂) :: rest2.edges := by
-        rw [← SimpleGraph.Walk.edges_reverse, hrev, SimpleGraph.Walk.edges_cons]
-      have hrest_ne : rest.edges ≠ [] := by
-        intro hnil
-        have hrl : rest.length = 0 := by
-          have := SimpleGraph.Walk.length_edges rest
-          rw [hnil, List.length_nil] at this
-          exact this.symm
-        rw [hce, SimpleGraph.Walk.length_cons, hrl] at hlen3
-        omega
-      have hlast : c'.edges.getLast (by rw [hedg1]; exact List.cons_ne_nil _ _) = s(x, y₂) := by
-        have hhead := congrArg List.head? hedg2
-        rw [List.head?_reverse, List.getLast?_eq_getLast_of_ne_nil (by rw [hedg1]; exact List.cons_ne_nil _ _)] at hhead
-        exact Option.some.inj hhead
-      have hmem_rest : s(x, y₁) ∈ rest.edges := by
-        have hgl_mem : c'.edges.getLast (by rw [hedg1]; exact List.cons_ne_nil _ _) ∈ rest.edges := by
-          have h1' : (s(x, y₁) :: rest.edges).getLast (List.cons_ne_nil _ _) =
-              rest.edges.getLast hrest_ne := List.getLast_cons hrest_ne
-          have h2' : c'.edges.getLast (by rw [hedg1]; exact List.cons_ne_nil _ _) =
-              rest.edges.getLast hrest_ne := by
-            simp only [hedg1]
-            exact List.getLast_cons hrest_ne
-          rw [h2']
-          exact List.getLast_mem hrest_ne
-        rw [hlast, ← hy_eq] at hgl_mem
-        exact hgl_mem
-      rw [hedg1, List.nodup_cons] at hnodup
-      exact hnodup.1 hmem_rest
+    obtain ⟨y₂, h2, hy₂_rest, hedge₂⟩ := last_edge rest hrest_pos
+    have mem_c : ∀ {z : T.verts}, z ∈ rest.support → z ∈ c.support.toFinset := fun hz =>
+      List.mem_toFinset.mpr ((c.mem_support_rotate_iff x hx_supp).mp
+        (by rw [hce, SimpleGraph.Walk.support_cons]; exact List.mem_cons_of_mem x hz))
+    have hy₁_eq : y₁.1 = bfsParent G hG v₀ x.1 :=
+      neighbor_eq_parent h1 (hx_max y₁ (mem_c rest.start_mem_support))
+    have hy₂_eq : y₂.1 = bfsParent G hG v₀ x.1 :=
+      neighbor_eq_parent h2 (hx_max y₂ (mem_c hy₂_rest))
+    have hy_eq : y₁ = y₂ := Subtype.ext (hy₁_eq.trans hy₂_eq.symm)
+    rw [← hy_eq] at hedge₂
+    rw [hce, SimpleGraph.Walk.edges_cons, List.nodup_cons] at hnodup
+    exact hnodup.1 hedge₂
 
 omit [DecidableEq α] in
 /-- Every pendant vertex (`G.degree y = 1`) is a leaf of any spanning tree of `G` when `|V| ≥ 2`. -/
