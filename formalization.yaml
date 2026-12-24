@@ -2,17 +2,15 @@
 version: "v0.4"
 
 project:
-  name: "Disproof of Written on the Wall II Conjecture 107"
+  name: "Formal Proof of Vizing's Theorem (1964) on Edge Coloring"
   description: >-
-    A machine-checked Lean 4 disproof of Conjecture 107 from Ermelinda DeLaViña's
-    Written on the Wall II (Graffiti.pc) conjecture register. The conjecture asserts
-    that for every connected finite simple graph G on at least two vertices, the
-    independence number α(G) is bounded above by max_v dist_even(v) times
-    ⌈dist_avg(B, V) / 2⌉, where dist_even(v) counts vertices at even distance from v
-    and dist_avg(B, V) is the average of positive distances from the periphery B to V.
-    We construct an explicit connected 10-vertex, 15-edge counterexample of diameter 3
-    with α(G) ≥ 6, max_v dist_even(v) ≤ 5, and dist_avg(B, V) = 2 (72 positive ordered
-    periphery pairs summing to 144), giving 6 ≤ 5 * ⌈2 / 2⌉ = 5, a contradiction.
+    A machine-checked, self-contained Lean 4 formalization of Vizing's theorem
+    (OverfullConjecture.overfull_conjecture.variants.vizing): every finite simple
+    graph G satisfies Δ(G) ≤ χ'(G) ≤ Δ(G) + 1. The proof works directly on partial
+    (Δ + 1)-edge-colorings over the fixed graph G, reducing uncolored edges one at a
+    time via maximal Vizing fans and Kempe (c₀, d)-chain component swaps, using a
+    compact structural path-fork impossibility argument on subgraphs of maximum degree
+    at most 2 without explicit alternating-path list construction.
   authors:
     - "ysf"
   license: "CC-BY-NC-4.0"
@@ -21,49 +19,53 @@ project:
 
 classification:
   arxiv: ["math.CO"]
-  msc2020: ["05C12", "05C35", "05C69"]
+  msc2020: ["05C15"]
 
 sources:
-  - title: "Written on the Wall II: Conjectures of Graffiti.pc (Conjecture 107)"
+  - title: "On an estimate of the chromatic class of a p-graph"
     authors:
-      - "Ermelinda DeLaViña"
-    id: "https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/index.html"
-    type: "web post"
-    location: "https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/index.html"
-    relationship: "independently-proves"
+      - "V. G. Vizing"
+    id: "https://en.wikipedia.org/wiki/Vizing%27s_theorem"
+    type: "paper"
+    location: "Diskret. Analiz 3, 25–30 (1964)"
+    relationship: "adapts"
     note: >-
-      Conjecture 107 is recorded in the Written on the Wall II register as closed by a
-      counterexample. This formalization constructs and verifies an explicit 10-vertex,
-      15-edge counterexample in Lean 4.
+      Adapts Vizing's 1964 fan-shifting and Kempe-chain proof of Δ(G) ≤ χ'(G) ≤ Δ(G) + 1
+      to a self-contained Lean 4 formalization in LeanProofs/VizingTheorem.lean, working
+      with partial colorings on the fixed graph G and proving the Kempe-component endpoint
+      dichotomy via a direct structural path-fork impossibility lemma on degree-≤-2
+      subgraphs instead of explicit alternating-path list manipulation.
     license: "unknown"
     author_endorsement: "not-contacted"
-  - title: "Formal Conjectures: WrittenOnTheWallII/GraphConjecture107.lean"
+  - title: "Formal Conjectures: Wikipedia/OverfullConjecture.lean"
     authors:
       - "The Formal Conjectures Authors"
-    id: "https://github.com/google-deepmind/formal-conjectures/blob/d4399c9755950c03b62b547218037120d8d73865/FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean"
+    id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/OverfullConjecture.lean"
     type: "formalization"
-    location: "FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean"
+    location: "FormalConjectures/Wikipedia/OverfullConjecture.lean"
     relationship: "formalizes"
     note: >-
-      Exact statement formalized using pure Mathlib4 definitions matching FormalConjecturesUtil
-      (SimpleGraph.eccent, SimpleGraph.ediam, SimpleGraph.dist, SimpleGraph.indepNum).
+      Exact statement of OverfullConjecture.overfull_conjecture.variants.vizing and
+      chromatic index definitions over Mathlib4.
     license: "Apache-2.0"
     author_endorsement: "not-contacted"
 
 related_formalizations:
-  - id: "https://github.com/google-deepmind/formal-conjectures/blob/d4399c9755950c03b62b547218037120d8d73865/FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean"
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/OverfullConjecture.lean"
     relationship: "builds-on"
     note: >-
-      Supplies the kernel-verified proof for the open-statement entry in
-      google-deepmind/formal-conjectures.
+      Formal Conjectures (FormalConjectures/Wikipedia/OverfullConjecture.lean and
+      FormalConjecturesForMathlib/Combinatorics/SimpleGraph/ChromaticIndex.lean)
+      supplies only the unproved theorem statement
+      (OverfullConjecture.overfull_conjecture.variants.vizing, left as sorry upstream)
+      and the chromatic index definitions reused in Challenge.lean and
+      LeanProofs/VizingTheorem.lean. The complete, kernel-verified Lean 4 proof
+      originated in this repository (ysf/lean-proofs) in LeanProofs/VizingTheorem.lean.
 
 status:
   scope: >-
-    Complete disproof of Written on the Wall II Conjecture 107 for all connected
-    nontrivial finite simple graphs, stated identically to the upstream
-    formal-conjectures declaration. The repository also contains two unrelated
-    standalone Erdős problem proofs in LeanProofs/ that are outside this Comparator
-    configuration.
+    Complete formalization of OverfullConjecture.overfull_conjecture.variants.vizing
+    with zero sorries and zero non-challenge compiler warnings.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -74,20 +76,19 @@ automation:
       models: []
       framework: "custom"
       tool_setup: >-
-        Finite graph counterexample search combined with AI-assisted Lean 4 proof
-        authoring, automated proof simplification, and official Lean 4 kernel checking.
+        AI-assisted Lean 4 formalization and official Lean 4 kernel verification.
       cost:
         wall_time: "not tracked"
         spend_usd: "not tracked"
-        hardware: "local machine"
+        hardware: "remote build fleet"
       prompting_notes: >-
-        Automated search found the 10-vertex, 15-edge diameter-3 witness; Lean 4
-        kernel verification checks all distance, independence, even-distance, and
-        periphery average-distance calculations without sorry or custom axioms.
+        Self-contained partial-coloring proof with maximal Vizing fans and structural
+        path-fork Kempe-chain component swapping over three minimal Mathlib imports,
+        verified end to end by the Lean 4 kernel, leanchecker, and lake comparator.
   spend_usd: "not tracked"
   notes: >-
-    The counterexample witness and Lean 4 formalization were developed with automated
-    search and AI assistance and verified end to end by the Lean 4 kernel.
+    Developed with AI assistance under author direction and verified end to end by the
+    Lean 4 kernel.
 
 fidelity:
   divergences: "none known"
@@ -97,22 +98,24 @@ review:
   reviewers:
     - "ysf"
   notes: >-
-    Verified that Challenge.lean matches the upstream formal-conjectures statement
-    verbatim, that the 10-vertex counterexample satisfies all hypotheses (connected,
-    nontrivial, finite simple graph), and that the proof uses only standard Lean
-    axioms [propext, Classical.choice, Quot.sound].
+    Verified verbatim agreement with FormalConjectures/Wikipedia/OverfullConjecture.lean,
+    zero sorries, zero non-challenge warnings, leanchecker exit 0, lake comparator exit 0,
+    and standard axioms only [propext, Classical.choice, Quot.sound].
 
 alignment:
-  namespace: "WrittenOnTheWallII.GraphConjecture107"
+  namespace: "OverfullConjecture"
   statements:
-    - source: "Written on the Wall II, Conjecture 107"
-      lean: "WrittenOnTheWallII.GraphConjecture107.conjecture107_disproof"
+    - source: "FormalConjectures/Wikipedia/OverfullConjecture.lean"
+      lean: "OverfullConjecture.overfull_conjecture.variants.vizing"
       module: "Challenge"
       status: "proved"
-      note: >-
-        Disproved by constructing a connected 10-vertex, 15-edge counterexample graph
-        with α(G) ≥ 6, max_v dist_even(v) ≤ 5, and dist_avg(B, V) = 2.
+      note: "Every finite simple graph G satisfies G.maxDegree ≤ G.chromaticIndex ≤ G.maxDegree + 1."
 
 acknowledgements: >-
-  Mathlib4, Lean 4, and google-deepmind/formal-conjectures for the statement
-  formalization and graph-invariant definitions in FormalConjecturesUtil.
+  Mathlib4, Lean 4, and google-deepmind/formal-conjectures for the statement and
+  chromatic index definitions (`FormalConjectures/Wikipedia/OverfullConjecture.lean`
+  and `FormalConjecturesForMathlib/Combinatorics/SimpleGraph/ChromaticIndex.lean`).
+  Portions reused from Formal Conjectures in `Challenge.lean` and
+  `LeanProofs/VizingTheorem.lean` retain their upstream Apache-2.0 license and
+  copyright notices (full text in `THIRD_PARTY_LICENSES/APACHE-2.0.txt`), while the
+  original proof is licensed under CC-BY-NC-4.0 (`LICENSE`).
