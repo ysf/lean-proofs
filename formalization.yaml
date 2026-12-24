@@ -29,7 +29,13 @@ sources:
     type: "paper"
     location: "Trans. Amer. Math. Soc. 39(2), 315–330 (1936); Math. Z. 28, 171–199 (1928)"
     relationship: "independently-proves"
-    note: "Proves existence and continuity of the asymptotic distribution function of φ(n)/n."
+    note: >-
+      Schoenberg (1928, 1936) originally proved existence and continuity of the asymptotic
+      distribution function of φ(n)/n using characteristic functions and analytic tools.
+      This repository supplies an independent, self-contained elementary proof in
+      LeanProofs/Erdos50.lean using primorial truncation, a telescoping 2/k² Markov tail
+      bound, a squarefree-times-square proof of ∑ 1/p = ∞, and CRT residue splitting with
+      zero measure theory, zero integrals, and zero Prime Number Theorem.
     license: "unknown"
     author_endorsement: "not-contacted"
   - title: "Erdős Problem 50"
@@ -57,8 +63,12 @@ related_formalizations:
   - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/50.lean"
     relationship: "builds-on"
     note: >-
-      Supplies the kernel-verified proof for Erdos50.erdos_50_schoenberg in
-      FormalConjectures/ErdosProblems/50.lean.
+      Formal Conjectures (FormalConjectures/ErdosProblems/50.lean and
+      FormalConjecturesForMathlib/Data/Set/Density.lean) supplies only the unproved
+      theorem statement (Erdos50.erdos_50_schoenberg, left as sorry upstream) and the
+      density definitions reused in Challenge.lean and LeanProofs/Defs.lean. The complete,
+      kernel-verified Lean 4 proof originated in this repository (ysf/lean-proofs) in
+      LeanProofs/Erdos50.lean.
 
 status:
   scope: >-
