@@ -30,10 +30,16 @@ sources:
     id: "https://terrytao.wordpress.com/wp-content/uploads/2025/12/erdos-1038-1.pdf"
     type: "preprint"
     location: "Terence Tao's Blog, December 2025"
-    relationship: "independently-proves"
+    relationship: "adapts"
     note: >-
-      Proves that the supremum of the sublevel set measure is 2√2 for monic polynomials
-      with all roots real and in [-1, 1].
+      Adapts Terence Tao's December 2025 logarithmic-potential proof of the supremum bound
+      (Erdos1038.erdos_1038.parts.ii, sup = 2√2) to a self-contained Lean 4 formalization
+      in LeanProofs/Erdos1038PartII.lean, replacing asymptotic estimates with explicit
+      rational polynomial log enclosures and piecewise interval-integration convexity,
+      concavity, and tangent bounds. The infimum upper bound
+      (Erdos1038.erdos_1038.variants.inf_upperBound, inf < 1.835) is proved separately in
+      LeanProofs/Erdos1038InfUpper.lean via an explicit 9-nested-Chebyshev product witness
+      certified at 12 rational breakpoints.
     license: "unknown"
     author_endorsement: "not-contacted"
   - title: "Erdős Problem #1038"
@@ -63,8 +69,12 @@ related_formalizations:
   - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/1038.lean"
     relationship: "builds-on"
     note: >-
-      Supplies the kernel-verified proofs for Erdos1038.erdos_1038.parts.ii and
-      Erdos1038.erdos_1038.variants.inf_upperBound in FormalConjectures/ErdosProblems/1038.lean.
+      Formal Conjectures (FormalConjectures/ErdosProblems/1038.lean) supplies only the two
+      unproved theorem statements (Erdos1038.erdos_1038.parts.ii and
+      Erdos1038.erdos_1038.variants.inf_upperBound, left as sorry upstream), reused in
+      Challenge.lean. Both complete, kernel-verified Lean 4 proofs originated in this
+      repository (ysf/lean-proofs): LeanProofs/Erdos1038PartII.lean for parts.ii and
+      LeanProofs/Erdos1038InfUpper.lean for variants.inf_upperBound.
 
 status:
   scope: >-
