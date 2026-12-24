@@ -2,7 +2,7 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "WrittenOnTheWallII.GraphConjecture107.conjecture107_disproof"
+    "Green82.green_82_upper_bound"
   ],
   "definition_names": [],
   "permitted_axioms": [
