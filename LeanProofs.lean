@@ -20,6 +20,7 @@ public import LeanProofs.Green82UpperBound
 public import LeanProofs.Erdos50
 public import LeanProofs.VizingTheorem
 public import LeanProofs.ErdosHanani
+public import LeanProofs.LinearArboricityAlon
 
 /-!
 # LeanProofs
