@@ -1,50 +1,50 @@
 /-
-SPDX-License-Identifier: CC-BY-NC-4.0
-Copyright (c) 2026 ysf
+Copyright 2026 The Formal Conjectures Authors.
 
-Licensed under the Creative Commons Attribution-NonCommercial 4.0 International License (CC-BY-NC-4.0). See LICENSE.
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    https://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
 -/
 module
 
 public import Mathlib
 
-/-!
-# Written on the Wall II: Conjecture 107 (Challenge Statement)
-
-Statement of Graffiti.pc / *Written on the Wall II* Conjecture 107 (E. DeLaViña),
-refuting the claimed upper bound on the independence number `α(G)` of a connected
-finite simple graph with at least two vertices in terms of the maximum even-distance
-count and the average positive distance from the periphery `B`.
-
-All terms in this Challenge statement use ordinary Mathlib4 definitions directly:
-- `G.indepNum`: the independence number `α(G)`;
-- `B`: the periphery `{v | G.eccent v = G.ediam}`;
-- `dist_even(v)`: the number of vertices `w` with `Even (G.dist v w)`;
-- `avgB`: the average of positive distances `G.dist b v` over ordered pairs `(b, v)` with `b ∈ B`.
--/
-
 @[expose] public section
 
-namespace WrittenOnTheWallII.GraphConjecture107
+namespace ErdosHanani
 
-open SimpleGraph
+def IsPacking (n k r : ℕ) (F : Finset (Finset (Fin n))) : Prop :=
+  (∀ s ∈ F, s.card = k) ∧
+    ∀ t : Finset (Fin n), t.card = r → (F.filter fun s => t ⊆ s).card ≤ 1
 
-open scoped Classical in
-/--
-Refutation of Written on the Wall II Conjecture 107: it is false that every connected
-nontrivial finite simple graph `G` satisfies
-`α(G) ≤ (max_v dist_even(v)) * ⌈dist_avg(B, V) / 2⌉`, where `B` is the periphery of `G`.
--/
-theorem conjecture107_disproof :
-    ¬ ∀ (α : Type) [Fintype α] [DecidableEq α] [Nontrivial α]
-      (G : SimpleGraph α) [DecidableRel G.Adj],
-      G.Connected →
-      let B := Finset.univ.filter fun v => G.eccent v = G.ediam
-      let PB := (B ×ˢ Finset.univ).filter fun p => 0 < G.dist p.1 p.2
-      let avgB := (∑ p ∈ PB, (G.dist p.1 p.2 : ℝ)) / PB.card
-      (G.indepNum : ℤ) ≤
-        Finset.univ.sup (fun v => (Finset.univ.filter fun w => Even (G.dist v w)).card) *
-          ⌈avgB / 2⌉ := by
+def IsCovering (n k r : ℕ) (F : Finset (Finset (Fin n))) : Prop :=
+  (∀ s ∈ F, s.card = k) ∧
+    ∀ t : Finset (Fin n), t.card = r → ∃ s ∈ F, t ⊆ s
+
+noncomputable def maxPacking (n k r : ℕ) : ℕ :=
+  sSup {N | ∃ F : Finset (Finset (Fin n)), IsPacking n k r F ∧ F.card = N}
+
+noncomputable def minCovering (n k r : ℕ) : ℕ :=
+  sInf {N | ∃ F : Finset (Finset (Fin n)), IsCovering n k r F ∧ F.card = N}
+
+theorem erdos_hanani_packing (k r : ℕ) (hr : 2 ≤ r) (hk : r < k) :
+    Filter.Tendsto
+      (fun n => (maxPacking n k r : ℝ) / ((n.choose r : ℝ) / (k.choose r : ℝ)))
+      Filter.atTop (nhds 1) := by
   sorry
 
-end WrittenOnTheWallII.GraphConjecture107
+theorem erdos_hanani_covering (k r : ℕ) (hr : 2 ≤ r) (hk : r < k) :
+    Filter.Tendsto
+      (fun n => (minCovering n k r : ℝ) / ((n.choose r : ℝ) / (k.choose r : ℝ)))
+      Filter.atTop (nhds 1) := by
+  sorry
+
+end ErdosHanani
