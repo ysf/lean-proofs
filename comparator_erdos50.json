@@ -2,9 +2,13 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "WrittenOnTheWallII.GraphConjecture107.conjecture107_disproof"
+    "Erdos50.erdos_50_schoenberg"
   ],
-  "definition_names": [],
+  "definition_names": [
+    "Set.partialDensity",
+    "Set.HasDensity",
+    "Erdos50.IsDistributionOfPhiRatio"
+  ],
   "permitted_axioms": [
     "propext",
     "Quot.sound",

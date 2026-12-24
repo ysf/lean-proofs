@@ -2,17 +2,15 @@
 version: "v0.4"
 
 project:
-  name: "Disproof of Written on the Wall II Conjecture 107"
+  name: "Formal Proof of Erdős Problem 50 (Schoenberg's Theorem on the Distribution of φ(n)/n)"
   description: >-
-    A machine-checked Lean 4 disproof of Conjecture 107 from Ermelinda DeLaViña's
-    Written on the Wall II (Graffiti.pc) conjecture register. The conjecture asserts
-    that for every connected finite simple graph G on at least two vertices, the
-    independence number α(G) is bounded above by max_v dist_even(v) times
-    ⌈dist_avg(B, V) / 2⌉, where dist_even(v) counts vertices at even distance from v
-    and dist_avg(B, V) is the average of positive distances from the periphery B to V.
-    We construct an explicit connected 10-vertex, 15-edge counterexample of diameter 3
-    with α(G) ≥ 6, max_v dist_even(v) ≤ 5, and dist_avg(B, V) = 2 (72 positive ordered
-    periphery pairs summing to 144), giving 6 ≤ 5 * ⌈2 / 2⌉ = 5, a contradiction.
+    A machine-checked, self-contained elementary Lean 4 formalization of Schoenberg's
+    theorem (Erdős Problem 50): there exists a function f : ℝ → ℝ such that for every
+    c ∈ [0, 1], the set {n : ℕ | φ(n) < c * n} has natural density f(c). The proof uses
+    primorial truncation of φ(n)/n, an elementary telescoping Markov tail bound
+    ∑_{k > y} 2/k² ≤ 2/y, a self-contained squarefree-times-square proof of the
+    divergence of ∑_{p > M} 1/p, and CRT residue splitting to establish right-continuity
+    of f on (0, ∞), with zero measure theory, zero integrals, and zero Prime Number Theorem.
   authors:
     - "ysf"
   license: "CC-BY-NC-4.0"
@@ -20,50 +18,52 @@ project:
     - "ysf"
 
 classification:
-  arxiv: ["math.CO"]
-  msc2020: ["05C12", "05C35", "05C69"]
+  arxiv: ["math.NT"]
+  msc2020: ["11N60", "11A25", "11K65"]
 
 sources:
-  - title: "Written on the Wall II: Conjectures of Graffiti.pc (Conjecture 107)"
+  - title: "On asymptotic distributions of arithmetical functions"
     authors:
-      - "Ermelinda DeLaViña"
-    id: "https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/index.html"
-    type: "web post"
-    location: "https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/index.html"
+      - "I. J. Schoenberg"
+    id: "https://doi.org/10.1090/S0002-9947-1936-1501850-5"
+    type: "paper"
+    location: "Trans. Amer. Math. Soc. 39(2), 315–330 (1936); Math. Z. 28, 171–199 (1928)"
     relationship: "independently-proves"
-    note: >-
-      Conjecture 107 is recorded in the Written on the Wall II register as closed by a
-      counterexample. This formalization constructs and verifies an explicit 10-vertex,
-      15-edge counterexample in Lean 4.
+    note: "Proves existence and continuity of the asymptotic distribution function of φ(n)/n."
     license: "unknown"
     author_endorsement: "not-contacted"
-  - title: "Formal Conjectures: WrittenOnTheWallII/GraphConjecture107.lean"
+  - title: "Erdős Problem 50"
+    authors:
+      - "Paul Erdős"
+    id: "https://www.erdosproblems.com/50"
+    type: "web post"
+    location: "erdosproblems.com/50"
+    relationship: "formalizes"
+    note: "Problem statement for the distribution function of φ(n)/n."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Formal Conjectures: ErdosProblems/50.lean"
     authors:
       - "The Formal Conjectures Authors"
-    id: "https://github.com/google-deepmind/formal-conjectures/blob/d4399c9755950c03b62b547218037120d8d73865/FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean"
+    id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/50.lean"
     type: "formalization"
-    location: "FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean"
+    location: "FormalConjectures/ErdosProblems/50.lean"
     relationship: "formalizes"
-    note: >-
-      Exact statement formalized using pure Mathlib4 definitions matching FormalConjecturesUtil
-      (SimpleGraph.eccent, SimpleGraph.ediam, SimpleGraph.dist, SimpleGraph.indepNum).
+    note: "Exact statement of Erdos50.erdos_50_schoenberg over pure Mathlib4."
     license: "Apache-2.0"
     author_endorsement: "not-contacted"
 
 related_formalizations:
-  - id: "https://github.com/google-deepmind/formal-conjectures/blob/d4399c9755950c03b62b547218037120d8d73865/FormalConjectures/WrittenOnTheWallII/GraphConjecture107.lean"
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/50.lean"
     relationship: "builds-on"
     note: >-
-      Supplies the kernel-verified proof for the open-statement entry in
-      google-deepmind/formal-conjectures.
+      Supplies the kernel-verified proof for Erdos50.erdos_50_schoenberg in
+      FormalConjectures/ErdosProblems/50.lean.
 
 status:
   scope: >-
-    Complete disproof of Written on the Wall II Conjecture 107 for all connected
-    nontrivial finite simple graphs, stated identically to the upstream
-    formal-conjectures declaration. The repository also contains two unrelated
-    standalone Erdős problem proofs in LeanProofs/ that are outside this Comparator
-    configuration.
+    Complete elementary formalization of Erdos50.erdos_50_schoenberg with zero sorries
+    and zero non-challenge compiler warnings.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -74,20 +74,19 @@ automation:
       models: []
       framework: "custom"
       tool_setup: >-
-        Finite graph counterexample search combined with AI-assisted Lean 4 proof
-        authoring, automated proof simplification, and official Lean 4 kernel checking.
+        AI-assisted Lean 4 formalization and official Lean 4 kernel verification.
       cost:
         wall_time: "not tracked"
         spend_usd: "not tracked"
-        hardware: "local machine"
+        hardware: "remote build fleet"
       prompting_notes: >-
-        Automated search found the 10-vertex, 15-edge diameter-3 witness; Lean 4
-        kernel verification checks all distance, independence, even-distance, and
-        periphery average-distance calculations without sorry or custom axioms.
+        Self-contained elementary proof via primorial truncation, telescoping 2/k² Markov
+        tail bound, squarefree-times-square divergence of ∑ 1/p, and CRT right-continuity,
+        verified end to end by the Lean 4 kernel and lake comparator.
   spend_usd: "not tracked"
   notes: >-
-    The counterexample witness and Lean 4 formalization were developed with automated
-    search and AI assistance and verified end to end by the Lean 4 kernel.
+    Developed with AI assistance under author direction and verified end to end by the
+    Lean 4 kernel.
 
 fidelity:
   divergences: "none known"
@@ -97,22 +96,24 @@ review:
   reviewers:
     - "ysf"
   notes: >-
-    Verified that Challenge.lean matches the upstream formal-conjectures statement
-    verbatim, that the 10-vertex counterexample satisfies all hypotheses (connected,
-    nontrivial, finite simple graph), and that the proof uses only standard Lean
-    axioms [propext, Classical.choice, Quot.sound].
+    Verified verbatim agreement with FormalConjectures/ErdosProblems/50.lean, zero
+    sorries, zero non-challenge warnings, leanchecker exit 0, lake comparator exit 0,
+    and standard axioms only [propext, Classical.choice, Quot.sound].
 
 alignment:
-  namespace: "WrittenOnTheWallII.GraphConjecture107"
+  namespace: "Erdos50"
   statements:
-    - source: "Written on the Wall II, Conjecture 107"
-      lean: "WrittenOnTheWallII.GraphConjecture107.conjecture107_disproof"
+    - source: "FormalConjectures/ErdosProblems/50.lean"
+      lean: "Erdos50.erdos_50_schoenberg"
       module: "Challenge"
       status: "proved"
-      note: >-
-        Disproved by constructing a connected 10-vertex, 15-edge counterexample graph
-        with α(G) ≥ 6, max_v dist_even(v) ≤ 5, and dist_avg(B, V) = 2.
+      note: "Existence of the asymptotic natural density distribution function of φ(n)/n on [0, 1]."
 
 acknowledgements: >-
   Mathlib4, Lean 4, and google-deepmind/formal-conjectures for the statement
-  formalization and graph-invariant definitions in FormalConjecturesUtil.
+  formalization (`FormalConjectures/ErdosProblems/50.lean` and
+  `FormalConjecturesForMathlib/Data/Set/Density.lean`). Portions reused from Formal
+  Conjectures in `Challenge.lean` and `LeanProofs/Defs.lean` retain their upstream
+  Apache-2.0 license and copyright notices (full text in
+  `THIRD_PARTY_LICENSES/APACHE-2.0.txt`), while the original proof is licensed under
+  CC-BY-NC-4.0 (`LICENSE`).
