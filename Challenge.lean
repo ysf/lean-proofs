@@ -1,50 +1,46 @@
 /-
-SPDX-License-Identifier: CC-BY-NC-4.0
-Copyright (c) 2026 ysf
+Copyright 2026 The Formal Conjectures Authors.
 
-Licensed under the Creative Commons Attribution-NonCommercial 4.0 International License (CC-BY-NC-4.0). See LICENSE.
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    https://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
 -/
 module
 
-public import Mathlib
-
-/-!
-# Written on the Wall II: Conjecture 107 (Challenge Statement)
-
-Statement of Graffiti.pc / *Written on the Wall II* Conjecture 107 (E. DeLaViña),
-refuting the claimed upper bound on the independence number `α(G)` of a connected
-finite simple graph with at least two vertices in terms of the maximum even-distance
-count and the average positive distance from the periphery `B`.
-
-All terms in this Challenge statement use ordinary Mathlib4 definitions directly:
-- `G.indepNum`: the independence number `α(G)`;
-- `B`: the periphery `{v | G.eccent v = G.ediam}`;
-- `dist_even(v)`: the number of vertices `w` with `Even (G.dist v w)`;
-- `avgB`: the average of positive distances `G.dist b v` over ordered pairs `(b, v)` with `b ∈ B`.
--/
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+public import Mathlib.Data.Set.Card
+public import Mathlib.Order.Lattice.Nat
 
 @[expose] public section
 
-namespace WrittenOnTheWallII.GraphConjecture107
+namespace LinearArboricityConjecture
 
-open SimpleGraph
+variable {V : Type*}
 
-open scoped Classical in
-/--
-Refutation of Written on the Wall II Conjecture 107: it is false that every connected
-nontrivial finite simple graph `G` satisfies
-`α(G) ≤ (max_v dist_even(v)) * ⌈dist_avg(B, V) / 2⌉`, where `B` is the periphery of `G`.
--/
-theorem conjecture107_disproof :
-    ¬ ∀ (α : Type) [Fintype α] [DecidableEq α] [Nontrivial α]
-      (G : SimpleGraph α) [DecidableRel G.Adj],
-      G.Connected →
-      let B := Finset.univ.filter fun v => G.eccent v = G.ediam
-      let PB := (B ×ˢ Finset.univ).filter fun p => 0 < G.dist p.1 p.2
-      let avgB := (∑ p ∈ PB, (G.dist p.1 p.2 : ℝ)) / PB.card
-      (G.indepNum : ℤ) ≤
-        Finset.univ.sup (fun v => (Finset.univ.filter fun w => Even (G.dist v w)).card) *
-          ⌈avgB / 2⌉ := by
+def IsLinearForest (F : SimpleGraph V) : Prop :=
+  F.IsAcyclic ∧ ∀ v, (F.neighborSet v).ncard ≤ 2
+
+def HasLinearForestDecomposition (G : SimpleGraph V) (k : ℕ) : Prop :=
+  ∃ D : Fin k → SimpleGraph V, (∀ i, IsLinearForest (D i) ∧ D i ≤ G) ∧
+    ∀ u v, G.Adj u v ↔ ∃! i, (D i).Adj u v
+
+noncomputable def linearArboricity (G : SimpleGraph V) : ℕ :=
+  sInf {k | HasLinearForestDecomposition G k}
+
+theorem linear_arboricity_conjecture.variants.alon (ε : ℝ) (hε : 0 < ε) :
+    ∃ Δ₀ : ℕ, ∀ Δ : ℕ, Δ₀ ≤ Δ → ∀ (V : Type) [Fintype V] (G : SimpleGraph V),
+      ∀ [DecidableRel G.Adj], G.maxDegree ≤ Δ →
+        (linearArboricity G : ℝ) ≤ (1 / 2 + ε) * Δ := by
   sorry
 
-end WrittenOnTheWallII.GraphConjecture107
+end LinearArboricityConjecture
