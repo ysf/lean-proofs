@@ -16,6 +16,7 @@ public import LeanProofs.Erdos697DeltaLt
 public import LeanProofs.Erdos697
 public import LeanProofs.Erdos1038PartII
 public import LeanProofs.Erdos1038InfUpper
+public import LeanProofs.Green82UpperBound
 
 /-!
 # LeanProofs
