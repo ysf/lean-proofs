@@ -1175,8 +1175,7 @@ private lemma case3G'_hasDerivAt {x : ℝ} (hx : 0 < x) (hxs : x < 2 * Real.sqrt
     have hsx : 2 * Real.sqrt 2 - x ≠ 0 := sub_ne_zero.mpr hxs.ne'
     have hax : (33 / 20 : ℝ) - x ≠ 0 := sub_ne_zero.mpr hxa.symm
     have hbx : (48 / 25 : ℝ) - x ≠ 0 := sub_ne_zero.mpr hxb.symm
-    rw [partial_frac_deriv hsx hax, partial_frac_deriv hsx hbx]
-    ring]
+    rw [partial_frac_deriv hsx hax, partial_frac_deriv hsx hbx]]
   exact ((h1.add h2).add ((h3.sub h4).const_mul (1 / 5))).add ((h3.sub h5).const_mul (11 / 50))
 
 private lemma case3G_val_lo : case3G (3 / 4) < 0 := by
