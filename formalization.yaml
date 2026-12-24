@@ -31,10 +31,14 @@ sources:
     id: "https://arxiv.org/abs/2005.01695"
     type: "preprint"
     location: "arXiv:2005.01695 (2020)"
-    relationship: "independently-proves"
+    relationship: "adapts"
     note: >-
-      Constructs cosine polynomials with n frequencies having O((n log n)^(2/3)) real
-      zeros in [0, 1).
+      Adapts the Juškevičius and Sahasrabudhe (2020) cosine-polynomial zero-bound
+      construction (O((n log n)^(2/3)) zeros in [0, 1)) to a self-contained Lean 4 proof
+      in LeanProofs/Green82UpperBound.lean, replacing Berry-Esseen and Halász inequalities
+      with elementary iterated Rolle bounds, explicit Dirichlet-kernel derivative
+      recurrences, and a purely real 1D Fejér-kernel Esseen anti-concentration argument
+      over Rademacher signs.
     license: "unknown"
     author_endorsement: "not-contacted"
   - title: "Ben Green's Open Problem 82"
@@ -63,8 +67,10 @@ related_formalizations:
   - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/GreensOpenProblems/82.lean"
     relationship: "builds-on"
     note: >-
-      Supplies the kernel-verified proof for Green82.green_82_upper_bound in
-      FormalConjectures/GreensOpenProblems/82.lean.
+      Formal Conjectures (FormalConjectures/GreensOpenProblems/82.lean) supplies only the
+      unproved theorem statement (Green82.green_82_upper_bound, left as sorry upstream),
+      reused in Challenge.lean. The complete, kernel-verified Lean 4 proof originated in
+      this repository (ysf/lean-proofs) in LeanProofs/Green82UpperBound.lean.
 
 status:
   scope: >-
