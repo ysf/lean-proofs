@@ -19,6 +19,7 @@ public import LeanProofs.Erdos1038InfUpper
 public import LeanProofs.Green82UpperBound
 public import LeanProofs.Erdos50
 public import LeanProofs.VizingTheorem
+public import LeanProofs.ErdosHanani
 
 /-!
 # LeanProofs
