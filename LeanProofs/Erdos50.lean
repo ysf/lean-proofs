@@ -983,6 +983,96 @@ private lemma phiRatioNoQ_modEq {y q a b : ℕ}
   · exact ⟨hp, (Nat.ModEq.dvd_iff hab (Finset.dvd_prod_of_mem id hp)).mp hdvd⟩
   · exact ⟨hp, (Nat.ModEq.dvd_iff hab (Finset.dvd_prod_of_mem id hp)).mpr hdvd⟩
 
+/-- Reusable half-open interval splitting for a filtered finite set:
+for any `f : α → ℝ` and `c ≤ d`, filtering by `f x < d` splits disjointly into
+`f x < c` and `c ≤ f x ∧ f x < d`. -/
+lemma card_filter_halfOpen_add_lt {α : Type*} (s : Finset α) (f : α → ℝ) {c d : ℝ}
+    (hcd : c ≤ d) :
+    (s.filter (fun r => f r < d)).card =
+      (s.filter (fun r => f r < c)).card +
+      (s.filter (fun r => c ≤ f r ∧ f r < d)).card := by
+  have hunion : s.filter (fun r => f r < d) =
+      s.filter (fun r => f r < c) ∪ s.filter (fun r => c ≤ f r ∧ f r < d) := by
+    ext r
+    simp only [Finset.mem_union, Finset.mem_filter]
+    constructor
+    · rintro ⟨hr, hlt⟩
+      by_cases hc_lt : f r < c
+      · exact Or.inl ⟨hr, hc_lt⟩
+      · exact Or.inr ⟨hr, not_lt.mp hc_lt, hlt⟩
+    · rintro (⟨hr, hlt⟩ | ⟨hr, _, hlt⟩)
+      · exact ⟨hr, lt_of_lt_of_le hlt hcd⟩
+      · exact ⟨hr, hlt⟩
+  have hdisj : Disjoint (s.filter (fun r => f r < c))
+      (s.filter (fun r => c ≤ f r ∧ f r < d)) := by
+    rw [Finset.disjoint_left]
+    intro r hr1 hr2
+    simp only [Finset.mem_filter] at hr1 hr2
+    linarith
+  rw [hunion, Finset.card_union_of_disjoint hdisj]
+
+/-- Reusable scaling-gap lemma for Euler-factor intervals:
+for positive naturals `a < b ≤ Q` and `c > 0` with `η = c / Q^2`, the scaled interval
+`[(1 - 1/a) c, (1 - 1/a)(c + η))` lies strictly to the left of `[(1 - 1/b) c, (1 - 1/b)(c + η))`. -/
+lemma one_sub_inv_mul_gap_le {a b Q : ℕ} {c : ℝ} (ha : 0 < a) (hab : a < b)
+    (hbQ : b ≤ Q) (hc : 0 < c) :
+    (1 - 1 / (a : ℝ)) * (c + c / (Q : ℝ) ^ 2) ≤ (1 - 1 / (b : ℝ)) * c := by
+  have ha_pos : (0 : ℝ) < (a : ℝ) := by exact_mod_cast ha
+  have hb_pos : (0 : ℝ) < (b : ℝ) := by exact_mod_cast (lt_trans ha hab)
+  have hQ_pos : (0 : ℝ) < (Q : ℝ) := by exact_mod_cast (lt_of_lt_of_le (lt_trans ha hab) hbQ)
+  have ha_le : (a : ℝ) ≤ (Q : ℝ) := by exact_mod_cast (le_trans (le_of_lt hab) hbQ)
+  have hb_le : (b : ℝ) ≤ (Q : ℝ) := by exact_mod_cast hbQ
+  have hdiff_ge : (1 : ℝ) ≤ (b : ℝ) - (a : ℝ) := by
+    have : a + 1 ≤ b := hab
+    have hcast : (a : ℝ) + 1 ≤ (b : ℝ) := by exact_mod_cast this
+    linarith
+  have hgap : 1 / (Q : ℝ) ^ 2 ≤ (1 - 1 / (b : ℝ)) - (1 - 1 / (a : ℝ)) := by
+    have hrew : (1 - 1 / (b : ℝ)) - (1 - 1 / (a : ℝ)) =
+        ((b : ℝ) - (a : ℝ)) / ((a : ℝ) * (b : ℝ)) := by
+      field_simp [ha_pos.ne', hb_pos.ne']; ring
+    rw [hrew]
+    have hab_le_sq : (a : ℝ) * (b : ℝ) ≤ (Q : ℝ) ^ 2 := by nlinarith
+    have h1 : 1 / (Q : ℝ) ^ 2 ≤ 1 / ((a : ℝ) * (b : ℝ)) :=
+      one_div_le_one_div_of_le (mul_pos ha_pos hb_pos) hab_le_sq
+    have h2 : 1 / ((a : ℝ) * (b : ℝ)) ≤ ((b : ℝ) - (a : ℝ)) / ((a : ℝ) * (b : ℝ)) :=
+      div_le_div_of_nonneg_right hdiff_ge (mul_pos ha_pos hb_pos).le
+    exact h1.trans h2
+  have ha_fac_le : 1 - 1 / (a : ℝ) ≤ 1 := by
+    have : 0 ≤ 1 / (a : ℝ) := by positivity
+    linarith
+  have hη : 0 < c / (Q : ℝ) ^ 2 := div_pos hc (pow_pos hQ_pos 2)
+  have hstep : (1 - 1 / (a : ℝ)) * (c / (Q : ℝ) ^ 2) ≤
+      ((1 - 1 / (b : ℝ)) - (1 - 1 / (a : ℝ))) * c := by
+    calc (1 - 1 / (a : ℝ)) * (c / (Q : ℝ) ^ 2)
+        ≤ 1 * (c / (Q : ℝ) ^ 2) := mul_le_mul_of_nonneg_right ha_fac_le hη.le
+      _ = c * (1 / (Q : ℝ) ^ 2) := by ring
+      _ ≤ c * ((1 - 1 / (b : ℝ)) - (1 - 1 / (a : ℝ))) :=
+        mul_le_mul_of_nonneg_left hgap hc.le
+      _ = ((1 - 1 / (b : ℝ)) - (1 - 1 / (a : ℝ))) * c := mul_comm _ _
+  linarith
+
+/-- Reusable pairwise disjointness of scaled half-open interval buckets:
+for any `Q : Finset ℕ` of positive integers bounded by `Qmax`, any real-valued function `g`
+on a finite domain `s`, and `c > 0`, the buckets
+`B q = s.filter (fun r => (1 - 1/q) * c ≤ g r ∧ g r < (1 - 1/q) * (c + c / Qmax^2))`
+are pairwise disjoint over `q ∈ Q`. -/
+lemma scaled_inv_buckets_pairwiseDisjoint {α : Type*} (s : Finset α) (g : α → ℝ)
+    (Q : Finset ℕ) (Qmax : ℕ) {c : ℝ} (hc : 0 < c)
+    (hQ_pos : ∀ q ∈ Q, 0 < q) (hQ_le : ∀ q ∈ Q, q ≤ Qmax) :
+    Set.PairwiseDisjoint (Q : Set ℕ) (fun q =>
+      s.filter (fun r =>
+        (1 - 1 / (q : ℝ)) * c ≤ g r ∧ g r < (1 - 1 / (q : ℝ)) * (c + c / (Qmax : ℝ) ^ 2))) := by
+  intro q₁ hq₁ q₂ hq₂ hne
+  change Disjoint _ _
+  rw [Finset.disjoint_left]
+  intro r hr₁ hr₂
+  simp only [Finset.mem_filter] at hr₁ hr₂
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · have := one_sub_inv_mul_gap_le (hQ_pos q₁ hq₁) hlt (hQ_le q₂ hq₂) hc
+    linarith [hr₁.2.2, hr₂.2.1]
+  · have := one_sub_inv_mul_gap_le (hQ_pos q₂ hq₂) hgt (hQ_le q₁ hq₁) hc
+    linarith [hr₂.2.2, hr₁.2.1]
+
 /-- Right-continuity of `F` at every `c > 0`: `F` has no positive right jumps. -/
 private lemma F_right_continuous {c : ℝ} (hc : 0 < c) :
     ∀ ε > 0, ∃ η > 0, F (c + η) ≤ F c + ε := by
@@ -1012,26 +1102,9 @@ private lemma F_right_continuous {c : ℝ} (hc : 0 < c) :
   let InInterval : Finset ℕ :=
     (Finset.range L).filter (fun r => c ≤ phiRatioY y r ∧ phiRatioY y r < c + η)
   have hInInterval_card : (3 * ε / 4) * (L : ℝ) ≤ (InInterval.card : ℝ) := by
-    have hunion : (Finset.range L).filter (fun r => phiRatioY y r < c + η) =
-        (Finset.range L).filter (fun r => phiRatioY y r < c) ∪ InInterval := by
-      ext r
-      simp only [InInterval, Finset.mem_union, Finset.mem_filter]
-      constructor
-      · rintro ⟨hr, hlt⟩
-        by_cases hc_lt : phiRatioY y r < c
-        · exact Or.inl ⟨hr, hc_lt⟩
-        · exact Or.inr ⟨hr, not_lt.mp hc_lt, hlt⟩
-      · rintro (⟨hr, hlt⟩ | ⟨hr, _, hlt⟩)
-        · exact ⟨hr, lt_trans hlt (by linarith)⟩
-        · exact ⟨hr, hlt⟩
-    have hdisj : Disjoint ((Finset.range L).filter (fun r => phiRatioY y r < c)) InInterval := by
-      rw [Finset.disjoint_left]
-      intro r hr1 hr2
-      simp only [InInterval, Finset.mem_filter] at hr1 hr2
-      linarith
     have hcard_add : ((Finset.range L).filter (fun r => phiRatioY y r < c + η)).card =
-        ((Finset.range L).filter (fun r => phiRatioY y r < c)).card + InInterval.card := by
-      rw [hunion, Finset.card_union_of_disjoint hdisj]
+        ((Finset.range L).filter (fun r => phiRatioY y r < c)).card + InInterval.card :=
+      card_filter_halfOpen_add_lt (Finset.range L) (phiRatioY y) (by linarith)
     have hcard_R : (InInterval.card : ℝ) = (F_y y (c + η) - F_y y c) * (L : ℝ) := by
       have hcast : (((Finset.range L).filter (fun r => phiRatioY y r < c + η)).card : ℝ) =
           (((Finset.range L).filter (fun r => phiRatioY y r < c)).card : ℝ) +
@@ -1195,56 +1268,13 @@ private lemma F_right_continuous {c : ℝ} (hc : 0 < c) :
       hqG.trans (mul_le_mul_of_nonneg_left hG_le_Bq hq_posR.le)
     rw [mul_one_div, div_le_iff₀ hq_posR]
     linarith [hqB]
-  -- Show the buckets `B q` (`q ∈ Q`) are pairwise disjoint.
-  have hB_disj : Set.PairwiseDisjoint (Q : Set ℕ) B := by
-    intro q₁ hq₁ q₂ hq₂ hne
-    change Disjoint (B q₁) (B q₂)
-    rw [Finset.disjoint_left]
-    intro r hr₁ hr₂
-    simp only [B, Finset.mem_filter] at hr₁ hr₂
-    have hpair : ∀ {a b : ℕ}, a ∈ Q → b ∈ Q → a < b →
-        (1 - 1 / (a : ℝ)) * (c + η) ≤ (1 - 1 / (b : ℝ)) * c := by
-      intro a b haQ hbQ hab
-      have ha_pos : (0 : ℝ) < (a : ℝ) := by exact_mod_cast (hQ_prop a haQ).1.pos
-      have hb_pos : (0 : ℝ) < (b : ℝ) := by exact_mod_cast (hQ_prop b hbQ).1.pos
-      have ha_le : (a : ℝ) ≤ (Qmax : ℝ) := by
-        have : a ≤ Q.sup id := Finset.le_sup (f := id) haQ
-        exact_mod_cast (by omega : a ≤ Qmax)
-      have hb_le : (b : ℝ) ≤ (Qmax : ℝ) := by
-        have : b ≤ Q.sup id := Finset.le_sup (f := id) hbQ
-        exact_mod_cast (by omega : b ≤ Qmax)
-      have hdiff_ge : (1 : ℝ) ≤ (b : ℝ) - (a : ℝ) := by
-        have : a + 1 ≤ b := hab
-        have hcast : (a : ℝ) + 1 ≤ (b : ℝ) := by exact_mod_cast this
-        linarith
-      have hgap : 1 / (Qmax : ℝ) ^ 2 ≤ (1 - 1 / (b : ℝ)) - (1 - 1 / (a : ℝ)) := by
-        have hrew : (1 - 1 / (b : ℝ)) - (1 - 1 / (a : ℝ)) =
-            ((b : ℝ) - (a : ℝ)) / ((a : ℝ) * (b : ℝ)) := by
-          field_simp [ha_pos.ne', hb_pos.ne']; ring
-        rw [hrew]
-        have hab_le_sq : (a : ℝ) * (b : ℝ) ≤ (Qmax : ℝ) ^ 2 := by nlinarith
-        have h1 : 1 / (Qmax : ℝ) ^ 2 ≤ 1 / ((a : ℝ) * (b : ℝ)) :=
-          one_div_le_one_div_of_le (mul_pos ha_pos hb_pos) hab_le_sq
-        have h2 : 1 / ((a : ℝ) * (b : ℝ)) ≤ ((b : ℝ) - (a : ℝ)) / ((a : ℝ) * (b : ℝ)) :=
-          div_le_div_of_nonneg_right hdiff_ge (mul_pos ha_pos hb_pos).le
-        exact h1.trans h2
-      have ha_fac_le : 1 - 1 / (a : ℝ) ≤ 1 := one_sub_inv_prime_le_one (hQ_prop a haQ).1
-      have hstep : (1 - 1 / (a : ℝ)) * η ≤ ((1 - 1 / (b : ℝ)) - (1 - 1 / (a : ℝ))) * c := by
-        calc (1 - 1 / (a : ℝ)) * η ≤ 1 * η := mul_le_mul_of_nonneg_right ha_fac_le hη.le
-          _ = c * (1 / (Qmax : ℝ) ^ 2) := by dsimp only [η]; ring
-          _ ≤ c * ((1 - 1 / (b : ℝ)) - (1 - 1 / (a : ℝ))) :=
-            mul_le_mul_of_nonneg_left hgap hc.le
-          _ = ((1 - 1 / (b : ℝ)) - (1 - 1 / (a : ℝ))) * c := mul_comm _ _
-      have hexp1 : (1 - 1 / (a : ℝ)) * (c + η) =
-          (1 - 1 / (a : ℝ)) * c + (1 - 1 / (a : ℝ)) * η := by ring
-      have hexp2 : ((1 - 1 / (b : ℝ)) - (1 - 1 / (a : ℝ))) * c =
-          (1 - 1 / (b : ℝ)) * c - (1 - 1 / (a : ℝ)) * c := by ring
-      linarith
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have := hpair hq₁ hq₂ hlt
-      linarith [hr₁.2.2, hr₂.2.1]
-    · have := hpair hq₂ hq₁ hgt
-      linarith [hr₂.2.2, hr₁.2.1]
+  -- Show the buckets `B q` (`q ∈ Q`) are pairwise disjoint via `scaled_inv_buckets_pairwiseDisjoint`.
+  have hB_disj : Set.PairwiseDisjoint (Q : Set ℕ) B :=
+    scaled_inv_buckets_pairwiseDisjoint (Finset.range L) (phiRatioY y) Q Qmax hc
+      (fun q hq => (hQ_prop q hq).1.pos)
+      (fun q hq => by
+        have : q ≤ Q.sup id := Finset.le_sup (f := id) hq
+        omega)
   -- Sum cardinalities over `Q` for the contradiction `2 * L < L`.
   have hsum_le_L : ∑ q ∈ Q, ((B q).card : ℝ) ≤ (L : ℝ) := by
     have hsub_L : Q.biUnion B ⊆ Finset.range L := by
