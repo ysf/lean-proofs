@@ -506,36 +506,36 @@ lemma exists_primes_gt_sum_inv_gt (M : ℕ) (B : ℝ) :
 
 /-! ### Part 4: Truncated Euler Ratio `phiRatioY`, `F_y`, and `F` -/
 
-private def primesLe (y : ℕ) : Finset ℕ :=
+def primesLe (y : ℕ) : Finset ℕ :=
   (Finset.range (y + 1)).filter Nat.Prime
 
-private def primorial (y : ℕ) : ℕ :=
+def primorial (y : ℕ) : ℕ :=
   ∏ p ∈ primesLe y, p
 
-private noncomputable def phiRatioY (y n : ℕ) : ℝ :=
+noncomputable def phiRatioY (y n : ℕ) : ℝ :=
   ∏ p ∈ (primesLe y).filter (· ∣ n), (1 - 1 / (p : ℝ))
 
-private lemma mem_primesLe {y p : ℕ} : p ∈ primesLe y ↔ p ≤ y ∧ p.Prime := by
+lemma mem_primesLe {y p : ℕ} : p ∈ primesLe y ↔ p ≤ y ∧ p.Prime := by
   simp only [primesLe, Finset.mem_filter, Finset.mem_range, Nat.lt_succ_iff]
 
-private lemma primorial_pos (y : ℕ) : 0 < primorial y :=
+lemma primorial_pos (y : ℕ) : 0 < primorial y :=
   Finset.prod_pos fun _ hp => (mem_primesLe.mp hp).2.pos
 
-private lemma dvd_primorial_of_mem {y p : ℕ} (hp : p ∈ primesLe y) : p ∣ primorial y :=
+lemma dvd_primorial_of_mem {y p : ℕ} (hp : p ∈ primesLe y) : p ∣ primorial y :=
   Finset.dvd_prod_of_mem id hp
 
-private lemma one_sub_inv_prime_pos {p : ℕ} (hp : p.Prime) : (0 : ℝ) < 1 - 1 / (p : ℝ) := by
+lemma one_sub_inv_prime_pos {p : ℕ} (hp : p.Prime) : (0 : ℝ) < 1 - 1 / (p : ℝ) := by
   have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp.two_le
   have hlt : 1 / (p : ℝ) < 1 := by
     rw [div_lt_one (by linarith)]
     linarith
   linarith
 
-private lemma one_sub_inv_prime_le_one {p : ℕ} (_hp : p.Prime) : 1 - 1 / (p : ℝ) ≤ 1 := by
+lemma one_sub_inv_prime_le_one {p : ℕ} (_hp : p.Prime) : 1 - 1 / (p : ℝ) ≤ 1 := by
   have : (0 : ℝ) ≤ 1 / (p : ℝ) := by positivity
   linarith
 
-private lemma phiRatioY_modEq {y a b : ℕ} (hab : a ≡ b [MOD primorial y]) :
+lemma phiRatioY_modEq {y a b : ℕ} (hab : a ≡ b [MOD primorial y]) :
     phiRatioY y a = phiRatioY y b := by
   unfold phiRatioY
   refine Finset.prod_congr ?_ (fun _ _ => rfl)
@@ -545,20 +545,20 @@ private lemma phiRatioY_modEq {y a b : ℕ} (hab : a ≡ b [MOD primorial y]) :
   · exact ⟨hp, (Nat.ModEq.dvd_iff hab (dvd_primorial_of_mem hp)).mp hdvd⟩
   · exact ⟨hp, (Nat.ModEq.dvd_iff hab (dvd_primorial_of_mem hp)).mpr hdvd⟩
 
-private lemma phiRatioY_add_primorial (y n : ℕ) :
+lemma phiRatioY_add_primorial (y n : ℕ) :
     phiRatioY y (n + primorial y) = phiRatioY y n :=
   phiRatioY_modEq (by show (n + primorial y) % primorial y = n % primorial y; rw [Nat.add_mod_right])
 
-private lemma phiRatioY_pos (y n : ℕ) : 0 < phiRatioY y n := by
+lemma phiRatioY_pos (y n : ℕ) : 0 < phiRatioY y n := by
   refine Finset.prod_pos fun p hp => ?_
   exact one_sub_inv_prime_pos (mem_primesLe.mp (Finset.mem_filter.mp hp).1).2
 
-private lemma phiRatioY_le_one (y n : ℕ) : phiRatioY y n ≤ 1 := by
+lemma phiRatioY_le_one (y n : ℕ) : phiRatioY y n ≤ 1 := by
   refine finset_prod_le_one _ _ (fun p hp => ?_) (fun p hp => ?_)
   · exact (one_sub_inv_prime_pos (mem_primesLe.mp (Finset.mem_filter.mp hp).1).2).le
   · exact one_sub_inv_prime_le_one (mem_primesLe.mp (Finset.mem_filter.mp hp).1).2
 
-private lemma phiRatioY_antitone {y₁ y₂ : ℕ} (hy : y₁ ≤ y₂) (n : ℕ) :
+lemma phiRatioY_antitone {y₁ y₂ : ℕ} (hy : y₁ ≤ y₂) (n : ℕ) :
     phiRatioY y₂ n ≤ phiRatioY y₁ n := by
   have hsub : (primesLe y₁).filter (· ∣ n) ⊆ (primesLe y₂).filter (· ∣ n) := by
     intro p hp
@@ -577,7 +577,7 @@ private lemma phiRatioY_antitone {y₁ y₂ : ℕ} (hy : y₁ ≤ y₂) (n : ℕ
     (phiRatioY_pos y₁ n).le
   nlinarith
 
-private lemma totient_div_eq_prod_primeFactors {n : ℕ} (hn : 1 ≤ n) :
+lemma totient_div_eq_prod_primeFactors {n : ℕ} (hn : 1 ≤ n) :
     (φ n : ℝ) / (n : ℝ) = ∏ p ∈ n.primeFactors, (1 - 1 / (p : ℝ)) := by
   have hprod : (φ n : ℝ) = (n : ℝ) * ∏ p ∈ n.primeFactors, (1 - 1 / (p : ℝ)) := by
     have hq := congrArg (fun q : ℚ => (q : ℝ)) (Nat.totient_eq_mul_prod_factors n)
@@ -585,7 +585,7 @@ private lemma totient_div_eq_prod_primeFactors {n : ℕ} (hn : 1 ≤ n) :
   have hn_ne : (n : ℝ) ≠ 0 := by positivity
   rw [hprod, mul_div_cancel_left₀ _ hn_ne]
 
-private lemma totient_div_eq_phiRatioY_mul_tail {n : ℕ} (hn : 1 ≤ n) (y : ℕ) :
+lemma totient_div_eq_phiRatioY_mul_tail {n : ℕ} (hn : 1 ≤ n) (y : ℕ) :
     (φ n : ℝ) / (n : ℝ) =
       phiRatioY y n * ∏ p ∈ n.primeFactors.filter (fun p => y < p), (1 - 1 / (p : ℝ)) := by
   rw [totient_div_eq_prod_primeFactors hn]
@@ -604,7 +604,7 @@ private lemma totient_div_eq_phiRatioY_mul_tail {n : ℕ} (hn : 1 ≤ n) (y : �
     ext p
     simp only [Finset.mem_filter, not_le]
 
-private lemma totient_div_le_phiRatioY {n : ℕ} (hn : 1 ≤ n) (y : ℕ) :
+lemma totient_div_le_phiRatioY {n : ℕ} (hn : 1 ≤ n) (y : ℕ) :
     (φ n : ℝ) / (n : ℝ) ≤ phiRatioY y n := by
   rw [totient_div_eq_phiRatioY_mul_tail hn y]
   have htail_le : ∏ p ∈ n.primeFactors.filter (fun p => y < p), (1 - 1 / (p : ℝ)) ≤ 1 := by
