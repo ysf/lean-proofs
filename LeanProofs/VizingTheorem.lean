@@ -502,6 +502,112 @@ private structure IsFan {V : Type*} {G : SimpleGraph V} {k : ℕ}
   step : ∀ (i : ℕ) (hi : i + 1 < L.length),
     ∃ a : Fin k, c.color s(x, L[i + 1]) = some a ∧ c.IsMissing L[i] a
 
+/-- Appending a new neighbor `w ∉ L` whose edge `s(x, w)` has a color `d` missing at the last
+vertex of a Vizing fan `L` yields a strictly longer Vizing fan `L ++ [w]`. -/
+private lemma IsFan.append_of_color_missing {V : Type*} {G : SimpleGraph V} {k : ℕ}
+    {c : PartialColoring G k} {x w : V} {L : List V} {d : Fin k}
+    (hfan : IsFan c x L) (hL_pos : 0 < L.length) (hw_notMem : w ∉ L)
+    (hAdj_xw : G.Adj x w) (hcol_xw : c.color s(x, w) = some d)
+    (hd_last : c.IsMissing L[L.length - 1] d) :
+    IsFan c x (L ++ [w]) := by
+  refine ⟨by simp,
+    hfan.nodup.append (List.nodup_singleton w)
+      (by intro a ha hmem; exact hw_notMem ((List.mem_singleton.mp hmem) ▸ ha)),
+    fun y hy => (List.mem_append.mp hy).elim (hfan.adj y)
+      (fun h => (List.mem_singleton.mp h) ▸ hAdj_xw),
+    fun _ => by rw [List.getElem_append_left hL_pos]; exact hfan.first_none hL_pos, ?_⟩
+  intro i hi
+  have hi' : i + 1 < L.length + 1 := by simpa using hi
+  by_cases hlt : i + 1 < L.length
+  · rw [List.getElem_append_left hlt, List.getElem_append_left (by omega : i < L.length)]
+    exact hfan.step i hlt
+  · have heq : i = L.length - 1 := by omega
+    have hidx : i + 1 - L.length = 0 := by omega
+    have h1 : (L ++ [w])[i + 1] = w := by
+      rw [List.getElem_append_right (by omega : L.length ≤ i + 1)]
+      simp [hidx]
+    have h0 : (L ++ [w])[i] = L[L.length - 1] := by
+      rw [List.getElem_append_left (by omega : i < L.length)]
+      simp only [heq]
+    rw [h1, h0]
+    exact ⟨d, hcol_xw, hd_last⟩
+
+/-- Swapping the `(c₀, d)` Kempe component of `x` preserves the full Vizing fan `L` whenever
+`L[j']` (the predecessor of the `d`-colored fan vertex `L[j]`) is reachable from `x`. -/
+private lemma IsFan.kempeSwap_preserve_full {V : Type*} {G : SimpleGraph V} {k : ℕ}
+    {c : PartialColoring G k} {x : V} {L : List V} {c₀ d : Fin k} {j j' : ℕ}
+    (hfan : IsFan c x L) (hc0_x : c.IsMissing x c₀)
+    (hj : j < L.length) (hj'_succ : j' + 1 = j) (hj'_lt : j' < L.length)
+    (hcol_Lj : c.color s(x, L[j]) = some d) (hd_j' : c.IsMissing L[j'] d)
+    (hr : (c.kempeGraph c₀ d).Reachable x L[j']) :
+    IsFan (c.kempeSwap c₀ d x) x L := by
+  refine ⟨hfan.nonempty, hfan.nodup, hfan.adj,
+    fun h => c.kempeSwap_none c₀ d x (hfan.adj _ (List.getElem_mem h)) (hfan.first_none h),
+    ?_⟩
+  intro i hi
+  by_cases hij : i = j'
+  · refine ⟨c₀, ?_, ?_⟩
+    · have hi1 : i + 1 = j := by omega
+      have hLi1 : L[i + 1] = L[j] := by simp only [hi1]
+      rw [hLi1]
+      change c.kempeSwapColor c₀ d x s(x, L[j]) = some c₀
+      rw [c.kempeSwapColor_of_reachable c₀ d x (hfan.adj _ (List.getElem_mem hj))
+        (SimpleGraph.Reachable.refl x), hcol_Lj]
+      simp [swapOpt, swapFin_self_right]
+    · have hLi : L[i] = L[j'] := by simp only [hij]
+      rw [hLi]
+      exact (c.kempeSwap_isMissing_of_reachable c₀ d x L[j'] c₀ hr).mpr
+        (by rw [swapFin_self_left]; exact hd_j')
+  · obtain ⟨a, ha_col, ha_miss⟩ := hfan.step i hi
+    have hadj_i1 : G.Adj x L[i + 1] := hfan.adj _ (List.getElem_mem hi)
+    have ha_ne_c0 : a ≠ c₀ := fun h => hc0_x L[i + 1] hadj_i1 (h ▸ ha_col)
+    have hLi1_ne_Lj : L[i + 1] ≠ L[j] := fun h =>
+      absurd ((hfan.nodup.getElem_inj_iff (i := i + 1) (hi := hi) (j := j) (hj := hj)).mp h)
+        (by omega)
+    have ha_ne_d : a ≠ d := fun h =>
+      c.proper x L[i + 1] L[j] hadj_i1 (hfan.adj _ (List.getElem_mem hj))
+        hLi1_ne_Lj d (h ▸ ha_col) hcol_Lj
+    exact ⟨a, c.kempeSwap_color_of_ne c₀ d x hadj_i1 ha_col ha_ne_c0 ha_ne_d,
+      (c.kempeSwap_isMissing_of_ne c₀ d x L[i] ha_ne_c0 ha_ne_d).mpr ha_miss⟩
+
+/-- Swapping the `(c₀, d)` Kempe component of `x` preserves the prefix Vizing fan
+`L.take (j' + 1)` terminating at `L[j']`. -/
+private lemma IsFan.kempeSwap_preserve_take {V : Type*} {G : SimpleGraph V} {k : ℕ}
+    {c : PartialColoring G k} {x : V} {L : List V} {c₀ d : Fin k} {j j' : ℕ}
+    (hfan : IsFan c x L) (hL_pos : 0 < L.length) (hc0_x : c.IsMissing x c₀)
+    (hj : j < L.length) (hj'_succ : j' + 1 = j)
+    (hcol_Lj : c.color s(x, L[j]) = some d) :
+    IsFan (c.kempeSwap c₀ d x) x (L.take (j' + 1)) := by
+  have hL1_len : (L.take (j' + 1)).length = j' + 1 := by
+    simp [List.length_take]
+    omega
+  refine ⟨by intro h; simp [h] at hL1_len,
+    List.Nodup.of_append_left (l₂ := L.drop (j' + 1)) (by
+      rw [List.take_append_drop]
+      exact hfan.nodup),
+    fun y hy => hfan.adj y (List.mem_of_mem_take hy),
+    fun h => by
+      have h0eq : (L.take (j' + 1))[0] = L[0] := by simp
+      rw [h0eq]
+      exact c.kempeSwap_none c₀ d x (hfan.adj _ (List.getElem_mem hL_pos))
+        (hfan.first_none hL_pos), ?_⟩
+  intro i hi
+  have hi_L : i + 1 < L.length := by omega
+  obtain ⟨a, ha_col, ha_miss⟩ := hfan.step i hi_L
+  have hadj_i1 : G.Adj x L[i + 1] := hfan.adj _ (List.getElem_mem hi_L)
+  have ha_ne_c0 : a ≠ c₀ := fun h => hc0_x L[i + 1] hadj_i1 (h ▸ ha_col)
+  have hLi1_ne_Lj : L[i + 1] ≠ L[j] := fun h =>
+    absurd ((hfan.nodup.getElem_inj_iff (i := i + 1) (hi := hi_L) (j := j) (hj := hj)).mp h)
+      (by omega)
+  have ha_ne_d : a ≠ d := fun h =>
+    c.proper x L[i + 1] L[j] hadj_i1 (hfan.adj _ (List.getElem_mem hj))
+      hLi1_ne_Lj d (h ▸ ha_col) hcol_Lj
+  have h1eq : (L.take (j' + 1))[i + 1] = L[i + 1] := by simp
+  have h0eq : (L.take (j' + 1))[i] = L[i] := by simp
+  rw [h1eq, h0eq]
+  exact ⟨a, c.kempeSwap_color_of_ne c₀ d x hadj_i1 ha_col ha_ne_c0 ha_ne_d,
+    (c.kempeSwap_isMissing_of_ne c₀ d x L[i] ha_ne_c0 ha_ne_d).mpr ha_miss⟩
+
 /-- If a color `d` is missing at both `x` and the last vertex of a Vizing fan `L`,
 we can shift the fan and color `s(x, L[0])`, strictly reducing the set of uncolored edges. -/
 private lemma color_of_fan_common_missing {V : Type*} [Fintype V] [DecidableEq V]
@@ -677,29 +783,8 @@ private lemma extend_one_edge {V : Type*} [Fintype V] [DecidableEq V]
       obtain ⟨w, hAdj_xw, hcol_xw⟩ := hex_w
       have hw_mem : w ∈ L := by
         by_contra hw_notMem
-        have hfan_ext : IsFan c x (L ++ [w]) := by
-          refine ⟨by simp,
-            hfan.nodup.append (List.nodup_singleton w)
-              (by intro a ha hmem; exact hw_notMem ((List.mem_singleton.mp hmem) ▸ ha)),
-            fun y hy => (List.mem_append.mp hy).elim (hfan.adj y)
-              (fun h => (List.mem_singleton.mp h) ▸ hAdj_xw),
-            fun _ => by rw [List.getElem_append_left hL_pos]; exact hfan.first_none hL_pos, ?_⟩
-          intro i hi
-          have hi' : i + 1 < L.length + 1 := by simpa using hi
-          by_cases hlt : i + 1 < L.length
-          · rw [List.getElem_append_left hlt, List.getElem_append_left (by omega : i < L.length)]
-            exact hfan.step i hlt
-          · have heq : i = m := by omega
-            have hidx : i + 1 - L.length = 0 := by omega
-            have h1 : (L ++ [w])[i + 1] = w := by
-              rw [List.getElem_append_right (by omega : L.length ≤ i + 1)]
-              simp [hidx]
-            have h0 : (L ++ [w])[i] = L[m] := by
-              rw [List.getElem_append_left (by omega : i < L.length)]
-              simp only [heq]
-            rw [h1, h0]
-            exact ⟨d, hcol_xw, hd_last⟩
-        have hle := hmax (L ++ [w]) hfan_ext
+        have hle := hmax (L ++ [w])
+          (hfan.append_of_color_missing hL_pos hw_notMem hAdj_xw hcol_xw hd_last)
         simp at hle
       obtain ⟨j, hj, hLj⟩ := List.mem_iff_getElem.mp hw_mem
       have hj_pos : 0 < j := by
@@ -741,35 +826,8 @@ private lemma extend_one_edge {V : Type*} [Fintype V] [DecidableEq V]
       · have hnot_m : ¬ K.Reachable x L[m] := fun hm' => hnot_both ⟨hr, hm'⟩
         have hd_m' : c'.IsMissing L[m] d :=
           (c.kempeSwap_isMissing_of_not_reachable c₀ d x L[m] d hnot_m).mpr hd_last
-        have hfan' : IsFan c' x L := by
-          refine ⟨hfan.nonempty, hfan.nodup, hfan.adj,
-            fun h => c.kempeSwap_none c₀ d x (hfan.adj _ (List.getElem_mem h)) (hfan.first_none h),
-            ?_⟩
-          intro i hi
-          by_cases hij : i = j'
-          · refine ⟨c₀, ?_, ?_⟩
-            · have hi1 : i + 1 = j := by omega
-              have hLi1 : L[i + 1] = L[j] := by simp only [hi1]
-              rw [hLi1]
-              change c.kempeSwapColor c₀ d x s(x, L[j]) = some c₀
-              rw [c.kempeSwapColor_of_reachable c₀ d x (hfan.adj _ (List.getElem_mem hj))
-                (SimpleGraph.Reachable.refl x), hcol_Lj]
-              simp [swapOpt, swapFin_self_right]
-            · have hLi : L[i] = L[j'] := by simp only [hij]
-              rw [hLi]
-              exact (c.kempeSwap_isMissing_of_reachable c₀ d x L[j'] c₀ hr).mpr
-                (by rw [swapFin_self_left]; exact hd_j')
-          · obtain ⟨a, ha_col, ha_miss⟩ := hfan.step i hi
-            have hadj_i1 : G.Adj x L[i + 1] := hfan.adj _ (List.getElem_mem hi)
-            have ha_ne_c0 : a ≠ c₀ := fun h => hc0_x L[i + 1] hadj_i1 (h ▸ ha_col)
-            have hLi1_ne_Lj : L[i + 1] ≠ L[j] := fun h =>
-              absurd ((hfan.nodup.getElem_inj_iff (i := i + 1) (hi := hi) (j := j) (hj := hj)).mp h)
-                (by omega)
-            have ha_ne_d : a ≠ d := fun h =>
-              c.proper x L[i + 1] L[j] hadj_i1 (hfan.adj _ (List.getElem_mem hj))
-                hLi1_ne_Lj d (h ▸ ha_col) hcol_Lj
-            exact ⟨a, c.kempeSwap_color_of_ne c₀ d x hadj_i1 ha_col ha_ne_c0 ha_ne_d,
-              (c.kempeSwap_isMissing_of_ne c₀ d x L[i] ha_ne_c0 ha_ne_d).mpr ha_miss⟩
+        have hfan' : IsFan c' x L :=
+          hfan.kempeSwap_preserve_full hc0_x hj hj'_succ hj'_lt hcol_Lj hd_j' hr
         obtain ⟨c'', hc''⟩ := color_of_fan_common_missing x L c' d hfan' hd_x' (fun _ => hd_m')
         refine ⟨c'', ?_⟩
         rw [hc'' hL_pos, hc'_uncol]
@@ -781,34 +839,8 @@ private lemma extend_one_edge {V : Type*} [Fintype V] [DecidableEq V]
         have hL1_pos : 0 < L₁.length := by omega
         have hd_j'_c' : c'.IsMissing L[j'] d :=
           (c.kempeSwap_isMissing_of_not_reachable c₀ d x L[j'] d hr).mpr hd_j'
-        have hfan1 : IsFan c' x L₁ := by
-          refine ⟨by intro h; simp [h] at hL1_len,
-            List.Nodup.of_append_left (l₂ := L.drop (j' + 1)) (by
-              dsimp only [L₁]
-              rw [List.take_append_drop]
-              exact hfan.nodup),
-            fun y hy => hfan.adj y (List.mem_of_mem_take hy),
-            fun h => by
-              have h0eq : L₁[0] = L[0] := by simp [L₁]
-              rw [h0eq]
-              exact c.kempeSwap_none c₀ d x (hfan.adj _ (List.getElem_mem hL_pos))
-                (hfan.first_none hL_pos), ?_⟩
-          intro i hi
-          have hi_L : i + 1 < L.length := by omega
-          obtain ⟨a, ha_col, ha_miss⟩ := hfan.step i hi_L
-          have hadj_i1 : G.Adj x L[i + 1] := hfan.adj _ (List.getElem_mem hi_L)
-          have ha_ne_c0 : a ≠ c₀ := fun h => hc0_x L[i + 1] hadj_i1 (h ▸ ha_col)
-          have hLi1_ne_Lj : L[i + 1] ≠ L[j] := fun h =>
-            absurd ((hfan.nodup.getElem_inj_iff (i := i + 1) (hi := hi_L) (j := j) (hj := hj)).mp h)
-              (by omega)
-          have ha_ne_d : a ≠ d := fun h =>
-            c.proper x L[i + 1] L[j] hadj_i1 (hfan.adj _ (List.getElem_mem hj))
-              hLi1_ne_Lj d (h ▸ ha_col) hcol_Lj
-          have h1eq : L₁[i + 1] = L[i + 1] := by simp [L₁]
-          have h0eq : L₁[i] = L[i] := by simp [L₁]
-          rw [h1eq, h0eq]
-          exact ⟨a, c.kempeSwap_color_of_ne c₀ d x hadj_i1 ha_col ha_ne_c0 ha_ne_d,
-            (c.kempeSwap_isMissing_of_ne c₀ d x L[i] ha_ne_c0 ha_ne_d).mpr ha_miss⟩
+        have hfan1 : IsFan c' x L₁ :=
+          hfan.kempeSwap_preserve_take hL_pos hc0_x hj hj'_succ hcol_Lj
         have hlast1 : ∀ (h : L₁.length - 1 < L₁.length), c'.IsMissing L₁[L₁.length - 1] d := by
           intro h
           have hidx : L₁.length - 1 = j' := by omega
