@@ -37,19 +37,6 @@ sources:
       subgraphs instead of explicit alternating-path list manipulation.
     license: "unknown"
     author_endorsement: "not-contacted"
-  - title: "Formal Conjectures: Wikipedia/OverfullConjecture.lean"
-    authors:
-      - "The Formal Conjectures Authors"
-    id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/OverfullConjecture.lean"
-    type: "formalization"
-    location: "FormalConjectures/Wikipedia/OverfullConjecture.lean"
-    relationship: "formalizes"
-    note: >-
-      Exact statement of OverfullConjecture.overfull_conjecture.variants.vizing and
-      chromatic index definitions over Mathlib4.
-    license: "Apache-2.0"
-    author_endorsement: "not-contacted"
-
 related_formalizations:
   - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/OverfullConjecture.lean"
     relationship: "builds-on"
