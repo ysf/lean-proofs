@@ -24,19 +24,56 @@ classification:
   msc2020: ["05B40", "05D40"]
 
 sources:
+  - title: "The Probabilistic Method (4th edition)"
+    authors:
+      - "Noga Alon"
+      - "Joel H. Spencer"
+    id: "https://doi.org/10.1002/9781119061953"
+    type: "book"
+    location: "Chapter 4, Section 4.7 ('The Rödl Nibble', Theorem 4.7.1), John Wiley & Sons (2016)"
+    relationship: "adapts"
+    note: >-
+      Supplies the second-moment Rödl nibble proof adapted in LeanProofs/ErdosHanani.lean.
+      Specifically, Sections 2 and 3 adapt Chapter 4, Section 4.7 (Theorem 4.7.1) for
+      nearly-regular, small-codegree K-uniform hypergraphs: sampling edges with small
+      probability p, bounding surviving vertex degrees and codegrees via second-moment
+      (Chebyshev) variance estimates, extracting an isolated matching from the sampled
+      edges, and iterating the nibble step. The Lean formalization replaces continuous
+      measure-theoretic probability with explicit finite-product Bernoulli sums over
+      Finsets (Section 2), instantiates the hypergraph nibble on r-subsets and k-subsets
+      (Section 4), and deduces the covering bound greedily from the packing bound
+      (Section 5).
+    license: "unknown"
+    author_endorsement: "not-contacted"
   - title: "On a packing and covering problem"
     authors:
       - "Vojtěch Rödl"
     id: "https://doi.org/10.1016/S0195-6698(85)80023-8"
     type: "paper"
     location: "European Journal of Combinatorics 6(1), 69-78 (1985)"
-    relationship: "adapts"
+    relationship: "background"
     note: >-
-      Adapts Rödl's 1985 nibble proof (and the Pippenger-Spencer / Alon-Spencer
-      second-moment formulation) to a self-contained finite-space Lean 4 formalization
-      in LeanProofs/ErdosHanani.lean, replacing MeasureTheory and the Lovász Local
-      Lemma with explicit finite-product Bernoulli sums, a clean degree/codegree
-      variance-bound nibble step, and an isolated-matching extraction step.
+      General mathematical background: original proof of the Erdős-Hanani conjecture
+      introducing the Rödl nibble semi-random method. The concrete second-moment
+      hypergraph formulation formalized in LeanProofs/ErdosHanani.lean is adapted from
+      Alon & Spencer, Chapter 4, Section 4.7 rather than Rödl's original 1985 presentation.
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Asymptotic behavior of the chromatic index for hypergraphs"
+    authors:
+      - "Nicholas Pippenger"
+      - "Joel Spencer"
+    id: "https://doi.org/10.1016/0097-3165(89)90074-5"
+    type: "paper"
+    location: "Journal of Combinatorial Theory, Series A 51(1), 24-42 (1989)"
+    relationship: "background"
+    note: >-
+      General mathematical background: introduced the abstract K-uniform nearly-regular,
+      small-codegree hypergraph formulation of the nibble method (and extended it to
+      hypergraph edge-coloring via the Lovász Local Lemma). LeanProofs/ErdosHanani.lean
+      does not formalize the chromatic-index theorem or the Lovász Local Lemma; it adapts
+      only the elementary second-moment hypergraph packing proof from Alon & Spencer,
+      Section 4.7.
     license: "unknown"
     author_endorsement: "not-contacted"
 related_formalizations:
