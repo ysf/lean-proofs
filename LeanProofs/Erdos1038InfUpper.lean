@@ -702,13 +702,15 @@ noncomputable def recCheb (c : ℝ) : ℕ → Polynomial ℝ
   | n + 2 => (Polynomial.X - Polynomial.C ((c - 1) / 2)) * recCheb c (n + 1) -
       Polynomial.C (((c + 1) / 4) ^ 2) * recCheb c n
 
-private noncomputable def chebPot (c x : ℝ) : ℝ :=
+/-- Logarithmic Chebyshev potential of `[-1, c]` evaluated at `x`. -/
+noncomputable def chebPot (c x : ℝ) : ℝ :=
   if |x - (c - 1) / 2| ≤ (c + 1) / 2 then
     Real.log ((c + 1) / 4)
   else
     Real.log ((|x - (c - 1) / 2| + Real.sqrt ((x - (c - 1) / 2) ^ 2 - ((c + 1) / 2) ^ 2)) / 2)
 
-private noncomputable def badSet (c : ℝ) (d : ℕ) (ε : ℝ) : Set ℝ :=
+/-- Exceptional `ε`-neighborhood around the `d` Chebyshev roots on `[-1, c]`. -/
+noncomputable def badSet (c : ℝ) (d : ℕ) (ε : ℝ) : Set ℝ :=
   ⋃ i ∈ Finset.range d,
     Ioo (chebRoot c d i - Real.pi * ((c + 1) / 2) * ε / (2 * (d : ℝ)))
         (chebRoot c d i + Real.pi * ((c + 1) / 2) * ε / (2 * (d : ℝ)))
@@ -1065,7 +1067,8 @@ lemma volume_biUnion_finset_le {ι : Type*} (s : Finset ι) (f : ι → Set ℝ)
       · exact Or.inr (Set.mem_biUnion hi hxi)
     exact (measure_mono hsub).trans ((measure_union_le _ _).trans (add_le_add le_rfl ih))
 
-private lemma volume_badSet_le {c : ℝ} (_hc : -1 < c) {d : ℕ} (hd : 1 ≤ d) {ε : ℝ} (_hε : 0 ≤ ε) :
+/-- Measure upper bound on the exceptional root-neighborhood `badSet c d ε`. -/
+lemma volume_badSet_le {c : ℝ} {d : ℕ} (hd : 1 ≤ d) {ε : ℝ} :
     volume (badSet c d ε) ≤ ENNReal.ofReal (Real.pi * ((c + 1) / 2) * ε) := by
   unfold badSet
   have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -1088,8 +1091,9 @@ private lemma volume_badSet_le {c : ℝ} (_hc : -1 < c) {d : ℕ} (hd : 1 ≤ d)
     _ = ENNReal.ofReal (Real.pi * ((c + 1) / 2) * ε) := by
         rw [mul_div_cancel₀ _ hd_pos.ne']
 
-private lemma abs_eval_monicCheb_ge_inside {c x ε : ℝ} (hc : -1 < c) {d : ℕ} (hd : 1 ≤ d)
-    (_hε : 0 < ε) (hx : |x - (c - 1) / 2| ≤ (c + 1) / 2) (hnot : x ∉ badSet c d ε) :
+/-- Lower bound on `|(monicCheb c d).eval x|` inside `[-1, c]` away from `badSet c d ε`. -/
+lemma abs_eval_monicCheb_ge_inside {c x ε : ℝ} (hc : -1 < c) {d : ℕ} (hd : 1 ≤ d)
+    (hx : |x - (c - 1) / 2| ≤ (c + 1) / 2) (hnot : x ∉ badSet c d ε) :
     2 * ε * Real.exp ((d : ℝ) * chebPot c x) ≤ |(monicCheb c d).eval x| := by
   set m : ℝ := (c - 1) / 2
   set R : ℝ := (c + 1) / 2
@@ -1163,11 +1167,12 @@ private lemma abs_eval_monicCheb_ge_inside {c x ε : ℝ} (hc : -1 < c) {d : ℕ
   have hmul := mul_le_mul_of_nonneg_left hsin_ge (by positivity : 0 ≤ ((c + 1) / 4) ^ d * 2)
   linarith only [hmul]
 
-private lemma abs_eval_monicCheb_ge {c x ε : ℝ} (hc : -1 < c) {d : ℕ} (hd : 1 ≤ d)
-    (hε0 : 0 < ε) (hε1 : ε ≤ 1 / 2) (hnot : x ∉ badSet c d ε) :
+/-- Global Chebyshev potential lower bound on `|(monicCheb c d).eval x|` outside `badSet c d ε`. -/
+lemma abs_eval_monicCheb_ge {c x ε : ℝ} (hc : -1 < c) {d : ℕ} (hd : 1 ≤ d)
+    (hε1 : ε ≤ 1 / 2) (hnot : x ∉ badSet c d ε) :
     2 * ε * Real.exp ((d : ℝ) * chebPot c x) ≤ |(monicCheb c d).eval x| := by
   by_cases hx : |x - (c - 1) / 2| ≤ (c + 1) / 2
-  · exact abs_eval_monicCheb_ge_inside hc hd hε0 hx hnot
+  · exact abs_eval_monicCheb_ge_inside hc hd hx hnot
   · have hge : (c + 1) / 2 ≤ |x - (c - 1) / 2| := le_of_not_ge hx
     have hout := abs_eval_monicCheb_ge_outside hc hd hge
     have hmul : 2 * ε * Real.exp ((d : ℝ) * chebPot c x) ≤ 1 * Real.exp ((d : ℝ) * chebPot c x) :=
@@ -1275,13 +1280,15 @@ private lemma U_int_eq (x : ℝ) :
   simp only [ms, cs, Fin.val_zero, Fin.val_succ, Nat.cast_ofNat]
   ring
 
-private lemma chebPot_eq_inside {c x : ℝ} (hx1 : -1 ≤ x) (hx2 : x ≤ c) :
+/-- On the equilibrium interval `[-1, c]`, the Chebyshev potential `chebPot c x` is constant. -/
+lemma chebPot_eq_inside {c x : ℝ} (hx1 : -1 ≤ x) (hx2 : x ≤ c) :
     chebPot c x = Real.log ((c + 1) / 4) := by
   unfold chebPot
   have habs : |x - (c - 1) / 2| ≤ (c + 1) / 2 := abs_le.mpr ⟨by linarith, by linarith⟩
   simp only [habs, ↓reduceIte]
 
-private lemma chebPot_eq_right {c x : ℝ} (hc : -1 < c) (hx : c ≤ x) :
+/-- Explicit formula for `chebPot c x` to the right of `[-1, c]`. -/
+lemma chebPot_eq_right {c x : ℝ} (hc : -1 < c) (hx : c ≤ x) :
     chebPot c x = Real.log ((x - (c - 1) / 2 +
       Real.sqrt ((x - (c - 1) / 2) ^ 2 - ((c + 1) / 2) ^ 2)) / 2) := by
   unfold chebPot
@@ -1297,7 +1304,8 @@ private lemma chebPot_eq_right {c x : ℝ} (hc : -1 < c) (hx : c ≤ x) :
   · have hnot : ¬ |x - (c - 1) / 2| ≤ (c + 1) / 2 := by rw [habs]; linarith
     rw [ite_eq_right hnot, habs]
 
-private lemma chebPot_eq_left {c x : ℝ} (hc : -1 < c) (hx : x ≤ -1) :
+/-- Explicit formula for `chebPot c x` to the left of `[-1, c]`. -/
+lemma chebPot_eq_left {c x : ℝ} (hc : -1 < c) (hx : x ≤ -1) :
     chebPot c x = Real.log (((c - 1) / 2 - x +
       Real.sqrt (((c - 1) / 2 - x) ^ 2 - ((c + 1) / 2) ^ 2)) / 2) := by
   unfold chebPot
@@ -1315,7 +1323,8 @@ private lemma chebPot_eq_left {c x : ℝ} (hc : -1 < c) (hx : x ≤ -1) :
   · have hnot : ¬ |x - (c - 1) / 2| ≤ (c + 1) / 2 := by rw [habs]; linarith
     rw [ite_eq_right hnot, habs, hsq_eq]
 
-private lemma chebPot_antitone_left {c x₁ x₂ : ℝ} (hc : -1 < c) (h12 : x₁ ≤ x₂) (h2 : x₂ ≤ -1) :
+/-- `chebPot c` is antitone on `(-∞, -1]`. -/
+lemma chebPot_antitone_left {c x₁ x₂ : ℝ} (hc : -1 < c) (h12 : x₁ ≤ x₂) (h2 : x₂ ≤ -1) :
     chebPot c x₂ ≤ chebPot c x₁ := by
   rw [chebPot_eq_left hc h2, chebPot_eq_left hc (h12.trans h2)]
   have hR : 0 < (c + 1) / 2 := by linarith
@@ -1330,7 +1339,8 @@ private lemma chebPot_antitone_left {c x₁ x₂ : ℝ} (hc : -1 < c) (h12 : x�
     linarith
   exact Real.log_le_log hpos (by linarith only [hd12, hrt])
 
-private lemma chebPot_monotone_right {c x₁ x₂ : ℝ} (hc : -1 < c) (h1 : c ≤ x₁) (h12 : x₁ ≤ x₂) :
+/-- `chebPot c` is monotone on `[c, ∞)`. -/
+lemma chebPot_monotone_right {c x₁ x₂ : ℝ} (hc : -1 < c) (h1 : c ≤ x₁) (h12 : x₁ ≤ x₂) :
     chebPot c x₁ ≤ chebPot c x₂ := by
   rw [chebPot_eq_right hc h1, chebPot_eq_right hc (h1.trans h12)]
   have hR : 0 < (c + 1) / 2 := by linarith
@@ -1372,17 +1382,20 @@ private lemma U_int_ge_of_ge_b {x : ℝ} (hx : 18099 / 10000 ≤ x) :
         (Nat.cast_nonneg _)
   linarith only [h1, h2]
 
-private noncomputable def chebPotDeriv (c x : ℝ) : ℝ :=
+/-- First derivative of `chebPot c` on `[-1, ∞) \ {c}`. -/
+noncomputable def chebPotDeriv (c x : ℝ) : ℝ :=
   if x ≤ c then 0
   else 1 / Real.sqrt ((x - (c - 1) / 2) ^ 2 - ((c + 1) / 2) ^ 2)
 
-private noncomputable def chebPotDeriv2 (c x : ℝ) : ℝ :=
+/-- Second derivative of `chebPot c` on `[-1, ∞) \ {c}`. -/
+noncomputable def chebPotDeriv2 (c x : ℝ) : ℝ :=
   if x ≤ c then 0
   else -(x - (c - 1) / 2) /
     (((x - (c - 1) / 2) ^ 2 - ((c + 1) / 2) ^ 2) *
       Real.sqrt ((x - (c - 1) / 2) ^ 2 - ((c + 1) / 2) ^ 2))
 
-private lemma continuousOn_chebPot_Icc {c u v : ℝ} (hc : -1 < c) (hu : -1 ≤ u)
+/-- `chebPot c` is continuous on any closed subinterval `[u, v] ⊆ [-1, ∞)` not crossing `c`. -/
+lemma continuousOn_chebPot_Icc {c u v : ℝ} (hc : -1 < c) (hu : -1 ≤ u)
     (hsplit : v ≤ c ∨ c ≤ u) : ContinuousOn (chebPot c) (Icc u v) := by
   rcases hsplit with hle | hge
   · exact (continuousOn_const : ContinuousOn (fun _ : ℝ => Real.log ((c + 1) / 4)) (Icc u v)).congr
@@ -1401,7 +1414,8 @@ private lemma continuousOn_chebPot_Icc {c u v : ℝ} (hc : -1 < c) (hu : -1 ≤ 
       linarith
     exact (hcont_arg.log hne).congr fun x hx => chebPot_eq_right hc (hge.trans hx.1)
 
-private lemma chebPot_derivs_on_Ioo {c u v : ℝ} (hc : -1 < c) (hu : -1 ≤ u)
+/-- First and second derivative identities and concavity (`chebPotDeriv2 ≤ 0`) on `(u, v)`. -/
+lemma chebPot_derivs_on_Ioo {c u v : ℝ} (hc : -1 < c) (hu : -1 ≤ u)
     (hsplit : v ≤ c ∨ c ≤ u) {x : ℝ} (hx : x ∈ Ioo u v) :
     HasDerivAt (chebPot c) (chebPotDeriv c x) x ∧
       HasDerivAt (chebPotDeriv c) (chebPotDeriv2 c x) x ∧
@@ -2298,7 +2312,7 @@ private lemma sublevel_subset_totalBad {N : ℕ} (hN : 230 ≤ N) :
           |(monicCheb (cs j) (ms j * N)).eval x| := fun j _ =>
       abs_eval_monicCheb_ge (cs_bounds j).1
         (Nat.succ_le_of_lt (Nat.mul_pos (ms_pos j) (by omega)))
-        (by norm_num) (by norm_num) (hx_bad j)
+        (by norm_num) (hx_bad j)
     have hprod := finset_prod_le_prod Finset.univ
       (fun j _ => mul_nonneg (by norm_num) (Real.exp_pos _).le) hterm
     rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
@@ -2343,7 +2357,8 @@ private lemma sublevel_subset_totalBad {N : ℕ} (hN : 230 ≤ N) :
   have hx' : |(witnessPoly N).eval x| < 1 := hx
   linarith only [hge, hgt1, hx']
 
-private lemma ofReal_finset_sum {ι : Type*} (s : Finset ι) {f : ι → ℝ}
+/-- `ENNReal.ofReal` distributes over finite sums of nonnegative real numbers. -/
+lemma ofReal_finset_sum {ι : Type*} (s : Finset ι) {f : ι → ℝ}
     (hf : ∀ i ∈ s, 0 ≤ f i) :
     (∑ i ∈ s, ENNReal.ofReal (f i)) = ENNReal.ofReal (∑ i ∈ s, f i) := by
   induction s using Finset.cons_induction with
@@ -2388,8 +2403,8 @@ private lemma volume_witnessPoly_lt {N : ℕ} (hN : 230 ≤ N) :
       _ ≤ ∑ j ∈ (Finset.univ : Finset (Fin 9)),
             ENNReal.ofReal (Real.pi * ((cs j + 1) / 2) * (1 / 100000)) :=
           Finset.sum_le_sum fun j _ =>
-            volume_badSet_le (cs_bounds j).1
-              (Nat.succ_le_of_lt (Nat.mul_pos (ms_pos j) (by omega))) (by norm_num)
+            volume_badSet_le
+              (Nat.succ_le_of_lt (Nat.mul_pos (ms_pos j) (by omega)))
       _ = ENNReal.ofReal (∑ j : Fin 9, Real.pi * ((cs j + 1) / 2) * (1 / 100000)) :=
           ofReal_finset_sum Finset.univ fun j _ => by
             have hR : 0 < (cs j + 1) / 2 := by linarith [(cs_bounds j).1]
