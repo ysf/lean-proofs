@@ -51,18 +51,6 @@ sources:
     note: "Problem statement for Littlewood's cosine polynomial zero problem."
     license: "unknown"
     author_endorsement: "not-contacted"
-  - title: "Formal Conjectures: GreensOpenProblems/82.lean"
-    authors:
-      - "The Formal Conjectures Authors"
-    id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/GreensOpenProblems/82.lean"
-    type: "formalization"
-    location: "FormalConjectures/GreensOpenProblems/82.lean"
-    relationship: "formalizes"
-    note: >-
-      Exact statement of Green82.green_82_upper_bound over pure Mathlib4.
-    license: "Apache-2.0"
-    author_endorsement: "not-contacted"
-
 related_formalizations:
   - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/GreensOpenProblems/82.lean"
     relationship: "builds-on"
