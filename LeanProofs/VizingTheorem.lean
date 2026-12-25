@@ -111,17 +111,17 @@ lemma swapFin_of_ne {k : ℕ} {a b c : Fin k} (ha : c ≠ a) (hb : c ≠ b) :
     swapFin a b c = c := by
   simp [swapFin, ha, hb]
 
-private def swapOpt {k : ℕ} (a b : Fin k) : Option (Fin k) → Option (Fin k)
+def swapOpt {k : ℕ} (a b : Fin k) : Option (Fin k) → Option (Fin k)
   | some c => some (swapFin a b c)
   | none => none
 
-private lemma swapOpt_involutive {k : ℕ} (a b : Fin k) (o : Option (Fin k)) :
+lemma swapOpt_involutive {k : ℕ} (a b : Fin k) (o : Option (Fin k)) :
     swapOpt a b (swapOpt a b o) = o := by
   cases o with
   | none => rfl
   | some c => simp [swapOpt, swapFin_involutive]
 
-private lemma swapOpt_eq_some_iff {k : ℕ} (a b c : Fin k) (o : Option (Fin k)) :
+lemma swapOpt_eq_some_iff {k : ℕ} (a b c : Fin k) (o : Option (Fin k)) :
     swapOpt a b o = some c ↔ o = some (swapFin a b c) := by
   cases o with
   | none => simp [swapOpt]
@@ -133,11 +133,11 @@ private lemma swapOpt_eq_some_iff {k : ℕ} (a b c : Fin k) (o : Option (Fin k))
     · intro h
       rw [h, swapFin_involutive]
 
-private lemma swapOpt_eq_none_iff {k : ℕ} (a b : Fin k) (o : Option (Fin k)) :
+lemma swapOpt_eq_none_iff {k : ℕ} (a b : Fin k) (o : Option (Fin k)) :
     swapOpt a b o = none ↔ o = none := by
   cases o <;> simp [swapOpt]
 
-private lemma swapOpt_of_ne {k : ℕ} {a b : Fin k} {o : Option (Fin k)}
+lemma swapOpt_of_ne {k : ℕ} {a b : Fin k} {o : Option (Fin k)}
     (ha : o ≠ some a) (hb : o ≠ some b) : swapOpt a b o = o := by
   cases o with
   | none => rfl
@@ -219,27 +219,27 @@ lemma not_reachable_both {V : Type*} {K : SimpleGraph V}
 /-! ### Partial Proper Edge Colorings -/
 
 /-- A partial proper `k`-edge-coloring of `G`. -/
-private structure PartialColoring {V : Type*} (G : SimpleGraph V) (k : ℕ) where
+structure PartialColoring {V : Type*} (G : SimpleGraph V) (k : ℕ) where
   color : Sym2 V → Option (Fin k)
   proper : ∀ u v w : V, G.Adj u v → G.Adj u w → v ≠ w →
     ∀ a : Fin k, color s(u, v) = some a → color s(u, w) ≠ some a
 
 /-- Color `a` is missing at vertex `v` if no edge of `G` incident to `v` has color `a`. -/
-private def PartialColoring.IsMissing {V : Type*} {G : SimpleGraph V} {k : ℕ}
+def PartialColoring.IsMissing {V : Type*} {G : SimpleGraph V} {k : ℕ}
     (c : PartialColoring G k) (v : V) (a : Fin k) : Prop :=
   ∀ w : V, G.Adj v w → c.color s(v, w) ≠ some a
 
-private def PartialColoring.empty {V : Type*} (G : SimpleGraph V) (k : ℕ) :
+def PartialColoring.empty {V : Type*} (G : SimpleGraph V) (k : ℕ) :
     PartialColoring G k where
   color _ := none
   proper _ _ _ _ _ _ _ h := by cases h
 
-private def PartialColoring.uncoloredEdges {V : Type*} [Fintype V] [DecidableEq V]
+def PartialColoring.uncoloredEdges {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ}
     (c : PartialColoring G k) : Finset (Sym2 V) :=
   G.edgeFinset.filter fun e => c.color e = none
 
-private def PartialColoring.uncolorEdge {V : Type*} [DecidableEq V]
+def PartialColoring.uncolorEdge {V : Type*} [DecidableEq V]
     {G : SimpleGraph V} {k : ℕ}
     (c : PartialColoring G k) (x y : V) : PartialColoring G k where
   color e := if e = s(x, y) then none else c.color e
@@ -252,7 +252,7 @@ private def PartialColoring.uncolorEdge {V : Type*} [DecidableEq V]
         simp [he2] at h2
         exact c.proper u v w huv huw hvw a h1 h2
 
-private lemma PartialColoring.uncolorEdge_isMissing {V : Type*} [DecidableEq V]
+lemma PartialColoring.uncolorEdge_isMissing {V : Type*} [DecidableEq V]
     {G : SimpleGraph V} {k : ℕ}
     (c : PartialColoring G k) (x y : V) {u : V} {a : Fin k} (hu : c.IsMissing u a) :
     (c.uncolorEdge x y).IsMissing u a := by
@@ -262,7 +262,7 @@ private lemma PartialColoring.uncolorEdge_isMissing {V : Type*} [DecidableEq V]
   · intro h; cases h
   · exact hu w huw
 
-private lemma PartialColoring.uncolorEdge_isMissing_of_color {V : Type*} [DecidableEq V]
+lemma PartialColoring.uncolorEdge_isMissing_of_color {V : Type*} [DecidableEq V]
     {G : SimpleGraph V} {k : ℕ}
     (c : PartialColoring G k) {x y : V} {a : Fin k}
     (hxy : G.Adj x y) (hcol : c.color s(x, y) = some a) :
@@ -274,7 +274,7 @@ private lemma PartialColoring.uncolorEdge_isMissing_of_color {V : Type*} [Decida
   · have hwy : y ≠ w := fun h => he (by rw [h])
     exact c.proper x y w hxy hxw hwy a hcol
 
-private def PartialColoring.colorEdge {V : Type*} [DecidableEq V]
+def PartialColoring.colorEdge {V : Type*} [DecidableEq V]
     {G : SimpleGraph V} {k : ℕ}
     (c : PartialColoring G k) (x y : V) (a : Fin k)
     (hx : c.IsMissing x a) (hy : c.IsMissing y a) : PartialColoring G k where
@@ -300,7 +300,7 @@ private def PartialColoring.colorEdge {V : Type*} [DecidableEq V]
       · exact c.proper u v w huv huw hvw b h1 h2
 
 /-- With `G.maxDegree + 1` colors, every vertex is missing at least one color. -/
-private lemma PartialColoring.exists_missing {V : Type*} [Fintype V] [DecidableEq V]
+lemma PartialColoring.exists_missing {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj]
     (c : PartialColoring G (G.maxDegree + 1)) (v : V) :
     ∃ a : Fin (G.maxDegree + 1), c.IsMissing v a := by
@@ -332,13 +332,13 @@ private lemma PartialColoring.exists_missing {V : Type*} [Fintype V] [DecidableE
 
 /-! ### Kempe `(a, b)`-Subgraph and Component Swap -/
 
-private def PartialColoring.kempeGraph {V : Type*} {G : SimpleGraph V} {k : ℕ}
+def PartialColoring.kempeGraph {V : Type*} {G : SimpleGraph V} {k : ℕ}
     (c : PartialColoring G k) (a b : Fin k) : SimpleGraph V where
   Adj u v := G.Adj u v ∧ (c.color s(u, v) = some a ∨ c.color s(u, v) = some b)
   symm := ⟨fun _ _ ⟨h, hc⟩ => ⟨h.symm, by rwa [Sym2.eq_swap]⟩⟩
   loopless := ⟨fun _ ⟨h, _⟩ => G.ne_of_adj h rfl⟩
 
-private lemma PartialColoring.kempeGraph_deg_le_two {V : Type*} {G : SimpleGraph V} {k : ℕ}
+lemma PartialColoring.kempeGraph_deg_le_two {V : Type*} {G : SimpleGraph V} {k : ℕ}
     (c : PartialColoring G k) (a b : Fin k) (u v₁ v₂ v₃ : V)
     (h1 : (c.kempeGraph a b).Adj u v₁)
     (h2 : (c.kempeGraph a b).Adj u v₂)
@@ -358,7 +358,7 @@ private lemma PartialColoring.kempeGraph_deg_le_two {V : Type*} {G : SimpleGraph
   · exact c.proper u v₁ v₂ h1.1 h2.1 h12 b hb1 hb2
   · exact c.proper u v₁ v₂ h1.1 h2.1 h12 b hb1 hb2
 
-private lemma PartialColoring.kempeGraph_deg_le_one_left {V : Type*} {G : SimpleGraph V} {k : ℕ}
+lemma PartialColoring.kempeGraph_deg_le_one_left {V : Type*} {G : SimpleGraph V} {k : ℕ}
     (c : PartialColoring G k) (a b : Fin k) {u : V} (ha : c.IsMissing u a)
     (v₁ v₂ : V) (h1 : (c.kempeGraph a b).Adj u v₁) (h2 : (c.kempeGraph a b).Adj u v₂) :
     v₁ = v₂ := by
@@ -367,7 +367,7 @@ private lemma PartialColoring.kempeGraph_deg_le_one_left {V : Type*} {G : Simple
   have hb2 : c.color s(u, v₂) = some b := h2.2.resolve_left (ha v₂ h2.1)
   exact c.proper u v₁ v₂ h1.1 h2.1 hne b hb1 hb2
 
-private lemma PartialColoring.kempeGraph_deg_le_one_right {V : Type*} {G : SimpleGraph V} {k : ℕ}
+lemma PartialColoring.kempeGraph_deg_le_one_right {V : Type*} {G : SimpleGraph V} {k : ℕ}
     (c : PartialColoring G k) (a b : Fin k) {u : V} (hb : c.IsMissing u b)
     (v₁ v₂ : V) (h1 : (c.kempeGraph a b).Adj u v₁) (h2 : (c.kempeGraph a b).Adj u v₂) :
     v₁ = v₂ := by
@@ -376,7 +376,7 @@ private lemma PartialColoring.kempeGraph_deg_le_one_right {V : Type*} {G : Simpl
   have ha2 : c.color s(u, v₂) = some a := h2.2.resolve_right (hb v₂ h2.1)
   exact c.proper u v₁ v₂ h1.1 h2.1 hne a ha1 ha2
 
-private noncomputable def PartialColoring.kempeSwapColor {V : Type*} {G : SimpleGraph V} {k : ℕ}
+noncomputable def PartialColoring.kempeSwapColor {V : Type*} {G : SimpleGraph V} {k : ℕ}
     (c : PartialColoring G k) (a b : Fin k) (x : V) (e : Sym2 V) : Option (Fin k) :=
   open Classical in
   if e ∈ G.edgeSet ∧ ∃ u ∈ e, (c.kempeGraph a b).Reachable x u then
@@ -384,7 +384,7 @@ private noncomputable def PartialColoring.kempeSwapColor {V : Type*} {G : Simple
   else
     c.color e
 
-private lemma PartialColoring.kempeSwapColor_of_reachable {V : Type*} {G : SimpleGraph V} {k : ℕ}
+lemma PartialColoring.kempeSwapColor_of_reachable {V : Type*} {G : SimpleGraph V} {k : ℕ}
     (c : PartialColoring G k) (a b : Fin k) (x : V) {u v : V}
     (huv : G.Adj u v) (hu : (c.kempeGraph a b).Reachable x u) :
     c.kempeSwapColor a b x s(u, v) = swapOpt a b (c.color s(u, v)) := by
@@ -394,7 +394,7 @@ private lemma PartialColoring.kempeSwapColor_of_reachable {V : Type*} {G : Simpl
   · rename_i hcond
     exact absurd ⟨G.mem_edgeSet.mpr huv, u, Sym2.mem_iff.mpr (Or.inl rfl), hu⟩ hcond
 
-private lemma PartialColoring.kempeSwapColor_of_not_reachable {V : Type*} {G : SimpleGraph V}
+lemma PartialColoring.kempeSwapColor_of_not_reachable {V : Type*} {G : SimpleGraph V}
     {k : ℕ} (c : PartialColoring G k) (a b : Fin k) (x : V) {u v : V}
     (huv : G.Adj u v) (hu : ¬ (c.kempeGraph a b).Reachable x u) :
     c.kempeSwapColor a b x s(u, v) = c.color s(u, v) := by
@@ -416,7 +416,7 @@ private lemma PartialColoring.kempeSwapColor_of_not_reachable {V : Type*} {G : S
         exact hu (hxv.trans hadj.reachable)
   · rfl
 
-private noncomputable def PartialColoring.kempeSwap {V : Type*} {G : SimpleGraph V} {k : ℕ}
+noncomputable def PartialColoring.kempeSwap {V : Type*} {G : SimpleGraph V} {k : ℕ}
     (c : PartialColoring G k) (a b : Fin k) (x : V) : PartialColoring G k where
   color := c.kempeSwapColor a b x
   proper u v w huv huw hvw col h1 h2 := by
@@ -428,7 +428,7 @@ private noncomputable def PartialColoring.kempeSwap {V : Type*} {G : SimpleGraph
       rw [c.kempeSwapColor_of_not_reachable a b x huw hu] at h2
       exact c.proper u v w huv huw hvw col h1 h2
 
-private lemma PartialColoring.kempeSwap_uncoloredEdges {V : Type*} [Fintype V] [DecidableEq V]
+lemma PartialColoring.kempeSwap_uncoloredEdges {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ}
     (c : PartialColoring G k) (a b : Fin k) (x : V) :
     (c.kempeSwap a b x).uncoloredEdges = c.uncoloredEdges := by
@@ -439,7 +439,7 @@ private lemma PartialColoring.kempeSwap_uncoloredEdges {V : Type*} [Fintype V] [
   · rw [swapOpt_eq_none_iff]
   · rfl
 
-private lemma PartialColoring.kempeSwap_none {V : Type*} {G : SimpleGraph V} {k : ℕ}
+lemma PartialColoring.kempeSwap_none {V : Type*} {G : SimpleGraph V} {k : ℕ}
     (c : PartialColoring G k) (a b : Fin k) (x : V) {u v : V}
     (huv : G.Adj u v) (hnone : c.color s(u, v) = none) :
     (c.kempeSwap a b x).color s(u, v) = none := by
@@ -448,7 +448,7 @@ private lemma PartialColoring.kempeSwap_none {V : Type*} {G : SimpleGraph V} {k 
   · rw [c.kempeSwapColor_of_reachable a b x huv hu, hnone]; rfl
   · rw [c.kempeSwapColor_of_not_reachable a b x huv hu, hnone]
 
-private lemma PartialColoring.kempeSwap_color_of_ne {V : Type*} {G : SimpleGraph V} {k : ℕ}
+lemma PartialColoring.kempeSwap_color_of_ne {V : Type*} {G : SimpleGraph V} {k : ℕ}
     (c : PartialColoring G k) (a b : Fin k) (x : V) {u v : V} {col : Fin k}
     (huv : G.Adj u v) (hcol : c.color s(u, v) = some col) (ha : col ≠ a) (hb : col ≠ b) :
     (c.kempeSwap a b x).color s(u, v) = some col := by
@@ -458,7 +458,7 @@ private lemma PartialColoring.kempeSwap_color_of_ne {V : Type*} {G : SimpleGraph
     simp [swapOpt, swapFin_of_ne ha hb]
   · rw [c.kempeSwapColor_of_not_reachable a b x huv hu, hcol]
 
-private lemma PartialColoring.kempeSwap_isMissing_of_reachable {V : Type*} {G : SimpleGraph V}
+lemma PartialColoring.kempeSwap_isMissing_of_reachable {V : Type*} {G : SimpleGraph V}
     {k : ℕ} (c : PartialColoring G k) (a b : Fin k) (x u : V) (col : Fin k)
     (hu : (c.kempeGraph a b).Reachable x u) :
     (c.kempeSwap a b x).IsMissing u col ↔ c.IsMissing u (swapFin a b col) := by
@@ -473,7 +473,7 @@ private lemma PartialColoring.kempeSwap_isMissing_of_reachable {V : Type*} {G : 
     rw [c.kempeSwapColor_of_reachable a b x huw hu, swapOpt_eq_some_iff] at hcol
     exact hm w huw hcol
 
-private lemma PartialColoring.kempeSwap_isMissing_of_not_reachable {V : Type*} {G : SimpleGraph V}
+lemma PartialColoring.kempeSwap_isMissing_of_not_reachable {V : Type*} {G : SimpleGraph V}
     {k : ℕ} (c : PartialColoring G k) (a b : Fin k) (x u : V) (col : Fin k)
     (hu : ¬ (c.kempeGraph a b).Reachable x u) :
     (c.kempeSwap a b x).IsMissing u col ↔ c.IsMissing u col := by
@@ -488,7 +488,7 @@ private lemma PartialColoring.kempeSwap_isMissing_of_not_reachable {V : Type*} {
     rw [c.kempeSwapColor_of_not_reachable a b x huw hu] at hcol
     exact hm w huw hcol
 
-private lemma PartialColoring.kempeSwap_isMissing_of_ne {V : Type*} {G : SimpleGraph V} {k : ℕ}
+lemma PartialColoring.kempeSwap_isMissing_of_ne {V : Type*} {G : SimpleGraph V} {k : ℕ}
     (c : PartialColoring G k) (a b : Fin k) (x u : V) {col : Fin k}
     (ha : col ≠ a) (hb : col ≠ b) :
     (c.kempeSwap a b x).IsMissing u col ↔ c.IsMissing u col := by
@@ -499,7 +499,7 @@ private lemma PartialColoring.kempeSwap_isMissing_of_ne {V : Type*} {G : SimpleG
 /-! ### Vizing Fans and One-Edge Extension -/
 
 /-- A Vizing fan at `x` for the partial coloring `c`. -/
-private structure IsFan {V : Type*} {G : SimpleGraph V} {k : ℕ}
+structure IsFan {V : Type*} {G : SimpleGraph V} {k : ℕ}
     (c : PartialColoring G k) (x : V) (L : List V) : Prop where
   nonempty : L ≠ []
   nodup : L.Nodup
@@ -510,7 +510,7 @@ private structure IsFan {V : Type*} {G : SimpleGraph V} {k : ℕ}
 
 /-- Appending a new neighbor `w ∉ L` whose edge `s(x, w)` has a color `d` missing at the last
 vertex of a Vizing fan `L` yields a strictly longer Vizing fan `L ++ [w]`. -/
-private lemma IsFan.append_of_color_missing {V : Type*} {G : SimpleGraph V} {k : ℕ}
+lemma IsFan.append_of_color_missing {V : Type*} {G : SimpleGraph V} {k : ℕ}
     {c : PartialColoring G k} {x w : V} {L : List V} {d : Fin k}
     (hfan : IsFan c x L) (hL_pos : 0 < L.length) (hw_notMem : w ∉ L)
     (hAdj_xw : G.Adj x w) (hcol_xw : c.color s(x, w) = some d)
@@ -540,7 +540,7 @@ private lemma IsFan.append_of_color_missing {V : Type*} {G : SimpleGraph V} {k :
 
 /-- Swapping the `(c₀, d)` Kempe component of `x` preserves the full Vizing fan `L` whenever
 `L[j']` (the predecessor of the `d`-colored fan vertex `L[j]`) is reachable from `x`. -/
-private lemma IsFan.kempeSwap_preserve_full {V : Type*} {G : SimpleGraph V} {k : ℕ}
+lemma IsFan.kempeSwap_preserve_full {V : Type*} {G : SimpleGraph V} {k : ℕ}
     {c : PartialColoring G k} {x : V} {L : List V} {c₀ d : Fin k} {j j' : ℕ}
     (hfan : IsFan c x L) (hc0_x : c.IsMissing x c₀)
     (hj : j < L.length) (hj'_succ : j' + 1 = j) (hj'_lt : j' < L.length)
@@ -578,7 +578,7 @@ private lemma IsFan.kempeSwap_preserve_full {V : Type*} {G : SimpleGraph V} {k :
 
 /-- Swapping the `(c₀, d)` Kempe component of `x` preserves the prefix Vizing fan
 `L.take (j' + 1)` terminating at `L[j']`. -/
-private lemma IsFan.kempeSwap_preserve_take {V : Type*} {G : SimpleGraph V} {k : ℕ}
+lemma IsFan.kempeSwap_preserve_take {V : Type*} {G : SimpleGraph V} {k : ℕ}
     {c : PartialColoring G k} {x : V} {L : List V} {c₀ d : Fin k} {j j' : ℕ}
     (hfan : IsFan c x L) (hL_pos : 0 < L.length) (hc0_x : c.IsMissing x c₀)
     (hj : j < L.length) (hj'_succ : j' + 1 = j)
@@ -616,7 +616,7 @@ private lemma IsFan.kempeSwap_preserve_take {V : Type*} {G : SimpleGraph V} {k :
 
 /-- If a color `d` is missing at both `x` and the last vertex of a Vizing fan `L`,
 we can shift the fan and color `s(x, L[0])`, strictly reducing the set of uncolored edges. -/
-private lemma color_of_fan_common_missing {V : Type*} [Fintype V] [DecidableEq V]
+lemma color_of_fan_common_missing {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ} (x : V) :
     ∀ (L : List V) (c : PartialColoring G k) (d : Fin k)
       (_hfan : IsFan c x L),
@@ -740,7 +740,7 @@ private lemma color_of_fan_common_missing {V : Type*} [Fintype V] [DecidableEq V
 
 /-- Any partial `(Δ + 1)`-edge-coloring with an uncolored edge can be recolored to strictly
 decrease the number of uncolored edges. -/
-private lemma extend_one_edge {V : Type*} [Fintype V] [DecidableEq V]
+lemma extend_one_edge {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj]
     (c : PartialColoring G (G.maxDegree + 1)) (e₀ : Sym2 V)
     (he₀ : e₀ ∈ c.uncoloredEdges) :
@@ -860,7 +860,7 @@ private lemma extend_one_edge {V : Type*} [Fintype V] [DecidableEq V]
         rw [hc'' hL1_pos, h0eq, hc'_uncol]
         exact Finset.card_erase_lt_of_mem hfirst_uncol
 
-private lemma exists_total_partialColoring {V : Type*} [Fintype V] [DecidableEq V]
+lemma exists_total_partialColoring {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] :
     ∀ (n : ℕ) (c : PartialColoring G (G.maxDegree + 1)),
       c.uncoloredEdges.card ≤ n →
