@@ -22,30 +22,47 @@ classification:
   msc2020: ["11N60", "11A25", "11K65"]
 
 sources:
+  - title: "Über die asymptotische Verteilung reeller Zahlen mod 1"
+    authors:
+      - "I. J. Schoenberg"
+    id: "https://doi.org/10.1007/BF01181156"
+    type: "paper"
+    location: "Mathematische Zeitschrift 28, 171-199 (1928)"
+    relationship: "independently-proves"
+    note: >-
+      Schoenberg (1928) originally proved existence of the asymptotic distribution
+      function of φ(n)/n using analytic methods (characteristic functions). This
+      repository supplies an independent, self-contained elementary proof in
+      LeanProofs/Erdos50.lean using primorial truncation (Part 4), a telescoping 2/k²
+      Markov tail bound (Part 5), an elementary squarefree-times-square proof of
+      ∑ 1/p = ∞ (Part 3), and CRT residue splitting for right-continuity (Parts 2 and 6),
+      with zero measure theory, zero integrals, and zero Prime Number Theorem.
+    license: "unknown"
+    author_endorsement: "not-contacted"
   - title: "On asymptotic distributions of arithmetical functions"
     authors:
       - "I. J. Schoenberg"
     id: "https://doi.org/10.1090/S0002-9947-1936-1501850-5"
     type: "paper"
-    location: "Trans. Amer. Math. Soc. 39(2), 315–330 (1936); Math. Z. 28, 171–199 (1928)"
-    relationship: "independently-proves"
+    location: "Trans. Amer. Math. Soc. 39(2), 315-330 (1936)"
+    relationship: "background"
     note: >-
-      Schoenberg (1928, 1936) originally proved existence and continuity of the asymptotic
-      distribution function of φ(n)/n using characteristic functions and analytic tools.
-      This repository supplies an independent, self-contained elementary proof in
-      LeanProofs/Erdos50.lean using primorial truncation, a telescoping 2/k² Markov tail
-      bound, a squarefree-times-square proof of ∑ 1/p = ∞, and CRT residue splitting with
-      zero measure theory, zero integrals, and zero Prime Number Theorem.
+      General mathematical background: follow-up study of continuity and regularity
+      properties of asymptotic distribution functions of arithmetical functions
+      (including φ(n)/n). Not adapted in LeanProofs/Erdos50.lean.
     license: "unknown"
     author_endorsement: "not-contacted"
   - title: "Erdős Problem 50"
     authors:
-      - "Paul Erdős"
+      - "Thomas Bloom"
     id: "https://www.erdosproblems.com/50"
     type: "web post"
     location: "erdosproblems.com/50"
-    relationship: "formalizes"
-    note: "Problem statement for the distribution function of φ(n)/n."
+    relationship: "background"
+    note: >-
+      General background and problem catalog entry describing Erdős Problem 50 and
+      Schoenberg's theorem on the distribution function of φ(n)/n; does not supply the
+      proof.
     license: "unknown"
     author_endorsement: "not-contacted"
 related_formalizations:
