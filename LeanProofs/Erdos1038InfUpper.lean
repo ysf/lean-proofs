@@ -211,6 +211,68 @@ private lemma sin_cos_nat_mul_pi (n : ℕ) :
     · rw [show Real.cos ((k : ℝ) * Real.pi) * (-1) - 0 * 0 = -Real.cos ((k : ℝ) * Real.pi) by ring,
         abs_neg, ih.2]
 
+/-- For any positive integer `d` and angle `θ ∈ [0, π]`, `d * θ` lies in `[i * π, (i + 1) * π]`
+for some `i < d`. -/
+lemma exists_nat_mul_pi_bracket {d : ℕ} (hd : 1 ≤ d) {θ : ℝ} (hθ0 : 0 ≤ θ) (hθpi : θ ≤ Real.pi) :
+    ∃ i : ℕ, i < d ∧ (i : ℝ) * Real.pi ≤ (d : ℝ) * θ ∧
+      (d : ℝ) * θ ≤ ((i : ℝ) + 1) * Real.pi := by
+  have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr (by omega)
+  set u : ℝ := (d : ℝ) * θ / Real.pi
+  have hu0 : 0 ≤ u := div_nonneg (mul_nonneg hd_pos.le hθ0) Real.pi_pos.le
+  have hud : u ≤ (d : ℝ) := by
+    dsimp only [u]
+    rw [div_le_iff₀ Real.pi_pos]
+    exact mul_le_mul_of_nonneg_left hθpi hd_pos.le
+  by_cases hfl : ⌊u⌋₊ < d
+  · refine ⟨⌊u⌋₊, hfl, ?_, ?_⟩
+    · have h1 : (⌊u⌋₊ : ℝ) ≤ u := Nat.floor_le hu0
+      exact (le_div_iff₀ Real.pi_pos).mp h1
+    · have h2 : u ≤ (⌊u⌋₊ : ℝ) + 1 := (Nat.lt_floor_add_one u).le
+      exact (div_le_iff₀ Real.pi_pos).mp h2
+  · refine ⟨d - 1, by omega, ?_⟩
+    have hge : d ≤ ⌊u⌋₊ := Nat.le_of_not_lt hfl
+    have hcast_d : (d : ℝ) ≤ (⌊u⌋₊ : ℝ) := by exact_mod_cast hge
+    have hu_ge_d : (d : ℝ) ≤ u := hcast_d.trans (Nat.floor_le hu0)
+    have hsub_cast : ((d - 1 : ℕ) : ℝ) + 1 = (d : ℝ) := by
+      rw [Nat.cast_sub hd, Nat.cast_one]; ring
+    constructor
+    · have h1 : ((d - 1 : ℕ) : ℝ) ≤ u := by linarith only [hsub_cast, hu_ge_d]
+      exact (le_div_iff₀ Real.pi_pos).mp h1
+    · rw [hsub_cast]
+      exact (div_le_iff₀ Real.pi_pos).mp hud
+
+/-- Shifting a cosine argument by an odd half-multiple `(2 i + 1) π / 2` turns `|cos α|` into
+`|sin (α - (2 i + 1) π / 2)|`. -/
+lemma abs_cos_eq_abs_sin_midpoint_shift (i : ℕ) (α : ℝ) :
+    |Real.cos α| = |Real.sin (α - (2 * (i : ℝ) + 1) * Real.pi / 2)| := by
+  set δ : ℝ := α - (2 * (i : ℝ) + 1) * Real.pi / 2
+  have hsplit : α = (δ + (i : ℝ) * Real.pi) + Real.pi / 2 := by
+    dsimp only [δ]; ring
+  rw [hsplit, Real.cos_add, Real.cos_pi_div_two, Real.sin_pi_div_two,
+    mul_zero, zero_sub, mul_one, abs_neg, Real.sin_add,
+    (sin_cos_nat_mul_pi i).1, mul_zero, add_zero, abs_mul,
+    (sin_cos_nat_mul_pi i).2, mul_one]
+
+/-- A real number outside the symmetric open interval `(a - Δ, a + Δ)` is at distance at least `Δ`
+from `a`. -/
+lemma abs_sub_ge_of_not_mem_Ioo {x a Δ : ℝ} (hnot : x ∉ Ioo (a - Δ) (a + Δ)) :
+    Δ ≤ |x - a| := by
+  by_contra hlt
+  push Not at hlt
+  obtain ⟨h1, h2⟩ := abs_lt.mp hlt
+  exact hnot ⟨by linarith only [h1], by linarith only [h2]⟩
+
+/-- Hyperbolic-cosine reciprocal identity: for `y ≥ 1`, `(y + √(y² - 1))⁻¹ = y - √(y² - 1)`. -/
+lemma inv_add_sqrt_sq_sub_one {y : ℝ} (hy1 : 1 ≤ y) :
+    (y + Real.sqrt (y ^ 2 - 1))⁻¹ = y - Real.sqrt (y ^ 2 - 1) := by
+  have hy2 : 0 ≤ y ^ 2 - 1 := by nlinarith
+  have hsq : Real.sqrt (y ^ 2 - 1) ^ 2 = y ^ 2 - 1 := Real.sq_sqrt hy2
+  apply inv_eq_of_mul_eq_one_right
+  calc (y + Real.sqrt (y ^ 2 - 1)) * (y - Real.sqrt (y ^ 2 - 1))
+      = y ^ 2 - Real.sqrt (y ^ 2 - 1) ^ 2 := by ring
+    _ = y ^ 2 - (y ^ 2 - 1) := by rw [hsq]
+    _ = 1 := by ring
+
 private noncomputable def posRat (n d : ℕ) : ℝ := (n : ℝ) / (d : ℝ)
 
 private noncomputable def negRat (n d : ℕ) : ℝ := -((n : ℝ) / (d : ℝ))
@@ -894,18 +956,12 @@ private lemma abs_eval_monicCheb_ge_outside {c x : ℝ} (hc : -1 < c) {d : ℕ} 
   have hR2 : 0 < (c + 1) / 4 := by linarith
   set y : ℝ := |x - m| / R
   have hy1 : 1 ≤ y := (one_le_div hR).mpr hx
-  have hy2 : 0 ≤ y ^ 2 - 1 := by nlinarith
   set s : ℝ := Real.sqrt (y ^ 2 - 1)
   have hs0 : 0 ≤ s := Real.sqrt_nonneg _
-  have hsq : s ^ 2 = y ^ 2 - 1 := Real.sq_sqrt hy2
   set w : ℝ := y + s
   have hw1 : 1 ≤ w := by dsimp only [w]; linarith
   have hw_pos : 0 < w := by linarith
-  have hwinv : w⁻¹ = y - s := by
-    apply inv_eq_of_mul_eq_one_right
-    calc w * (y - s) = y ^ 2 - s ^ 2 := by dsimp only [w]; ring
-      _ = y ^ 2 - (y ^ 2 - 1) := by rw [hsq]
-      _ = 1 := by ring
+  have hwinv : w⁻¹ = y - s := inv_add_sqrt_sq_sub_one hy1
   have hcosh : (w + w⁻¹) / 2 = y := by
     rw [hwinv]; dsimp only [w]; ring
   have heval_abs : |(monicCheb c d).eval x| = ((c + 1) / 4) ^ d * (w ^ d + (w⁻¹) ^ d) := by
@@ -1031,52 +1087,18 @@ private lemma abs_eval_monicCheb_ge_inside {c x ε : ℝ} (hc : -1 < c) {d : ℕ
     rw [monicCheb_eq_recCheb hc hd]
     conv_lhs => rw [hx_eq]
     exact recCheb_eval_cos c d θ
-  set u : ℝ := (d : ℝ) * θ / Real.pi
-  have hu0 : 0 ≤ u := div_nonneg (mul_nonneg hd_pos.le hθ0) Real.pi_pos.le
-  have hud : u ≤ (d : ℝ) := by
-    dsimp only [u]
-    rw [div_le_iff₀ Real.pi_pos]
-    exact mul_le_mul_of_nonneg_left hθpi hd_pos.le
-  have hex_i : ∃ i : ℕ, i < d ∧ (i : ℝ) * Real.pi ≤ (d : ℝ) * θ ∧
-      (d : ℝ) * θ ≤ ((i : ℝ) + 1) * Real.pi := by
-    by_cases hfl : ⌊u⌋₊ < d
-    · refine ⟨⌊u⌋₊, hfl, ?_, ?_⟩
-      · have h1 : (⌊u⌋₊ : ℝ) ≤ u := Nat.floor_le hu0
-        exact (le_div_iff₀ Real.pi_pos).mp h1
-      · have h2 : u ≤ (⌊u⌋₊ : ℝ) + 1 := (Nat.lt_floor_add_one u).le
-        exact (div_le_iff₀ Real.pi_pos).mp h2
-    · refine ⟨d - 1, by omega, ?_⟩
-      have hge : d ≤ ⌊u⌋₊ := Nat.le_of_not_lt hfl
-      have hcast_d : (d : ℝ) ≤ (⌊u⌋₊ : ℝ) := by exact_mod_cast hge
-      have hu_ge_d : (d : ℝ) ≤ u := hcast_d.trans (Nat.floor_le hu0)
-      have hsub_cast : ((d - 1 : ℕ) : ℝ) + 1 = (d : ℝ) := by
-        rw [Nat.cast_sub hd, Nat.cast_one]; ring
-      constructor
-      · have h1 : ((d - 1 : ℕ) : ℝ) ≤ u := by linarith only [hsub_cast, hu_ge_d]
-        exact (le_div_iff₀ Real.pi_pos).mp h1
-      · rw [hsub_cast]
-        exact (div_le_iff₀ Real.pi_pos).mp hud
-  obtain ⟨i, hi_lt, hi_lo, hi_hi⟩ := hex_i
+  obtain ⟨i, hi_lt, hi_lo, hi_hi⟩ := exists_nat_mul_pi_bracket hd hθ0 hθpi
   set δ : ℝ := (d : ℝ) * θ - (2 * (i : ℝ) + 1) * Real.pi / 2
   have hδ_le : |δ| ≤ Real.pi / 2 := abs_le.mpr ⟨by dsimp only [δ]; linarith, by dsimp only [δ]; linarith⟩
-  have hcos_eq_sin : |Real.cos ((d : ℝ) * θ)| = |Real.sin δ| := by
-    have hsplit : (d : ℝ) * θ = (δ + (i : ℝ) * Real.pi) + Real.pi / 2 := by
-      dsimp only [δ]; ring
-    rw [hsplit, Real.cos_add, Real.cos_pi_div_two, Real.sin_pi_div_two,
-      mul_zero, zero_sub, mul_one, abs_neg, Real.sin_add,
-      (sin_cos_nat_mul_pi i).1, mul_zero, add_zero, abs_mul,
-      (sin_cos_nat_mul_pi i).2, mul_one]
+  have hcos_eq_sin : |Real.cos ((d : ℝ) * θ)| = |Real.sin δ| :=
+    abs_cos_eq_abs_sin_midpoint_shift i ((d : ℝ) * θ)
   set Δ : ℝ := Real.pi * R * ε / (2 * (d : ℝ))
   have hnot_i : x ∉ Ioo (chebRoot c d i - Δ) (chebRoot c d i + Δ) := by
     intro hx_in
     apply hnot
     unfold badSet
     exact Set.mem_biUnion (Finset.mem_range.mpr hi_lt) hx_in
-  have hdist : Δ ≤ |x - chebRoot c d i| := by
-    by_contra hlt
-    push Not at hlt
-    obtain ⟨h1, h2⟩ := abs_lt.mp hlt
-    exact hnot_i ⟨by linarith only [h1], by linarith only [h2]⟩
+  have hdist : Δ ≤ |x - chebRoot c d i| := abs_sub_ge_of_not_mem_Ioo hnot_i
   set θi : ℝ := (2 * (i : ℝ) + 1) * Real.pi / (2 * (d : ℝ))
   have hdiff_cos : |x - chebRoot c d i| = R * |Real.cos θ - Real.cos θi| := by
     have heq : x - chebRoot c d i = R * (Real.cos θ - Real.cos θi) := by
