@@ -41,20 +41,6 @@ sources:
       modulus p without Real.log or Real.rpow.
     license: "unknown"
     author_endorsement: "not-contacted"
-  - title: "Formal Conjectures: Wikipedia/LinearArboricityConjecture.lean"
-    authors:
-      - "The Formal Conjectures Authors"
-    id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/LinearArboricityConjecture.lean"
-    type: "formalization"
-    location: "FormalConjectures/Wikipedia/LinearArboricityConjecture.lean"
-    relationship: "formalizes"
-    note: >-
-      Exact statement of LinearArboricityConjecture.linear_arboricity_conjecture.variants.alon
-      and definitions IsLinearForest, HasLinearForestDecomposition, and linearArboricity
-      over Mathlib4.
-    license: "Apache-2.0"
-    author_endorsement: "not-contacted"
-
 related_formalizations:
   - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/LinearArboricityConjecture.lean"
     relationship: "builds-on"
