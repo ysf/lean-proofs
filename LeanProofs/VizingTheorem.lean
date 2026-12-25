@@ -618,8 +618,8 @@ lemma IsFan.kempeSwap_preserve_take {V : Type*} {G : SimpleGraph V} {k : ℕ}
 we can shift the fan and color `s(x, L[0])`, strictly reducing the set of uncolored edges. -/
 lemma color_of_fan_common_missing {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ} (x : V) :
-    ∀ (L : List V) (c : PartialColoring G k) (d : Fin k)
-      (_hfan : IsFan c x L),
+    ∀ (L : List V) (c : PartialColoring G k) (d : Fin k),
+      IsFan c x L →
       c.IsMissing x d →
       (∀ (h : L.length - 1 < L.length), c.IsMissing L[L.length - 1] d) →
       ∃ c' : PartialColoring G k,
