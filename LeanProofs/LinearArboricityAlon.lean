@@ -96,13 +96,13 @@ private lemma ncard_setOf_eq_card_filter {α : Type*} [Fintype α] (P : α → P
   rw [hset, Set.ncard_coe_finset]
 
 /-- Any subgraph of a linear forest on a finite vertex type is a linear forest. -/
-private lemma isLinearForest_mono {V : Type*} [Finite V] {F₁ F₂ : SimpleGraph V}
+lemma isLinearForest_mono {V : Type*} [Finite V] {F₁ F₂ : SimpleGraph V}
     (hle : F₁ ≤ F₂) (hF₂ : IsLinearForest F₂) : IsLinearForest F₁ := by
   refine ⟨hF₂.1.comap ⟨id, fun h => hle h⟩ Function.injective_id, fun v => ?_⟩
   exact (Set.ncard_le_ncard (fun w hw => hle hw) (Set.toFinite _)).trans (hF₂.2 v)
 
 /-- Pulling back a linear forest along an injective map yields a linear forest. -/
-private lemma isLinearForest_comap {V W : Type*} [Finite W] {F : SimpleGraph W}
+lemma isLinearForest_comap {V W : Type*} [Finite W] {F : SimpleGraph W}
     (hF : IsLinearForest F) {f : V → W} (hf : Function.Injective f) :
     IsLinearForest (F.comap f) := by
   refine ⟨SimpleGraph.IsAcyclic.of_comap ⟨f, hf⟩ hF.1, fun v => ?_⟩
@@ -117,7 +117,7 @@ private lemma isLinearForest_comap {V W : Type*} [Finite W] {F : SimpleGraph W}
 
 /-- A covering of the edges of `G` by `k` linear forests yields a disjoint linear-forest
 decomposition of size `k`, hence `linearArboricity G ≤ k`. -/
-private lemma linearArboricity_le_of_cover {V : Type*} [Finite V] {G : SimpleGraph V} {k : ℕ}
+lemma linearArboricity_le_of_cover {V : Type*} [Finite V] {G : SimpleGraph V} {k : ℕ}
     (D : Fin k → SimpleGraph V) (hD : ∀ i, IsLinearForest (D i))
     (hcov : ∀ u v, G.Adj u v → ∃ i, (D i).Adj u v) :
     linearArboricity G ≤ k := by
@@ -152,7 +152,7 @@ private lemma linearArboricity_le_of_cover {V : Type*} [Finite V] {G : SimpleGra
   exact Nat.sInf_le hdec
 
 /-- Linear arboricity is monotone under injective graph homomorphisms. -/
-private lemma linearArboricity_le_of_hom {V W : Type*} [Finite V] [Finite W]
+lemma linearArboricity_le_of_hom {V W : Type*} [Finite V] [Finite W]
     {G : SimpleGraph V} {H : SimpleGraph W}
     (f : G →g H) (hf : Function.Injective f) {k : ℕ}
     (D : Fin k → SimpleGraph W) (hD : ∀ i, IsLinearForest (D i))
@@ -163,7 +163,7 @@ private lemma linearArboricity_le_of_hom {V W : Type*} [Finite V] [Finite W]
   exact hcov (f u) (f v) (f.map_rel huv)
 
 /-- Every matching (graph in which every vertex has at most one neighbor) is a linear forest. -/
-private lemma isLinearForest_of_deg_le_one {V : Type*} [Finite V] {M : SimpleGraph V}
+lemma isLinearForest_of_deg_le_one {V : Type*} [Finite V] {M : SimpleGraph V}
     (hdeg : ∀ v, (M.neighborSet v).ncard ≤ 1) : IsLinearForest M := by
   refine ⟨?_, fun v => (hdeg v).trans (by omega)⟩
   intro v c hc
@@ -206,7 +206,7 @@ private lemma isLinearForest_of_deg_le_one {V : Type*} [Finite V] {M : SimpleGra
 
 /-- Greedy `(2 * Δ₀ + 1)`-edge-coloring decomposes any finite graph of max degree `≤ Δ₀` into
 `2 * Δ₀ + 1` matchings (hence `2 * Δ₀ + 1` linear forests). -/
-private lemma exists_matching_cover_of_degree_le {V : Type*} [Fintype V] [DecidableEq V]
+lemma exists_matching_cover_of_degree_le {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (Δ₀ : ℕ)
     (hdeg : ∀ v, G.degree v ≤ Δ₀) :
     ∃ D : Fin (2 * Δ₀ + 1) → SimpleGraph V,
@@ -424,7 +424,7 @@ private lemma exists_regular_embedding_aux (D : ℕ) :
     exact ⟨W, hWfin, H, hHdec, g.comp inlHom, hginj.comp Sum.inl_injective, hHreg⟩
 
 /-- Every finite simple graph with all degrees `≤ D` embeds into a `D`-regular finite simple graph. -/
-private lemma exists_regular_embedding {V : Type} [Fintype V] (G : SimpleGraph V)
+lemma exists_regular_embedding {V : Type} [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (D : ℕ) (hle : ∀ v, G.degree v ≤ D) :
     ∃ (W : Type) (_ : Fintype W) (H : SimpleGraph W) (_ : DecidableRel H.Adj)
       (f : G →g H), Function.Injective f ∧ ∀ w, H.degree w = D :=
@@ -684,7 +684,7 @@ private lemma walkDir_path_in_card {V : Type*} [Fintype V] [DecidableEq V] {G : 
       · simp [hza, hzb]
 
 /-- Every finite even-degree simple graph admits a balanced orientation (`outDeg v = inDeg v`). -/
-private lemma exists_balanced_orientation {V : Type*} [Fintype V] [DecidableEq V]
+lemma exists_balanced_orientation {V : Type*} [Fintype V] [DecidableEq V]
     (H : SimpleGraph V) [DecidableRel H.Adj] (heven : ∀ v, Even (H.degree v)) :
     ∃ dir : V → V → Prop,
       (∀ u v, dir u v → ¬ dir v u) ∧
@@ -883,7 +883,7 @@ private lemma exists_balanced_orientation {V : Type*} [Fintype V] [DecidableEq V
       exact hedge ⟨u, v, huv⟩
 
 /-- In a `2 * d`-regular graph, a balanced orientation has `outDeg v = d` and `inDeg v = d`. -/
-private lemma exists_d_regular_orientation {V : Type*} [Fintype V] [DecidableEq V]
+lemma exists_d_regular_orientation {V : Type*} [Fintype V] [DecidableEq V]
     (H : SimpleGraph V) [DecidableRel H.Adj] (d : ℕ) (hreg : ∀ v, H.degree v = 2 * d) :
     ∃ dir : V → V → Prop,
       (∀ u v, dir u v → ¬ dir v u) ∧
@@ -918,7 +918,7 @@ section FiniteProbLLL
 
 /-- Uniform probability on the finite product space `ι → α` defined via `Set.ncard`
 (avoiding any `DecidablePred` diamond). -/
-private noncomputable def uprob {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
+noncomputable def uprob {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
     (A : (ι → α) → Prop) : ℝ :=
   (({ω : ι → α | A ω}).ncard : ℝ) / (Fintype.card (ι → α) : ℝ)
 
@@ -926,31 +926,31 @@ private lemma card_fun_pos {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintyp
     (0 : ℝ) < (Fintype.card (ι → α) : ℝ) := by
   exact_mod_cast Fintype.card_pos (α := ι → α)
 
-private lemma uprob_nonneg {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
+lemma uprob_nonneg {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
     (A : (ι → α) → Prop) : 0 ≤ uprob A := by
   unfold uprob
   positivity
 
-private lemma uprob_congr {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
+lemma uprob_congr {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
     {A B : (ι → α) → Prop} (h : ∀ ω, A ω ↔ B ω) : uprob A = uprob B := by
   unfold uprob
   have hset : {ω : ι → α | A ω} = {ω : ι → α | B ω} := Set.ext h
   rw [hset]
 
-private lemma uprob_mono {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
+lemma uprob_mono {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
     {A B : (ι → α) → Prop} (h : ∀ ω, A ω → B ω) : uprob A ≤ uprob B := by
   unfold uprob
   apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
   exact_mod_cast Set.ncard_le_ncard h (Set.toFinite _)
 
-private lemma uprob_true {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α] [Nonempty α] :
+lemma uprob_true {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α] [Nonempty α] :
     uprob (fun _ : ι → α => True) = 1 := by
   unfold uprob
   have hset : {ω : ι → α | True} = Set.univ := rfl
   rw [hset, Set.ncard_univ, Nat.card_eq_fintype_card,
     div_self (ne_of_gt (card_fun_pos (ι := ι) (α := α)))]
 
-private lemma uprob_pos_iff {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α] [Nonempty α]
+lemma uprob_pos_iff {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α] [Nonempty α]
     (A : (ι → α) → Prop) : 0 < uprob A ↔ ∃ ω : ι → α, A ω := by
   unfold uprob
   rw [div_pos_iff_of_pos_right (card_fun_pos (ι := ι) (α := α))]
@@ -958,7 +958,7 @@ private lemma uprob_pos_iff {ι α : Type*} [Fintype ι] [DecidableEq ι] [Finty
   rw [Set.ncard_pos (Set.toFinite _)]
   rfl
 
-private lemma uprob_compl_and {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
+lemma uprob_compl_and {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
     (A B : (ι → α) → Prop) :
     uprob (fun ω => ¬ A ω ∧ B ω) + uprob (fun ω => A ω ∧ B ω) = uprob B := by
   unfold uprob
@@ -974,7 +974,7 @@ private lemma uprob_compl_and {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fin
     intro ω h1 h2
     exact h1.1 h2.1
 
-private lemma uprob_union_le {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
+lemma uprob_union_le {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
     (A B : (ι → α) → Prop) :
     uprob (fun ω => A ω ∨ B ω) ≤ uprob A + uprob B := by
   unfold uprob
@@ -986,11 +986,11 @@ private lemma uprob_union_le {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fint
   exact Set.ncard_union_le _ _
 
 /-- An event `A` depends only on coordinates in `S : Finset ι`. -/
-private def DependsOn {ι α : Type*} (S : Finset ι) (A : (ι → α) → Prop) : Prop :=
+def DependsOn {ι α : Type*} (S : Finset ι) (A : (ι → α) → Prop) : Prop :=
   ∀ ω₁ ω₂ : ι → α, (∀ i ∈ S, ω₁ i = ω₂ i) → (A ω₁ ↔ A ω₂)
 
 /-- Product-space independence for events depending on disjoint coordinate sets. -/
-private lemma uprob_indep {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α] [Nonempty α]
+lemma uprob_indep {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α] [Nonempty α]
     {S T : Finset ι} {A B : (ι → α) → Prop}
     (hA : DependsOn S A) (hB : DependsOn T B) (hdisj : Disjoint S T) :
     uprob (fun ω => A ω ∧ B ω) = uprob A * uprob B := by
@@ -1062,7 +1062,7 @@ private lemma uprob_indep {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype
     div_mul_div_comm]
 
 /-- Single-coordinate marginal probability on `ι → α`. -/
-private lemma uprob_coord {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α] [Nonempty α]
+lemma uprob_coord {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α] [Nonempty α]
     (i₀ : ι) (P : α → Prop) :
     uprob (fun ω : ι → α => P (ω i₀)) =
       (({a : α | P a}).ncard : ℝ) / (Fintype.card α : ℝ) := by
@@ -1100,7 +1100,7 @@ private lemma uprob_coord {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype
   rw [mul_div_mul_right _ _ (ne_of_gt hg_pos)]
 
 /-- Finite-space **Asymmetric Lovász Local Lemma** (zero measure theory). -/
-private lemma asymmetric_lll {ι α J : Type*}
+lemma asymmetric_lll {ι α J : Type*}
     [Fintype ι] [DecidableEq ι] [Fintype α] [Nonempty α] [Fintype J] [DecidableEq J]
     (A : J → (ι → α) → Prop) (supp : J → Finset ι)
     (hdep : ∀ j, DependsOn (supp j) (A j))
@@ -1268,7 +1268,7 @@ private lemma asymmetric_lll {ι α J : Type*}
   exact ⟨ω, fun j => hω j (Finset.mem_univ j)⟩
 
 /-- Elementary bound `Real.exp 1 ≤ 4` from `Real.add_one_le_exp (-1/2)`. -/
-private lemma exp_one_le_four : Real.exp 1 ≤ 4 := by
+lemma exp_one_le_four : Real.exp 1 ≤ 4 := by
   have h1 : (1 / 2 : ℝ) ≤ Real.exp (-(1 / 2 : ℝ)) := by
     linarith [Real.add_one_le_exp (-(1 / 2 : ℝ))]
   rw [Real.exp_neg] at h1
@@ -1285,7 +1285,7 @@ private lemma exp_one_le_four : Real.exp 1 ≤ 4 := by
   nlinarith
 
 /-- Finite-space **Symmetric Lovász Local Lemma** (`4 * p_bad * (D + 1) ≤ 1`). -/
-private lemma symmetric_lll {ι α J : Type*}
+lemma symmetric_lll {ι α J : Type*}
     [Fintype ι] [DecidableEq ι] [Fintype α] [Nonempty α] [Fintype J] [DecidableEq J]
     (A : J → (ι → α) → Prop) (supp : J → Finset ι)
     (hdep : ∀ j, DependsOn (supp j) (A j))
@@ -1356,7 +1356,7 @@ private lemma symmetric_lll {ι α J : Type*}
       _ ≤ x₀ * ∏ _k ∈ N, (1 - x₀) := mul_le_mul_of_nonneg_left hprod hx0
 
 /-- Elementary quadratic upper bound `exp s ≤ 1 + s + 2 s^2` for `s ≤ 1/2`. -/
-private lemma exp_le_quad {s : ℝ} (hs1 : s ≤ 1 / 2) :
+lemma exp_le_quad {s : ℝ} (hs1 : s ≤ 1 / 2) :
     Real.exp s ≤ 1 + s + 2 * s ^ 2 := by
   have hneg : 1 - s ≤ Real.exp (-s) := by linarith [Real.add_one_le_exp (-s)]
   rw [Real.exp_neg] at hneg
@@ -1370,7 +1370,7 @@ private lemma exp_le_quad {s : ℝ} (hs1 : s ≤ 1 / 2) :
   nlinarith
 
 /-- Elementary Chernoff upper tail for `Bin(|S|, 1 / |α|)` on `ι → α` (zero measure theory). -/
-private lemma chernoff_upper_tail {ι α : Type*}
+lemma chernoff_upper_tail {ι α : Type*}
     [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α] [Nonempty α]
     (S : Finset ι) (r : α) (δ : ℝ) (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1) :
     let μ : ℝ := (S.card : ℝ) / (Fintype.card α : ℝ)
@@ -1667,7 +1667,7 @@ private lemma exists_bipartite_regular_aux (m : ℕ) :
 
 /-- Every `m`-regular finite bipartite relation decomposes into `m` bijective matchings via
 Hall's Marriage Theorem. -/
-private lemma split_regular_bipartite {U : Type*} [Fintype U] :
+lemma split_regular_bipartite {U : Type*} [Fintype U] :
     ∀ (m : ℕ) (R : U → U → Prop),
       (∀ u, ({v : U | R u v}).ncard = m) →
       (∀ v, ({u : U | R u v}).ncard = m) →
