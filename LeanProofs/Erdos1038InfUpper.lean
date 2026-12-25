@@ -52,7 +52,8 @@ namespace Erdos1038
 
 /-! ### Section 1: Elementary Calculus, Trigonometry, and Certified `Real.log` Helpers -/
 
-private lemma le_of_hasDerivAt_nonneg {F F' : ℝ → ℝ} {p q : ℝ} (hpq : p ≤ q)
+/-- Mean-value monotonicity: a function with nonnegative derivative on `(p, q)` satisfies `F p ≤ F q`. -/
+lemma le_of_hasDerivAt_nonneg {F F' : ℝ → ℝ} {p q : ℝ} (hpq : p ≤ q)
     (hc : ContinuousOn F (Icc p q))
     (hd : ∀ x ∈ Ioo p q, HasDerivAt F (F' x) x)
     (hpos : ∀ x ∈ Ioo p q, 0 ≤ F' x) : F p ≤ F q := by
@@ -64,7 +65,8 @@ private lemma le_of_hasDerivAt_nonneg {F F' : ℝ → ℝ} {p q : ℝ} (hpq : p 
       (fun h => h.1) (fun h => by linarith)
     linarith
 
-private lemma le_max_of_hasDerivAt_second_nonneg {F F' F'' : ℝ → ℝ} {p q : ℝ}
+/-- Convexity endpoint maximum: if `F'' ≥ 0` on `(p, q)`, then `F x ≤ max (F p) (F q)` on `[p, q]`. -/
+lemma le_max_of_hasDerivAt_second_nonneg {F F' F'' : ℝ → ℝ} {p q : ℝ}
     (hc : ContinuousOn F (Icc p q))
     (hd1 : ∀ x ∈ Ioo p q, HasDerivAt F (F' x) x)
     (hd2 : ∀ x ∈ Ioo p q, HasDerivAt F' (F'' x) x)
@@ -94,7 +96,8 @@ private lemma le_max_of_hasDerivAt_second_nonneg {F F' F'' : ℝ → ℝ} {p q :
     rw [hslope₃]; exact div_neg_of_neg_of_pos (by linarith) (by linarith)
   exact not_lt_of_ge (hpos c₃ (hsub ⟨hc₃.1.le, hc₃.2.le⟩)) hF''_neg
 
-private lemma min_le_of_hasDerivAt_second_nonpos {F F' F'' : ℝ → ℝ} {p q : ℝ}
+/-- Concavity endpoint minimum: if `F'' ≤ 0` on `(p, q)`, then `min (F p) (F q) ≤ F x` on `[p, q]`. -/
+lemma min_le_of_hasDerivAt_second_nonpos {F F' F'' : ℝ → ℝ} {p q : ℝ}
     (hc : ContinuousOn F (Icc p q))
     (hd1 : ∀ x ∈ Ioo p q, HasDerivAt F (F' x) x)
     (hd2 : ∀ x ∈ Ioo p q, HasDerivAt F' (F'' x) x)
@@ -109,7 +112,8 @@ private lemma min_le_of_hasDerivAt_second_nonpos {F F' F'' : ℝ → ℝ} {p q :
   · exact le_trans (min_le_left _ _) (neg_le_neg_iff.mp h1)
   · exact le_trans (min_le_right _ _) (neg_le_neg_iff.mp h2)
 
-private lemma continuousOn_finset_sum {ι : Type*} (s : Finset ι) {f : ι → ℝ → ℝ} {t : Set ℝ}
+/-- Finite sum of continuous functions on `t` is continuous on `t`. -/
+lemma continuousOn_finset_sum {ι : Type*} (s : Finset ι) {f : ι → ℝ → ℝ} {t : Set ℝ}
     (hf : ∀ i ∈ s, ContinuousOn (f i) t) :
     ContinuousOn (fun x => ∑ i ∈ s, f i x) t := by
   induction s using Finset.cons_induction with
@@ -122,7 +126,8 @@ private lemma continuousOn_finset_sum {ι : Type*} (s : Finset ι) {f : ι → �
     exact (hf a (Finset.mem_cons_self a s)).add
       (ih fun i hi => hf i (Finset.mem_cons_of_mem hi))
 
-private lemma hasDerivAt_finset_sum {ι : Type*} (s : Finset ι) {f : ι → ℝ → ℝ} {f' : ι → ℝ} {x : ℝ}
+/-- Finite sum rule for `HasDerivAt`. -/
+lemma hasDerivAt_finset_sum {ι : Type*} (s : Finset ι) {f : ι → ℝ → ℝ} {f' : ι → ℝ} {x : ℝ}
     (hf : ∀ i ∈ s, HasDerivAt (f i) (f' i) x) :
     HasDerivAt (fun y => ∑ i ∈ s, f i y) (∑ i ∈ s, f' i) x := by
   induction s using Finset.cons_induction with
@@ -708,7 +713,8 @@ private noncomputable def badSet (c : ℝ) (d : ℕ) (ε : ℝ) : Set ℝ :=
     Ioo (chebRoot c d i - Real.pi * ((c + 1) / 2) * ε / (2 * (d : ℝ)))
         (chebRoot c d i + Real.pi * ((c + 1) / 2) * ε / (2 * (d : ℝ)))
 
-private lemma prod_X_sub_C_monic {ι : Type*} (s : Finset ι) (r : ι → ℝ) :
+/-- Finite product of linear monic factors `∏ (X - C (r i))` is monic. -/
+lemma prod_X_sub_C_monic {ι : Type*} (s : Finset ι) (r : ι → ℝ) :
     (∏ i ∈ s, (Polynomial.X - Polynomial.C (r i))).Monic := by
   induction s using Finset.cons_induction with
   | empty => simp [Polynomial.monic_one]
@@ -716,7 +722,8 @@ private lemma prod_X_sub_C_monic {ι : Type*} (s : Finset ι) (r : ι → ℝ) :
     rw [Finset.prod_cons ha]
     exact (Polynomial.monic_X_sub_C (r a)).mul ih
 
-private lemma prod_X_sub_C_natDegree {ι : Type*} (s : Finset ι) (r : ι → ℝ) :
+/-- Degree of a finite product of linear factors `∏ (X - C (r i))` equals `s.card`. -/
+lemma prod_X_sub_C_natDegree {ι : Type*} (s : Finset ι) (r : ι → ℝ) :
     (∏ i ∈ s, (Polynomial.X - Polynomial.C (r i))).natDegree = s.card := by
   induction s using Finset.cons_induction with
   | empty => simp
@@ -727,7 +734,8 @@ private lemma prod_X_sub_C_natDegree {ι : Type*} (s : Finset ι) (r : ι → �
     rw [Polynomial.natDegree_mul h1.ne_zero h2.ne_zero, Polynomial.natDegree_X_sub_C, ih]
     omega
 
-private lemma prod_X_sub_C_roots_card_Icc {ι : Type*} (s : Finset ι) (r : ι → ℝ)
+/-- Root multiplicity count in `[-1, 1]` for a product of linear factors with roots in `[-1, 1]`. -/
+lemma prod_X_sub_C_roots_card_Icc {ι : Type*} (s : Finset ι) (r : ι → ℝ)
     (hr : ∀ i ∈ s, r i ∈ Icc (-1 : ℝ) 1) :
     ((∏ i ∈ s, (Polynomial.X - Polynomial.C (r i))).roots.filter
       fun x => x ∈ Icc (-1 : ℝ) 1).card = s.card := by
@@ -745,7 +753,8 @@ private lemma prod_X_sub_C_roots_card_Icc {ι : Type*} (s : Finset ι) (r : ι �
     rw [ih fun i hi => hr i (Finset.mem_cons_of_mem hi)]
     omega
 
-private lemma chebRoot_mem_Icc {c : ℝ} (hc1 : -1 < c) (hc2 : c ≤ 1) (d i : ℕ) :
+/-- Every shifted Chebyshev root `chebRoot c d i` lies in `[-1, 1]` for `-1 < c ≤ 1`. -/
+lemma chebRoot_mem_Icc {c : ℝ} (hc1 : -1 < c) (hc2 : c ≤ 1) (d i : ℕ) :
     chebRoot c d i ∈ Icc (-1 : ℝ) 1 := by
   unfold chebRoot
   have hcos := Real.neg_one_le_cos ((2 * (i : ℝ) + 1) * Real.pi / (2 * (d : ℝ)))
@@ -753,14 +762,17 @@ private lemma chebRoot_mem_Icc {c : ℝ} (hc1 : -1 < c) (hc2 : c ≤ 1) (d i : �
   have hR : 0 < (c + 1) / 2 := by linarith
   constructor <;> nlinarith
 
-private lemma monicCheb_monic (c : ℝ) (d : ℕ) : (monicCheb c d).Monic :=
+/-- The shifted monic Chebyshev polynomial `monicCheb c d` is monic. -/
+lemma monicCheb_monic (c : ℝ) (d : ℕ) : (monicCheb c d).Monic :=
   prod_X_sub_C_monic (Finset.range d) (chebRoot c d)
 
-private lemma monicCheb_natDegree (c : ℝ) (d : ℕ) : (monicCheb c d).natDegree = d := by
+/-- The shifted monic Chebyshev polynomial `monicCheb c d` has degree `d`. -/
+lemma monicCheb_natDegree (c : ℝ) (d : ℕ) : (monicCheb c d).natDegree = d := by
   unfold monicCheb
   rw [prod_X_sub_C_natDegree, Finset.card_range]
 
-private lemma monicCheb_roots_card_Icc {c : ℝ} (hc1 : -1 < c) (hc2 : c ≤ 1) (d : ℕ) :
+/-- All `d` roots of `monicCheb c d` lie in `[-1, 1]` for `-1 < c ≤ 1`. -/
+lemma monicCheb_roots_card_Icc {c : ℝ} (hc1 : -1 < c) (hc2 : c ≤ 1) (d : ℕ) :
     ((monicCheb c d).roots.filter fun x => x ∈ Icc (-1 : ℝ) 1).card = (monicCheb c d).natDegree := by
   rw [monicCheb_natDegree]
   unfold monicCheb
@@ -814,7 +826,8 @@ private lemma recCheb_coeff_self (c : ℝ) :
         recCheb_coeff_gt c n (n + 2) (by omega)]
       ring
 
-private lemma recCheb_eval_cos (c : ℝ) :
+/-- Trigonometric evaluation of the shifted Chebyshev recurrence `recCheb`. -/
+lemma recCheb_eval_cos (c : ℝ) :
     ∀ (d : ℕ) (θ : ℝ),
       (recCheb c d).eval ((c - 1) / 2 + (c + 1) / 2 * Real.cos θ) =
         ((c + 1) / 4) ^ d * (2 * Real.cos ((d : ℝ) * θ)) := by
@@ -846,7 +859,8 @@ private lemma recCheb_eval_cos (c : ℝ) :
               Real.cos (((n + 1 : ℕ) : ℝ) * θ) - Real.cos ((n : ℝ) * θ))) := by ring
         _ = ((c + 1) / 4) ^ (n + 2) * (2 * Real.cos (((n + 2 : ℕ) : ℝ) * θ)) := by rw [htrig]
 
-private lemma recCheb_eval_cosh (c : ℝ) :
+/-- Hyperbolic/Joukowsky evaluation of the shifted Chebyshev recurrence `recCheb`. -/
+lemma recCheb_eval_cosh (c : ℝ) :
     ∀ (d : ℕ) {w : ℝ}, w ≠ 0 →
       (recCheb c d).eval ((c - 1) / 2 + (c + 1) / 2 * ((w + w⁻¹) / 2)) =
         ((c + 1) / 4) ^ d * (w ^ d + (w⁻¹) ^ d) := by
@@ -1036,7 +1050,8 @@ private lemma abs_eval_monicCheb_ge_outside {c x : ℝ} (hc : -1 < c) {d : ℕ} 
   rw [hpot_eq, Real.exp_nat_mul, Real.exp_log hpos_arg]
   exact hge_pow
 
-private lemma volume_biUnion_finset_le {ι : Type*} (s : Finset ι) (f : ι → Set ℝ) :
+/-- Finite subadditivity of Lebesgue measure over a `Finset`-indexed union. -/
+lemma volume_biUnion_finset_le {ι : Type*} (s : Finset ι) (f : ι → Set ℝ) :
     volume (⋃ i ∈ s, f i) ≤ ∑ i ∈ s, volume (f i) := by
   induction s using Finset.cons_induction with
   | empty => simp
