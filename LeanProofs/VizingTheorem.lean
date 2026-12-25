@@ -61,7 +61,8 @@ open SimpleGraph
 
 /-! ### Elementary Helpers -/
 
-private lemma exists_max_nat {P : ℕ → Prop} (h0 : ∃ n, P n) :
+/-- Any nonempty bounded predicate on `ℕ` attains a maximum. -/
+lemma exists_max_nat {P : ℕ → Prop} (h0 : ∃ n, P n) :
     ∀ N : ℕ, (∀ n, P n → n ≤ N) → ∃ m, P m ∧ ∀ n, P n → n ≤ m
   | 0, hb => by
       obtain ⟨n, hn⟩ := h0
@@ -80,10 +81,12 @@ private lemma option_eq_some_get {α : Type*} :
   | some _, _ => rfl
   | none, h => by simp at h
 
-private def swapFin {k : ℕ} (a b c : Fin k) : Fin k :=
+/-- Transposition swapping `a` and `b` in `Fin k`. -/
+def swapFin {k : ℕ} (a b c : Fin k) : Fin k :=
   if c = a then b else if c = b then a else c
 
-private lemma swapFin_involutive {k : ℕ} (a b c : Fin k) :
+/-- `swapFin a b` is an involution. -/
+lemma swapFin_involutive {k : ℕ} (a b c : Fin k) :
     swapFin a b (swapFin a b c) = c := by
   unfold swapFin
   by_cases hca : c = a
@@ -94,14 +97,17 @@ private lemma swapFin_involutive {k : ℕ} (a b c : Fin k) :
       simp [hca]
     · simp [hca, hcb]
 
-private lemma swapFin_self_left {k : ℕ} (a b : Fin k) : swapFin a b a = b := by
+/-- `swapFin a b` maps `a` to `b`. -/
+lemma swapFin_self_left {k : ℕ} (a b : Fin k) : swapFin a b a = b := by
   simp [swapFin]
 
-private lemma swapFin_self_right {k : ℕ} (a b : Fin k) : swapFin a b b = a := by
+/-- `swapFin a b` maps `b` to `a`. -/
+lemma swapFin_self_right {k : ℕ} (a b : Fin k) : swapFin a b b = a := by
   unfold swapFin
   by_cases h : b = a <;> simp [h]
 
-private lemma swapFin_of_ne {k : ℕ} {a b c : Fin k} (ha : c ≠ a) (hb : c ≠ b) :
+/-- `swapFin a b` fixes every element distinct from `a` and `b`. -/
+lemma swapFin_of_ne {k : ℕ} {a b c : Fin k} (ha : c ≠ a) (hb : c ≠ b) :
     swapFin a b c = c := by
   simp [swapFin, ha, hb]
 
@@ -144,7 +150,7 @@ private lemma swapOpt_of_ne {k : ℕ} {a b : Fin k} {o : Option (Fin k)}
 
 /-- In a graph of maximum degree at most `2`, two paths from `u` to distinct degree-`≤ 1`
 endpoints `b` and `c` cannot both avoid a common neighbor `prev` of `u`. -/
-private lemma fork_with_prev {V : Type*} {K : SimpleGraph V}
+lemma fork_with_prev {V : Type*} {K : SimpleGraph V}
     (hdeg2 : ∀ u v₁ v₂ v₃, K.Adj u v₁ → K.Adj u v₂ → K.Adj u v₃ →
       v₁ = v₂ ∨ v₁ = v₃ ∨ v₂ = v₃)
     {b c : V} (hbc : b ≠ c)
@@ -188,7 +194,7 @@ private lemma fork_with_prev {V : Type*} {K : SimpleGraph V}
 
 /-- Three pairwise distinct vertices of degree at most `1` cannot all lie in the same
 connected component of a graph of maximum degree at most `2`. -/
-private lemma not_reachable_both {V : Type*} {K : SimpleGraph V}
+lemma not_reachable_both {V : Type*} {K : SimpleGraph V}
     (hdeg2 : ∀ u v₁ v₂ v₃, K.Adj u v₁ → K.Adj u v₂ → K.Adj u v₃ →
       v₁ = v₂ ∨ v₁ = v₃ ∨ v₂ = v₃)
     {a b c : V} (hab_ne : a ≠ b) (hac_ne : a ≠ c) (hbc_ne : b ≠ c)
@@ -868,7 +874,8 @@ private lemma exists_total_partialColoring {V : Type*} [Fintype V] [DecidableEq 
         obtain ⟨c₁, hc₁⟩ := extend_one_edge c e₀ he₀
         exact exists_total_partialColoring G n c₁ (by omega)
 
-private lemma edgeColorable_maxDegree_add_one {V : Type*} [Fintype V] [DecidableEq V]
+/-- Every finite simple graph `G` is `(G.maxDegree + 1)`-edge-colorable. -/
+lemma edgeColorable_maxDegree_add_one {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.EdgeColorable (G.maxDegree + 1) := by
   let c0 := PartialColoring.empty G (G.maxDegree + 1)
@@ -908,7 +915,8 @@ private lemma edgeColorable_maxDegree_add_one {V : Type*} [Fintype V] [Decidable
     exact option_eq_some_get (c.color f.val) (hisSome f)
   exact c.proper u v w huv huw hvw _ hce hcf
 
-private lemma maxDegree_le_of_edgeColorable {V : Type*} [Fintype V] [DecidableEq V]
+/-- Every `k`-edge-colorable finite simple graph `G` has maximum degree at most `k`. -/
+lemma maxDegree_le_of_edgeColorable {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] {k : ℕ} (h : G.EdgeColorable k) :
     G.maxDegree ≤ k := by
   obtain ⟨c, hc⟩ := h
