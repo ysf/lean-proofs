@@ -276,8 +276,8 @@ lemma sum_inv_mul_pred_le (z : ℕ) (hz : 2 ≤ z) :
     norm_num
   linarith [show (0 : ℝ) ≤ 1 / (z : ℝ) by positivity]
 
-/-- Upper bound `log (n!) ≤ n * log n` for all `n ≥ 1`. -/
-lemma log_factorial_le (n : ℕ) (_hn : 1 ≤ n) :
+/-- Upper bound `log (n!) ≤ n * log n` for all `n : ℕ`. -/
+lemma log_factorial_le (n : ℕ) :
     Real.log (Nat.factorial n) ≤ n * Real.log n := by
   have h1 : (Nat.factorial n : ℝ) ≤ (n : ℝ) ^ n := by
     exact_mod_cast Nat.factorial_le_pow n
@@ -383,7 +383,7 @@ theorem abs_sum_vonMangoldt_div_sub_log_le (n : ℕ) (hn : 1 ≤ n) :
         rw [Nat.floor_natCast]; ext x; simp; omega]
       rw [Finset.sum_insert (by simp), h0, zero_add]
     linarith
-  have hfl := log_factorial_le n hn
+  have hfl := log_factorial_le n
   have hfg := mul_log_sub_le_log_factorial n hn
   rw [abs_le]
   constructor

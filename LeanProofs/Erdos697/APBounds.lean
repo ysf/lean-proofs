@@ -227,7 +227,7 @@ lemma abs_apSieve_rem_le_one {m : ℕ} (hm : 0 < m) (r X z : ℕ)
 theorem card_ap_coprime_le {m : ℕ} (hm : 0 < m) (r X : ℕ) {z : ℕ} (hz : 1 ≤ z) :
     (((Finset.Icc 1 X).filter (fun b => b ≡ r [MOD m] ∧ (sieveProd m z).Coprime b)).card : ℝ) ≤
       ((X : ℝ) / (m : ℝ)) / SelbergAP.selbergDenom (apSieve m r X z) z + (z : ℝ) ^ 2 := by
-  have hbound := SelbergAP.selberg_upper_bound (apSieve m r X z) hz (by simp [apSieve]; positivity)
+  have hbound := SelbergAP.selberg_upper_bound (apSieve m r X z) hz
     (fun d hd => abs_apSieve_rem_le_one hm r X z hd)
   have hsift : (apSieve m r X z).siftedSum =
       (((Finset.Icc 1 X).filter (fun b => b ≡ r [MOD m] ∧ (sieveProd m z).Coprime b)).card : ℝ) := by

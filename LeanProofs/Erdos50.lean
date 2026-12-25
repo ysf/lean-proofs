@@ -531,7 +531,7 @@ lemma one_sub_inv_prime_pos {p : ℕ} (hp : p.Prime) : (0 : ℝ) < 1 - 1 / (p : 
     linarith
   linarith
 
-lemma one_sub_inv_prime_le_one {p : ℕ} (_hp : p.Prime) : 1 - 1 / (p : ℝ) ≤ 1 := by
+lemma one_sub_inv_prime_le_one (p : ℕ) : 1 - 1 / (p : ℝ) ≤ 1 := by
   have : (0 : ℝ) ≤ 1 / (p : ℝ) := by positivity
   linarith
 
@@ -556,7 +556,7 @@ lemma phiRatioY_pos (y n : ℕ) : 0 < phiRatioY y n := by
 lemma phiRatioY_le_one (y n : ℕ) : phiRatioY y n ≤ 1 := by
   refine finset_prod_le_one _ _ (fun p hp => ?_) (fun p hp => ?_)
   · exact (one_sub_inv_prime_pos (mem_primesLe.mp (Finset.mem_filter.mp hp).1).2).le
-  · exact one_sub_inv_prime_le_one (mem_primesLe.mp (Finset.mem_filter.mp hp).1).2
+  · exact one_sub_inv_prime_le_one p
 
 lemma phiRatioY_antitone {y₁ y₂ : ℕ} (hy : y₁ ≤ y₂) (n : ℕ) :
     phiRatioY y₂ n ≤ phiRatioY y₁ n := by
@@ -571,8 +571,7 @@ lemma phiRatioY_antitone {y₁ y₂ : ℕ} (hy : y₁ ≤ y₂) (n : ℕ) :
     refine finset_prod_le_one _ _ (fun p hp => ?_) (fun p hp => ?_)
     · exact (one_sub_inv_prime_pos
         (mem_primesLe.mp (Finset.mem_filter.mp (Finset.sdiff_subset hp)).1).2).le
-    · exact one_sub_inv_prime_le_one
-        (mem_primesLe.mp (Finset.mem_filter.mp (Finset.sdiff_subset hp)).1).2
+    · exact one_sub_inv_prime_le_one p
   have hbase_nn : 0 ≤ ∏ p ∈ (primesLe y₁).filter (· ∣ n), (1 - 1 / (p : ℝ)) :=
     (phiRatioY_pos y₁ n).le
   nlinarith
@@ -610,7 +609,7 @@ lemma totient_div_le_phiRatioY {n : ℕ} (hn : 1 ≤ n) (y : ℕ) :
   have htail_le : ∏ p ∈ n.primeFactors.filter (fun p => y < p), (1 - 1 / (p : ℝ)) ≤ 1 := by
     refine finset_prod_le_one _ _ (fun p hp => ?_) (fun p hp => ?_)
     · exact (one_sub_inv_prime_pos (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1)).le
-    · exact one_sub_inv_prime_le_one (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1)
+    · exact one_sub_inv_prime_le_one p
   have hbase_nn : 0 ≤ phiRatioY y n := (phiRatioY_pos y n).le
   nlinarith
 

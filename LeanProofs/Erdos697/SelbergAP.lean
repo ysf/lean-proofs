@@ -312,7 +312,7 @@ theorem abs_selbergWeight_le_one (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z) (d
 /-- **General Selberg Upper-Bound Sieve**: if `|s.rem d| ≤ 1` for all `d ∣ s.prodPrimes` and `1 ≤ z`,
     then `s.siftedSum ≤ s.totalMass / selbergDenom s z + (z : ℝ) ^ 2`. -/
 theorem selberg_upper_bound (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
-    (_hX : 0 ≤ s.totalMass) (hrem : ∀ d, d ∣ s.prodPrimes → |s.rem d| ≤ 1) :
+    (hrem : ∀ d, d ∣ s.prodPrimes → |s.rem d| ≤ 1) :
     s.siftedSum ≤ s.totalMass / selbergDenom s z + (z : ℝ) ^ 2 := by
   let w := selbergWeight s z
   have hup := BoundingSieve.upperMoebius_lambdaSquared w (selbergWeight_one s hz)

@@ -371,7 +371,7 @@ lemma smoothPart_dvd (z d : ℕ) : smoothPart z d ∣ d := by
 lemma smoothPart_mul_roughPart (z d : ℕ) : smoothPart z d * roughPart z d = d :=
   Nat.mul_div_cancel' (smoothPart_dvd z d)
 
-lemma smoothPart_primeFactors_le (z : ℕ) {d : ℕ} (_hd : d ≠ 0) :
+lemma smoothPart_primeFactors_le (z d : ℕ) :
     ∀ p ∈ (smoothPart z d).primeFactors, p ≤ z := by
   intro p hp
   have hpr := Nat.prime_of_mem_primeFactors hp
@@ -411,7 +411,7 @@ lemma roughPart_coprime_sieveProd (m z : ℕ) {d : ℕ} (hd : d ≠ 0) :
 lemma smoothPart_coprime_roughPart (z : ℕ) {d : ℕ} (hd : d ≠ 0) :
     (smoothPart z d).Coprime (roughPart z d) :=
   coprime_roughPart_of_dvd_le hd fun p hp hpd =>
-    smoothPart_primeFactors_le z hd p (Nat.mem_primeFactors.mpr ⟨hp, hpd, (smoothPart_pos z d).ne'⟩)
+    smoothPart_primeFactors_le z d p (Nat.mem_primeFactors.mpr ⟨hp, hpd, (smoothPart_pos z d).ne'⟩)
 
 /-- Two-sided log bound for `Nat.log 2 n`: for every `n ≥ 1`,
     `(Nat.log 2 n : ℝ) * log 2 ≤ log n ≤ (Nat.log 2 n + 1 : ℝ) * log 2`. -/
@@ -504,7 +504,7 @@ private lemma sum_divWeight_smoothBad_le {m k L : ℕ}
     have hd0 : d ≠ 0 := by omega
     have hsp_le : smoothPart z d ≤ 2 ^ (k + 1) := (Nat.le_of_dvd (by omega) (smoothPart_dvd z d)).trans hd.1.1.2
     simp only [As, Finset.mem_filter, Finset.mem_Icc]
-    exact ⟨⟨smoothPart_pos z d, hsp_le⟩, smoothPart_primeFactors_le z hd0, hd.2⟩
+    exact ⟨⟨smoothPart_pos z d, hsp_le⟩, smoothPart_primeFactors_le z d, hd.2⟩
   have hsum_a : ∑ d ∈ SmoothBad, divWeight d / (d : ℝ) ≤ ∑ a ∈ As, (2 : ℝ) / (a : ℝ) := by
     rw [← Finset.sum_fiberwise_of_maps_to hmaps_a]
     refine Finset.sum_le_sum fun a ha => ?_
@@ -786,7 +786,7 @@ private lemma sum_divWeight_main_le {m k L : ℕ}
       rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, hmod]
       simp
     simp only [Am, Finset.mem_filter, Finset.mem_Icc]
-    exact ⟨⟨smoothPart_pos z d, hd.2⟩, smoothPart_primeFactors_le z hd0, hd_cop.coprime_dvd_left (smoothPart_dvd z d)⟩
+    exact ⟨⟨smoothPart_pos z d, hd.2⟩, smoothPart_primeFactors_le z d, hd_cop.coprime_dvd_left (smoothPart_dvd z d)⟩
   have : NeZero m := ⟨by omega⟩
   have hfiber_m : ∀ a ∈ Am,
       ∑ d ∈ Main.filter (fun d => smoothPart z d = a), divWeight d / (d : ℝ) ≤
