@@ -2148,6 +2148,79 @@ private lemma continuousOn_gPoly_sub_sinEnv (m : ℕ) (ε : Fin (m + 1) → Bool
     linarith
   exact h1.sub h2
 
+/-- If `φ` is continuous on `[a, b]` (`a < b`) and never vanishes on `(a, b)`, then `φ` has
+constant strict sign on `(a, b)`. -/
+lemma continuousOn_sign_dichotomy_Ioo {a b : ℝ} {φ : ℝ → ℝ}
+    (hab : a < b) (hcont : ContinuousOn φ (Icc a b)) (hne : ∀ x ∈ Ioo a b, φ x ≠ 0) :
+    (∀ x ∈ Ioo a b, 0 < φ x) ∨ (∀ x ∈ Ioo a b, φ x < 0) := by
+  obtain ⟨x₀, hx₀⟩ := Set.nonempty_Ioo.mpr hab
+  rcases lt_or_gt_of_ne (hne x₀ hx₀) with hneg | hpos
+  · right
+    intro x hx
+    by_contra hge
+    have hpos' : 0 < φ x := lt_of_le_of_ne (not_lt.mp hge) (hne x hx).symm
+    rcases le_total x₀ x with hxx | hxx
+    · obtain ⟨c, hc_mem, hc0⟩ := intermediate_value_Icc hxx
+        (hcont.mono (Icc_subset_Icc hx₀.1.le hx.2.le)) ⟨hneg.le, hpos'.le⟩
+      exact hne c ⟨hx₀.1.trans_le hc_mem.1, hc_mem.2.trans_lt hx.2⟩ hc0
+    · obtain ⟨c, hc_mem, hc0⟩ := intermediate_value_Icc' hxx
+        (hcont.mono (Icc_subset_Icc hx.1.le hx₀.2.le)) ⟨hneg.le, hpos'.le⟩
+      exact hne c ⟨hx.1.trans_le hc_mem.1, hc_mem.2.trans_lt hx₀.2⟩ hc0
+  · left
+    intro x hx
+    by_contra hle
+    have hneg' : φ x < 0 := lt_of_le_of_ne (not_lt.mp hle) (hne x hx)
+    rcases le_total x x₀ with hxx | hxx
+    · obtain ⟨c, hc_mem, hc0⟩ := intermediate_value_Icc hxx
+        (hcont.mono (Icc_subset_Icc hx.1.le hx₀.2.le)) ⟨hneg'.le, hpos.le⟩
+      exact hne c ⟨hx.1.trans_le hc_mem.1, hc_mem.2.trans_lt hx₀.2⟩ hc0
+    · obtain ⟨c, hc_mem, hc0⟩ := intermediate_value_Icc' hxx
+        (hcont.mono (Icc_subset_Icc hx₀.1.le hx.2.le)) ⟨hneg'.le, hpos.le⟩
+      exact hne c ⟨hx₀.1.trans_le hc_mem.1, hc_mem.2.trans_lt hx.2⟩ hc0
+
+/-- For a strictly increasing grid `u : Fin (K + 1) → ℝ`, the sum of lengths of open subintervals
+`(u j.castSucc, u j.succ)` indexed by `s ⊆ Fin K` whose union lies inside a finite-measure set `B`
+is bounded above by `(volume B).toReal`. -/
+lemma sum_sorted_Ioo_lengths_le_volume_toReal {K : ℕ} {u : Fin (K + 1) → ℝ}
+    (hu_mono : StrictMono u) (s : Finset (Fin K)) {B : Set ℝ}
+    (hB_lt_top : volume B ≠ ⊤)
+    (hsub : (⋃ j ∈ s, Ioo (u j.castSucc) (u j.succ)) ⊆ B) :
+    ∑ j ∈ s, (u j.succ - u j.castSucc) ≤ (volume B).toReal := by
+  have hdisj : Set.PairwiseDisjoint (s : Set (Fin K)) (fun j => Ioo (u j.castSucc) (u j.succ)) := by
+    intro j₁ _ j₂ _ hne
+    rw [Function.onFun, Set.disjoint_left]
+    intro x hx1 hx2
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · have hle : u j₁.succ ≤ u j₂.castSucc := hu_mono.monotone (by
+        change j₁.val + 1 ≤ j₂.val; exact Nat.succ_le_of_lt hlt)
+      linarith [hx1.2, hx2.1]
+    · have hle : u j₂.succ ≤ u j₁.castSucc := hu_mono.monotone (by
+        change j₂.val + 1 ≤ j₁.val; exact Nat.succ_le_of_lt hgt)
+      linarith [hx2.2, hx1.1]
+  have hmeas_sum : (∑ j ∈ s, volume (Ioo (u j.castSucc) (u j.succ))) ≤ volume B := by
+    rw [← measure_biUnion_finset hdisj (fun j _ => measurableSet_Ioo)]
+    exact measure_mono hsub
+  have hsum_eq : ∑ j ∈ s, volume (Ioo (u j.castSucc) (u j.succ)) =
+      ENNReal.ofReal (∑ j ∈ s, (u j.succ - u j.castSucc)) := by
+    rw [ENNReal.ofReal_sum_of_nonneg
+      (fun j _ => sub_nonneg.mpr (hu_mono (Fin.castSucc_lt_succ (i := j))).le)]
+    refine Finset.sum_congr rfl fun j _ => Real.volume_Ioo
+  rw [hsum_eq] at hmeas_sum
+  exact (ENNReal.ofReal_le_iff_le_toReal hB_lt_top).mp hmeas_sum
+
+/-- Finite union subadditivity for `Set.ncard`. -/
+lemma ncard_biUnion_finset_le_sum {ι α : Type*} (s : Finset ι) (Z : ι → Set α) :
+    (⋃ j ∈ s, Z j).ncard ≤ ∑ j ∈ s, (Z j).ncard := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a s ha ih =>
+    rw [Finset.sum_insert ha]
+    have hEq : (⋃ j ∈ insert a s, Z j) = Z a ∪ ⋃ j ∈ s, Z j := by
+      ext x; simp [Finset.mem_insert]
+    rw [hEq]
+    exact (Set.ncard_union_le _ _).trans (Nat.add_le_add_left ih _)
+
 private lemma zeros_Icc_a0_pi_bound {M m : ℕ} (ε : Fin (m + 1) → Bool)
     (hM : 2 ^ 20 ≤ M) (hmM : (m : ℝ) + 1 ≤ (M : ℝ))
     (hm_small : 65536 * ((m : ℝ) + 1) ^ 5 ≤ (M : ℝ) ^ 4) :
@@ -2253,41 +2326,12 @@ private lemma zeros_Icc_a0_pi_bound {M m : ℕ} (ε : Fin (m + 1) → Bool)
     have hlt2 : i < j.succ := hu_mono.lt_iff_lt.mp (hi'.symm ▸ hx.2)
     have : j.val < i.val ∧ i.val < j.val + 1 := ⟨hlt1, hlt2⟩
     omega
-  have hI_dichot : ∀ j : Fin K, (∀ x ∈ I j, 0 < φ x) ∨ (∀ x ∈ I j, φ x < 0) := by
-    intro j
-    have hcont : ContinuousOn φ (Icc (u j.castSucc) (u j.succ)) :=
-      continuousOn_gPoly_sub_sinEnv m ε
+  have hI_dichot : ∀ j : Fin K, (∀ x ∈ I j, 0 < φ x) ∨ (∀ x ∈ I j, φ x < 0) := fun j =>
+    continuousOn_sign_dichotomy_Ioo (hu_mono (Fin.castSucc_lt_succ (i := j)))
+      (continuousOn_gPoly_sub_sinEnv m ε
         (lt_of_lt_of_le ha₀_pos (hF_sub _ (hu_mem j.castSucc)).1)
-        (hF_sub _ (hu_mem j.succ)).2
-    have hne : (I j).Nonempty := Set.nonempty_Ioo.mpr (hu_mono (Fin.castSucc_lt_succ (i := j)))
-    obtain ⟨x₀, hx₀⟩ := hne
-    rcases lt_or_gt_of_ne (hI_no_bd j x₀ hx₀) with hneg | hpos
-    · right
-      intro x hx
-      by_contra hge
-      have hpos' : 0 < φ x := lt_of_le_of_ne (not_lt.mp hge) (hI_no_bd j x hx).symm
-      rcases le_total x₀ x with hxx | hxx
-      · have h0mem : (0 : ℝ) ∈ Icc (φ x₀) (φ x) := ⟨hneg.le, hpos'.le⟩
-        have hsub : Icc x₀ x ⊆ Icc (u j.castSucc) (u j.succ) := Icc_subset_Icc hx₀.1.le hx.2.le
-        obtain ⟨c, hc_mem, hc0⟩ := intermediate_value_Icc hxx (hcont.mono hsub) h0mem
-        exact hI_no_bd j c ⟨hx₀.1.trans_le hc_mem.1, hc_mem.2.trans_lt hx.2⟩ hc0
-      · have h0mem : (0 : ℝ) ∈ Icc (φ x₀) (φ x) := ⟨hneg.le, hpos'.le⟩
-        have hsub : Icc x x₀ ⊆ Icc (u j.castSucc) (u j.succ) := Icc_subset_Icc hx.1.le hx₀.2.le
-        obtain ⟨c, hc_mem, hc0⟩ := intermediate_value_Icc' hxx (hcont.mono hsub) h0mem
-        exact hI_no_bd j c ⟨hx.1.trans_le hc_mem.1, hc_mem.2.trans_lt hx₀.2⟩ hc0
-    · left
-      intro x hx
-      by_contra hle
-      have hneg' : φ x < 0 := lt_of_le_of_ne (not_lt.mp hle) (hI_no_bd j x hx)
-      rcases le_total x x₀ with hxx | hxx
-      · have h0mem : (0 : ℝ) ∈ Icc (φ x) (φ x₀) := ⟨hneg'.le, hpos.le⟩
-        have hsub : Icc x x₀ ⊆ Icc (u j.castSucc) (u j.succ) := Icc_subset_Icc hx.1.le hx₀.2.le
-        obtain ⟨c, hc_mem, hc0⟩ := intermediate_value_Icc hxx (hcont.mono hsub) h0mem
-        exact hI_no_bd j c ⟨hx.1.trans_le hc_mem.1, hc_mem.2.trans_lt hx₀.2⟩ hc0
-      · have h0mem : (0 : ℝ) ∈ Icc (φ x) (φ x₀) := ⟨hneg'.le, hpos.le⟩
-        have hsub : Icc x₀ x ⊆ Icc (u j.castSucc) (u j.succ) := Icc_subset_Icc hx₀.1.le hx.2.le
-        obtain ⟨c, hc_mem, hc0⟩ := intermediate_value_Icc' hxx (hcont.mono hsub) h0mem
-        exact hI_no_bd j c ⟨hx₀.1.trans_le hc_mem.1, hc_mem.2.trans_lt hx.2⟩ hc0
+        (hF_sub _ (hu_mem j.succ)).2)
+      (hI_no_bd j)
   let goodIdx : Finset (Fin K) := Finset.univ.filter (fun j => ∀ x ∈ I j, φ x < 0)
   let Zj : Fin K → Set ℝ := fun j => {x : ℝ | x ∈ I j ∧ dirichletSum M x - gPoly m ε x = 0}
   have hZj_empty : ∀ j : Fin K, j ∉ goodIdx → Zj j = ∅ := by
@@ -2347,43 +2391,13 @@ private lemma zeros_Icc_a0_pi_bound {M m : ℕ} (ε : Fin (m + 1) → Bool)
       have hx_lo : a₀ < x := (hF_sub _ (hu_mem j.castSucc)).1.trans_lt hxI.1
       have hx_hi : x ≤ π := hxI.2.le.trans (hF_sub _ (hu_mem j.succ)).2
       exact ⟨⟨ha₀_pos.trans hx_lo, hx_hi⟩, sub_neg.mp hφ_neg⟩
-    have hdisj : Set.PairwiseDisjoint (goodIdx : Set (Fin K)) I := by
-      intro j₁ _ j₂ _ hne
-      rw [Function.onFun, Set.disjoint_left]
-      intro x hx1 hx2
-      rcases lt_or_gt_of_ne hne with hlt | hgt
-      · have hle : u j₁.succ ≤ u j₂.castSucc := hu_mono.monotone (by
-          change j₁.val + 1 ≤ j₂.val; exact Nat.succ_le_of_lt hlt)
-        linarith [hx1.2, hx2.1]
-      · have hle : u j₂.succ ≤ u j₁.castSucc := hu_mono.monotone (by
-          change j₂.val + 1 ≤ j₁.val; exact Nat.succ_le_of_lt hgt)
-        linarith [hx2.2, hx1.1]
-    have hmeas_sum : (∑ j ∈ goodIdx, volume (I j)) ≤ volume (badSet m ε) := by
-      rw [← measure_biUnion_finset hdisj (fun j _ => measurableSet_Ioo)]
-      exact measure_mono hsub_bad
     have hbad_lt_top : volume (badSet m ε) ≠ ⊤ := by
       refine ne_top_of_le_ne_top (b := volume (Ioc (0 : ℝ) π)) ?_ (measure_mono fun _ hx => hx.1)
       rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top
-    have hsum_eq : ∑ j ∈ goodIdx, volume (I j) =
-        ENNReal.ofReal (∑ j ∈ goodIdx, (u j.succ - u j.castSucc)) := by
-      rw [ENNReal.ofReal_sum_of_nonneg (fun j _ => sub_nonneg.mpr (hu_mono (Fin.castSucc_lt_succ (i := j))).le)]
-      refine Finset.sum_congr rfl fun j _ => Real.volume_Ioo
-    rw [hsum_eq] at hmeas_sum
-    exact (ENNReal.ofReal_le_iff_le_toReal hbad_lt_top).mp hmeas_sum
+    exact sum_sorted_Ioo_lengths_le_volume_toReal hu_mono goodIdx hbad_lt_top hsub_bad
   -- Sum ncard over goodIdx
-  have hbi_ncard : (⋃ j ∈ goodIdx, Zj j).ncard ≤ ∑ j ∈ goodIdx, (Zj j).ncard := by
-    have hrec : ∀ s : Finset (Fin K),
-        (⋃ j ∈ s, Zj j).ncard ≤ ∑ j ∈ s, (Zj j).ncard := by
-      intro s
-      induction s using Finset.induction_on with
-      | empty => simp
-      | @insert a s ha ih =>
-        rw [Finset.sum_insert ha]
-        have hEq : (⋃ j ∈ insert a s, Zj j) = Zj a ∪ ⋃ j ∈ s, Zj j := by
-          ext x; simp [Finset.mem_insert]
-        rw [hEq]
-        exact (Set.ncard_union_le _ _).trans (Nat.add_le_add_left ih _)
-    exact hrec goodIdx
+  have hbi_ncard : (⋃ j ∈ goodIdx, Zj j).ncard ≤ ∑ j ∈ goodIdx, (Zj j).ncard :=
+    ncard_biUnion_finset_le_sum goodIdx Zj
   have hS_ncard : S.ncard ≤ F.card + ∑ j ∈ goodIdx, (Zj j).ncard := by
     calc S.ncard ≤ ((F : Set ℝ) ∪ ⋃ j ∈ goodIdx, Zj j).ncard := Set.ncard_le_ncard hcov hunion_fin
       _ ≤ (F : Set ℝ).ncard + (⋃ j ∈ goodIdx, Zj j).ncard := Set.ncard_union_le _ _
