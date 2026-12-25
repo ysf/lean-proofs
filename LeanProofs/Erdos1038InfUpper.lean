@@ -135,7 +135,8 @@ private lemma hasDerivAt_finset_sum {ι : Type*} (s : Finset ι) {f : ι → ℝ
     exact (hf a (Finset.mem_cons_self a s)).add
       (ih fun i hi => hf i (Finset.mem_cons_of_mem hi))
 
-private lemma abs_cos_sub_cos_le (a b : ℝ) : |Real.cos a - Real.cos b| ≤ |a - b| := by
+/-- 1-Lipschitz bound for `Real.cos`: `|cos a - cos b| ≤ |a - b|`. -/
+lemma abs_cos_sub_cos_le (a b : ℝ) : |Real.cos a - Real.cos b| ≤ |a - b| := by
   have hlt : ∀ u v : ℝ, u < v → |Real.cos v - Real.cos u| ≤ v - u := by
     intro u v huv
     obtain ⟨c, _, hslope⟩ := exists_hasDerivAt_eq_slope Real.cos (fun t => -Real.sin t) huv
@@ -153,7 +154,8 @@ private lemma abs_cos_sub_cos_le (a b : ℝ) : |Real.cos a - Real.cos b| ≤ |a 
   · rw [abs_of_pos (sub_pos.mpr hba)]
     exact hlt b a hba
 
-private lemma jordan_sin_nonneg {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ Real.pi / 2) :
+/-- Jordan's inequality on `[0, π / 2]`: `(2 / π) * u ≤ sin u`. -/
+lemma jordan_sin_nonneg {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ Real.pi / 2) :
     (2 / Real.pi) * u ≤ Real.sin u := by
   let F : ℝ → ℝ := fun t => Real.sin t - (2 / Real.pi) * t
   let F' : ℝ → ℝ := fun t => Real.cos t - 2 / Real.pi
@@ -182,7 +184,8 @@ private lemma jordan_sin_nonneg {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ Real.pi /
   dsimp only [F] at hmin
   linarith only [hmin]
 
-private lemma jordan_abs_sin {u : ℝ} (hu : |u| ≤ Real.pi / 2) :
+/-- Symmetric Jordan inequality on `[-π / 2, π / 2]`: `(2 / π) * |u| ≤ |sin u|`. -/
+lemma jordan_abs_sin {u : ℝ} (hu : |u| ≤ Real.pi / 2) :
     (2 / Real.pi) * |u| ≤ |Real.sin u| := by
   have hnonneg : (2 / Real.pi) * |u| ≤ Real.sin |u| :=
     jordan_sin_nonneg (abs_nonneg u) hu
@@ -293,13 +296,16 @@ private lemma negRat_le_negRat {n1 d1 n2 d2 : ℕ} (h : 0 < d1 ∧ 0 < d2 ∧ n2
   unfold negRat
   linarith only [hdiv]
 
-private noncomputable def logLo3Poly (y : ℝ) : ℝ :=
+/-- Degree-5 odd Taylor lower approximant for `log ((1 + y) / (1 - y))`. -/
+noncomputable def logLo3Poly (y : ℝ) : ℝ :=
   2 * (y + y ^ 3 / 3 + y ^ 5 / 5)
 
-private noncomputable def logHi2Poly (y : ℝ) : ℝ :=
+/-- Rational upper approximant for `log ((1 + y) / (1 - y))` on `[0, 1)`. -/
+noncomputable def logHi2Poly (y : ℝ) : ℝ :=
   2 * (y + y ^ 3 / 3 + y ^ 5 / (5 * (1 - y ^ 2)))
 
-private lemma hasDerivAt_log_one_add_div_one_sub {y : ℝ} (hy0 : -1 < y) (hy1 : y < 1) :
+/-- Derivative of `t ↦ log ((1 + t) / (1 - t))` on `(-1, 1)`. -/
+lemma hasDerivAt_log_one_add_div_one_sub {y : ℝ} (hy0 : -1 < y) (hy1 : y < 1) :
     HasDerivAt (fun t : ℝ => Real.log ((1 + t) / (1 - t))) (2 / (1 - y ^ 2)) y := by
   have h1p : 1 + y ≠ 0 := by linarith
   have h1m : 1 - y ≠ 0 := by linarith
@@ -314,7 +320,8 @@ private lemma hasDerivAt_log_one_add_div_one_sub {y : ℝ} (hy0 : -1 < y) (hy1 :
     field_simp [h1p, h1m, h1m2]; ring]
   exact hdiv.log hq_ne
 
-private lemma logLo3Poly_le_log {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
+/-- Certified lower bound `logLo3Poly y ≤ log ((1 + y) / (1 - y))` for `y ∈ [0, 1)`. -/
+lemma logLo3Poly_le_log {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
     logLo3Poly y ≤ Real.log ((1 + y) / (1 - y)) := by
   let F : ℝ → ℝ := fun t => Real.log ((1 + t) / (1 - t)) - logLo3Poly t
   let F' : ℝ → ℝ := fun t => 2 * t ^ 6 / (1 - t ^ 2)
@@ -346,7 +353,8 @@ private lemma logLo3Poly_le_log {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
       exact div_nonneg (by positivity) hden.le)
   linarith
 
-private lemma log_le_logHi2Poly {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
+/-- Certified upper bound `log ((1 + y) / (1 - y)) ≤ logHi2Poly y` for `y ∈ [0, 1)`. -/
+lemma log_le_logHi2Poly {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
     Real.log ((1 + y) / (1 - y)) ≤ logHi2Poly y := by
   let F : ℝ → ℝ := fun t => logHi2Poly t - Real.log ((1 + t) / (1 - t))
   let F' : ℝ → ℝ := fun t => 4 * t ^ 6 / (5 * (1 - t ^ 2) ^ 2)
@@ -674,13 +682,16 @@ private lemma log_abs_posRat_sub_one_ge (xn xd an : ℕ) {b : ℝ}
 
 /-! ### Section 2: Monic Shifted Chebyshev Polynomials and Exact Bounds -/
 
-private noncomputable def chebRoot (c : ℝ) (d i : ℕ) : ℝ :=
+/-- Shifted Chebyshev node `i` of degree `d` on `[-1, c]`. -/
+noncomputable def chebRoot (c : ℝ) (d i : ℕ) : ℝ :=
   (c - 1) / 2 + (c + 1) / 2 * Real.cos ((2 * (i : ℝ) + 1) * Real.pi / (2 * (d : ℝ)))
 
-private noncomputable def monicCheb (c : ℝ) (d : ℕ) : Polynomial ℝ :=
+/-- Monic shifted Chebyshev polynomial of degree `d` on `[-1, c]` in factored root form. -/
+noncomputable def monicCheb (c : ℝ) (d : ℕ) : Polynomial ℝ :=
   ∏ i ∈ Finset.range d, (Polynomial.X - Polynomial.C (chebRoot c d i))
 
-private noncomputable def recCheb (c : ℝ) : ℕ → Polynomial ℝ
+/-- Three-term recurrence for the shifted Chebyshev polynomial on `[-1, c]`. -/
+noncomputable def recCheb (c : ℝ) : ℕ → Polynomial ℝ
   | 0 => Polynomial.C 2
   | 1 => Polynomial.X - Polynomial.C ((c - 1) / 2)
   | n + 2 => (Polynomial.X - Polynomial.C ((c - 1) / 2)) * recCheb c (n + 1) -
@@ -866,7 +877,8 @@ private lemma recCheb_eval_cosh (c : ℝ) :
               (w ^ n + (w⁻¹) ^ n)) := by ring
         _ = ((c + 1) / 4) ^ (n + 2) * (w ^ (n + 2) + (w⁻¹) ^ (n + 2)) := by rw [halg]
 
-private lemma monicCheb_eq_recCheb {c : ℝ} (hc : -1 < c) {d : ℕ} (hd : 1 ≤ d) :
+/-- Equivalence of the factored root form `monicCheb` and the three-term recurrence `recCheb`. -/
+lemma monicCheb_eq_recCheb {c : ℝ} (hc : -1 < c) {d : ℕ} (hd : 1 ≤ d) :
     monicCheb c d = recCheb c d := by
   let D : Polynomial ℝ := monicCheb c d - recCheb c d
   have hD_coeff : ∀ k : ℕ, d ≤ k → D.coeff k = 0 := by
