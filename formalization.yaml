@@ -22,19 +22,49 @@ classification:
   msc2020: ["05C15"]
 
 sources:
+  - title: "A constructive proof of Vizing's theorem"
+    authors:
+      - "Jayadev Misra"
+      - "David Gries"
+    id: "https://doi.org/10.1016/0020-0190(92)90041-S"
+    type: "paper"
+    location: "Information Processing Letters 41(3), 131-133 (1992)"
+    relationship: "adapts"
+    note: >-
+      Adapts the Misra-Gries constructive maximal-fan and single Kempe (c₀, d)-chain
+      recoloring proof of Vizing's theorem to a self-contained Lean 4 formalization in
+      LeanProofs/VizingTheorem.lean (sections 'Partial Proper Edge Colorings',
+      'Kempe (a, b)-Subgraph and Component Swap', and 'Vizing Fans and One-Edge
+      Extension'). Instead of explicit alternating-path list construction, the Kempe
+      component endpoint dichotomy is proved via a direct structural path-fork
+      impossibility lemma on subgraphs of maximum degree at most 2 (section
+      'Degree-≤2 Kempe Component Lemma').
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Graph Theory (5th edition)"
+    authors:
+      - "Reinhard Diestel"
+    id: "https://doi.org/10.1007/978-3-662-53622-3"
+    type: "book"
+    location: "Chapter 5, Section 5.3 ('Colouring edges', Theorem 5.3.2), Springer (2017)"
+    relationship: "background"
+    note: >-
+      General textbook background for Vizing's theorem Δ(G) ≤ χ'(G) ≤ Δ(G) + 1 and
+      the standard partial-coloring fan-shifting presentation.
+    license: "unknown"
+    author_endorsement: "not-contacted"
   - title: "On an estimate of the chromatic class of a p-graph"
     authors:
       - "V. G. Vizing"
-    id: "https://en.wikipedia.org/wiki/Vizing%27s_theorem"
+    id: "https://zbmath.org/?q=an:0195.25702"
     type: "paper"
-    location: "Diskret. Analiz 3, 25–30 (1964)"
-    relationship: "adapts"
+    location: "Diskret. Analiz 3, 25-30 (1964); MR0180505; Zbl 0195.25702"
+    relationship: "background"
     note: >-
-      Adapts Vizing's 1964 fan-shifting and Kempe-chain proof of Δ(G) ≤ χ'(G) ≤ Δ(G) + 1
-      to a self-contained Lean 4 formalization in LeanProofs/VizingTheorem.lean, working
-      with partial colorings on the fixed graph G and proving the Kempe-component endpoint
-      dichotomy via a direct structural path-fork impossibility lemma on degree-≤-2
-      subgraphs instead of explicit alternating-path list manipulation.
+      General historical background: original 1964 proof of Vizing's theorem for
+      multigraphs (χ'(G) ≤ Δ(G) + p). The constructive simple-graph proof adapted in
+      LeanProofs/VizingTheorem.lean follows the Misra-Gries (1992) maximal-fan
+      formulation rather than Vizing's original Russian text.
     license: "unknown"
     author_endorsement: "not-contacted"
 related_formalizations:
