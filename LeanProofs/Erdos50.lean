@@ -72,7 +72,7 @@ open scoped BigOperators Classical
 /-! ### Part 1: Basic Finset and Periodic Density Helpers -/
 
 /-- Product of numbers in `[0, 1]` is at most `1`. -/
-private lemma finset_prod_le_one {ι : Type*} (s : Finset ι) (f : ι → ℝ)
+lemma finset_prod_le_one {ι : Type*} (s : Finset ι) (f : ι → ℝ)
     (h0 : ∀ i ∈ s, 0 ≤ f i) (h1 : ∀ i ∈ s, f i ≤ 1) :
     ∏ i ∈ s, f i ≤ 1 := by
   induction s using Finset.induction_on with
@@ -89,7 +89,7 @@ private lemma finset_prod_le_one {ι : Type*} (s : Finset ι) (f : ι → ℝ)
     nlinarith
 
 /-- Rewrite `partialDensity` on `ℕ` in terms of `Finset.range` filtering. -/
-private lemma partialDensity_eq_filter_card (S : Set ℕ) (b : ℕ) :
+lemma partialDensity_eq_filter_card (S : Set ℕ) (b : ℕ) :
     S.partialDensity Set.univ b =
       (((Finset.range b).filter (· ∈ S)).card : ℝ) / (b : ℝ) := by
   simp only [Set.partialDensity, Set.inter_univ, Set.univ_inter]
@@ -102,7 +102,7 @@ private lemma partialDensity_eq_filter_card (S : Set ℕ) (b : ℕ) :
   rw [h1, Set.ncard_coe_finset, h2]
 
 /-- Exact block counting for an `L`-periodic subset of `ℕ`. -/
-private lemma periodic_blocks_card {S : Set ℕ} {L : ℕ}
+lemma periodic_blocks_card {S : Set ℕ} {L : ℕ}
     (hper : ∀ n : ℕ, n + L ∈ S ↔ n ∈ S) (m : ℕ) :
     ((Finset.range (m * L)).filter (· ∈ S)).card =
       m * ((Finset.range L).filter (· ∈ S)).card := by
@@ -155,7 +155,7 @@ private lemma periodic_blocks_card {S : Set ℕ} {L : ℕ}
     ring
 
 /-- Explicit lower and upper bounds on `partialDensity` of an `L`-periodic set. -/
-private lemma partialDensity_periodic_bounds {S : Set ℕ} {L : ℕ} (hL : 0 < L)
+lemma partialDensity_periodic_bounds {S : Set ℕ} {L : ℕ} (hL : 0 < L)
     (hper : ∀ n : ℕ, n + L ∈ S ↔ n ∈ S) {b : ℕ} (hb : 1 ≤ b) :
     (((Finset.range L).filter (· ∈ S)).card : ℝ) / (L : ℝ) - (L : ℝ) / (b : ℝ) ≤
       S.partialDensity Set.univ b ∧
@@ -235,7 +235,7 @@ private lemma partialDensity_periodic_bounds {S : Set ℕ} {L : ℕ} (hL : 0 < L
 
 /-- If `Nat.Coprime p M` and `f₁`, `f₂` are periodic modulo `p` and `M` respectively, then
     `∑ n ∈ range (p * M), f₁ n * f₂ n = (∑ a ∈ range p, f₁ a) * (∑ b ∈ range M, f₂ b)`. -/
-private lemma sum_range_mul_of_coprime {p M : ℕ} (hp : 0 < p) (hM : 0 < M) (hcop : p.Coprime M)
+lemma sum_range_mul_of_coprime {p M : ℕ} (hp : 0 < p) (hM : 0 < M) (hcop : p.Coprime M)
     (f₁ f₂ : ℕ → ℝ) (hf₁ : ∀ a b : ℕ, a ≡ b [MOD p] → f₁ a = f₁ b)
     (hf₂ : ∀ a b : ℕ, a ≡ b [MOD M] → f₂ a = f₂ b) :
     ∑ n ∈ Finset.range (p * M), f₁ n * f₂ n =
@@ -282,7 +282,7 @@ private lemma sum_range_mul_of_coprime {p M : ℕ} (hp : 0 < p) (hM : 0 < M) (hc
 /-! ### Part 3: Elementary Divergence of `∑_{p > M} 1 / p` -/
 
 /-- Number of multiples of `d ≥ 1` in `Finset.Icc 1 N` is at most `N / d`. -/
-private lemma card_Icc_multiples_le (N d : ℕ) (hd : 1 ≤ d) :
+lemma card_Icc_multiples_le (N d : ℕ) (hd : 1 ≤ d) :
     ((Finset.Icc 1 N).filter (fun n => d ∣ n)).card ≤ N / d := by
   have hsub : (Finset.Icc 1 N).filter (fun n => d ∣ n) ⊆
       (Finset.Icc 1 (N / d)).image (fun k => k * d) := by
@@ -303,7 +303,7 @@ private lemma card_Icc_multiples_le (N d : ℕ) (hd : 1 ≤ d) :
 
 /-- Every positive integer whose prime factors lie in `P` can be written as `(∏ p ∈ S, p) * k^2`
     with `S ⊆ P` and `k ≥ 1`. -/
-private lemma exists_sqfree_mul_sq {P : Finset ℕ} :
+lemma exists_sqfree_mul_sq {P : Finset ℕ} :
     ∀ n : ℕ, 1 ≤ n → (∀ p ∈ n.primeFactors, p ∈ P) →
       ∃ S ∈ P.powerset, ∃ k : ℕ, 1 ≤ k ∧ (∏ p ∈ S, p) * k ^ 2 = n := by
   intro n
@@ -355,7 +355,7 @@ private lemma exists_sqfree_mul_sq {P : Finset ℕ} :
 
 /-- Erdős's elementary step: for every `M : ℕ`, there exists `N > M` with
     `1 / 2 ≤ ∑_{M < q ≤ N, q prime} 1 / q`. -/
-private lemma exists_prime_block_sum_ge_half (M : ℕ) :
+lemma exists_prime_block_sum_ge_half (M : ℕ) :
     ∃ N : ℕ, M < N ∧ (1 / 2 : ℝ) ≤ ∑ q ∈ (Finset.Ioc M N).filter Nat.Prime, (1 : ℝ) / (q : ℝ) := by
   let P : Finset ℕ := (Finset.range (M + 1)).filter Nat.Prime
   set K : ℕ := 2 ^ P.card
@@ -457,7 +457,7 @@ private lemma exists_prime_block_sum_ge_half (M : ℕ) :
 
 /-- For any `M : ℕ` and `B : ℝ`, there exists a finite set `Q` of primes `> M` with
     `B < ∑ q ∈ Q, 1 / q`. -/
-private lemma exists_primes_gt_sum_inv_gt (M : ℕ) (B : ℝ) :
+lemma exists_primes_gt_sum_inv_gt (M : ℕ) (B : ℝ) :
     ∃ Q : Finset ℕ, (∀ q ∈ Q, q.Prime ∧ M < q) ∧ B < ∑ q ∈ Q, (1 : ℝ) / (q : ℝ) := by
   have hstep : ∀ k : ℕ, ∃ N : ℕ, M ≤ N ∧
       (k : ℝ) / 2 ≤ ∑ q ∈ (Finset.Ioc M N).filter Nat.Prime, (1 : ℝ) / (q : ℝ) := by
@@ -729,7 +729,8 @@ private lemma exists_F_y_gt (c : ℝ) {ε : ℝ} (hε : 0 < ε) :
 
 /-! ### Part 5: Tail Sum `R_y` and Markov Bound -/
 
-private lemma neg_log_one_sub_inv_nonneg {p : ℕ} (hp : p.Prime) :
+/-- Nonnegativity of `-log (1 - 1 / p)` for any prime `p`. -/
+lemma neg_log_one_sub_inv_nonneg {p : ℕ} (hp : p.Prime) :
     0 ≤ -Real.log (1 - 1 / (p : ℝ)) := by
   have hpos := one_sub_inv_prime_pos hp
   have hlog : Real.log (1 - 1 / (p : ℝ)) ≤ 0 := by
@@ -738,7 +739,8 @@ private lemma neg_log_one_sub_inv_nonneg {p : ℕ} (hp : p.Prime) :
       _ = 0 := Real.log_exp 0
   linarith
 
-private lemma neg_log_one_sub_inv_le {p : ℕ} (hp : p.Prime) :
+/-- Elementary prime-tail bound `-log (1 - 1 / p) ≤ 2 / p`. -/
+lemma neg_log_one_sub_inv_le {p : ℕ} (hp : p.Prime) :
     -Real.log (1 - 1 / (p : ℝ)) ≤ 2 / (p : ℝ) := by
   have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp.two_le
   have hp_pos : (0 : ℝ) < (p : ℝ) := by linarith
@@ -799,7 +801,8 @@ private lemma totient_lt_imp_phiRatioY_lt_or_R_y_gt {n : ℕ} (hn : 1 ≤ n) {y 
     rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one] at hmul_pos
     exact hmul_pos
 
-private lemma sum_Ioc_two_div_sq_le {y : ℕ} (hy : 1 ≤ y) (b : ℕ) :
+/-- Telescoping tail bound `∑_{y < k ≤ b} 2 / k^2 ≤ 2 / y` for `y ≥ 1`. -/
+lemma sum_Ioc_two_div_sq_le {y : ℕ} (hy : 1 ≤ y) (b : ℕ) :
     ∑ k ∈ Finset.Ioc y b, (2 : ℝ) / (k : ℝ) ^ 2 ≤ 2 / (y : ℝ) := by
   have hterm : ∀ k ∈ Finset.Ioc y b,
       (2 : ℝ) / (k : ℝ) ^ 2 ≤ 2 * (1 / ((k : ℝ) - 1) - 1 / (k : ℝ)) := by
