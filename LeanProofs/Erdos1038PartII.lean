@@ -494,6 +494,82 @@ private lemma integral_neg_log_abs_sub (a d s₀ : ℝ) :
 
 /-! ### Section 3: The Three Explicit 1D Potential Inequalities -/
 
+/-- Elementary logarithmic upper bound: `-log (1 - x) ≤ x / (1 - x)` for all `x < 1`. -/
+private lemma neg_log_one_sub_le_div {x : ℝ} (hx : x < 1) :
+    -Real.log (1 - x) ≤ x / (1 - x) := by
+  have hpos : 0 < 1 - x := sub_pos.mpr hx
+  have h := Real.log_le_sub_one_of_pos (inv_pos.mpr hpos)
+  rw [Real.log_inv] at h
+  have hsub : (1 - x)⁻¹ - 1 = x / (1 - x) := by field_simp [hpos.ne']; ring
+  linarith only [h, hsub]
+
+/-- Derivative of `s ↦ 1 - s ^ 2` is `-2 * t`. -/
+private lemma hasDerivAt_one_sub_sq (t : ℝ) :
+    HasDerivAt (fun s : ℝ => 1 - s ^ 2) (-2 * t) t := by
+  have hsq : HasDerivAt (fun s : ℝ => s ^ 2) (2 * t) t := by
+    rw [show (2 : ℝ) * t = ((2 : ℕ) : ℝ) * t ^ (2 - 1) by simp]
+    exact hasDerivAt_pow 2 t
+  rw [show (-2 : ℝ) * t = -(2 * t) by ring]
+  exact hsq.const_sub 1
+
+/-- Derivative of `s ↦ log (1 - s ^ 2)` is `-2 * t / (1 - t ^ 2)` whenever `1 - t ^ 2 ≠ 0`. -/
+private lemma hasDerivAt_log_one_sub_sq {t : ℝ} (h : (1 - t ^ 2 : ℝ) ≠ 0) :
+    HasDerivAt (fun s : ℝ => Real.log (1 - s ^ 2)) (-2 * t / (1 - t ^ 2)) t :=
+  (hasDerivAt_one_sub_sq t).log h
+
+/-- Triple-MVT positivity criterion: if `g(0) = 0`, `g(U) > 0`, `g'(t) = p(t) / d(t)` with
+`d > 0` on `(0, U)`, `p(0) = 0`, and `p'' < 0` on `(0, U)`, then `g(u) > 0` for all `u ∈ (0, U]`. -/
+private lemma pos_on_Ioc_of_ratio_deriv_concave
+    {U : ℝ} {g p p' p'' d : ℝ → ℝ}
+    (hg0 : g 0 = 0) (hp0 : p 0 = 0) (hgU : 0 < g U)
+    (hd_pos : ∀ t ∈ Ioo (0 : ℝ) U, 0 < d t)
+    (hg_deriv : ∀ t ∈ Icc (0 : ℝ) U, HasDerivAt g (p t / d t) t)
+    (hp_deriv : ∀ t ∈ Icc (0 : ℝ) U, HasDerivAt p (p' t) t)
+    (hp'_deriv : ∀ t ∈ Icc (0 : ℝ) U, HasDerivAt p' (p'' t) t)
+    (hp''_neg : ∀ t ∈ Ioo (0 : ℝ) U, p'' t < 0)
+    {u : ℝ} (hu_pos : 0 < u) (hu_hi : u ≤ U) :
+    0 < g u := by
+  rcases eq_or_lt_of_le hu_hi with rfl | hu_lt
+  · exact hgU
+  · by_contra hle
+    push Not at hle
+    obtain ⟨u₁, hu₁, hsl₁⟩ := exists_hasDerivAt_eq_slope g (fun t => p t / d t) hu_pos
+      (fun t ht => (hg_deriv t ⟨ht.1, ht.2.trans hu_hi⟩).continuousAt.continuousWithinAt)
+      (fun t ht => hg_deriv t ⟨ht.1.le, (ht.2.trans hu_lt).le⟩)
+    obtain ⟨u₂, hu₂, hsl₂⟩ := exists_hasDerivAt_eq_slope g (fun t => p t / d t) hu_lt
+      (fun t ht => (hg_deriv t ⟨hu_pos.le.trans ht.1, ht.2⟩).continuousAt.continuousWithinAt)
+      (fun t ht => hg_deriv t ⟨(hu_pos.trans ht.1).le, ht.2.le⟩)
+    have hden1 : 0 < d u₁ := hd_pos u₁ ⟨hu₁.1, hu₁.2.trans hu_lt⟩
+    have hden2 : 0 < d u₂ := hd_pos u₂ ⟨hu_pos.trans hu₂.1, hu₂.2⟩
+    have hpu₁ : p u₁ ≤ 0 := by
+      have h1 : p u₁ / d u₁ ≤ 0 := by
+        rw [hsl₁, hg0]
+        exact div_nonpos_of_nonpos_of_nonneg (by linarith only [hle]) (by linarith only [hu_pos])
+      exact (div_nonpos_iff.mp h1).elim (fun h => by linarith only [h.2, hden1]) (fun h => h.1)
+    have hpu₂ : 0 < p u₂ := by
+      have h1 : 0 < p u₂ / d u₂ := by
+        rw [hsl₂]; exact div_pos (by linarith only [hgU, hle]) (sub_pos.mpr hu_lt)
+      exact (div_pos_iff.mp h1).elim (fun h => h.1) (fun h => by linarith only [h.2, hden2])
+    have hu₁₂ : u₁ < u₂ := hu₁.2.trans hu₂.1
+    obtain ⟨w₁, hw₁, hwsl₁⟩ := exists_hasDerivAt_eq_slope p p' hu₁.1
+      (fun t ht => (hp_deriv t ⟨ht.1, ht.2.trans (hu₁.2.trans hu_lt).le⟩).continuousAt.continuousWithinAt)
+      (fun t ht => hp_deriv t ⟨ht.1.le, (ht.2.trans (hu₁.2.trans hu_lt)).le⟩)
+    obtain ⟨w₂, hw₂, hwsl₂⟩ := exists_hasDerivAt_eq_slope p p' hu₁₂
+      (fun t ht => (hp_deriv t ⟨hu₁.1.le.trans ht.1, ht.2.trans hu₂.2.le⟩).continuousAt.continuousWithinAt)
+      (fun t ht => hp_deriv t ⟨(hu₁.1.trans ht.1).le, (ht.2.trans hu₂.2).le⟩)
+    have hp'w₁ : p' w₁ ≤ 0 := by
+      rw [hwsl₁, hp0]
+      exact div_nonpos_of_nonpos_of_nonneg (by linarith only [hpu₁]) (by linarith only [hu₁.1])
+    have hp'w₂ : 0 < p' w₂ := by
+      rw [hwsl₂]; exact div_pos (by linarith only [hpu₁, hpu₂]) (sub_pos.mpr hu₁₂)
+    have hw₁₂ : w₁ < w₂ := hw₁.2.trans hw₂.1
+    obtain ⟨w₃, hw₃, hwsl₃⟩ := exists_hasDerivAt_eq_slope p' p'' hw₁₂
+      (fun t ht => (hp'_deriv t ⟨hw₁.1.le.trans ht.1, ht.2.trans (hw₂.2.trans hu₂.2).le⟩).continuousAt.continuousWithinAt)
+      (fun t ht => hp'_deriv t ⟨(hw₁.1.trans ht.1).le, (ht.2.trans (hw₂.2.trans hu₂.2)).le⟩)
+    have hp''_pos : 0 < p'' w₃ := by
+      rw [hwsl₃]; exact div_pos (by linarith only [hp'w₁, hp'w₂]) (sub_pos.mpr hw₁₂)
+    exact absurd (hp''_neg w₃ ⟨hw₁.1.trans hw₃.1, hw₃.2.trans (hw₂.2.trans hu₂.2)⟩) (not_lt.mpr hp''_pos.le)
+
 /-- Case 1 (`√2 < t₀ ≤ 7 / 4`): single-point dual potential with `ν = δ₀ + C δ_{2√2}`. -/
 private lemma case1_endpoint_ineq {t₀ : ℝ} (ht₀_lo : Real.sqrt 2 < t₀) (ht₀_hi : t₀ ≤ 7 / 4) :
     (-Real.log (t₀ - 1)) * (-Real.log (2 * Real.sqrt 2 - t₀ - 1)) <
@@ -573,19 +649,12 @@ private lemma case1_endpoint_ineq {t₀ : ℝ} (ht₀_lo : Real.sqrt 2 < t₀) (
   have hv_pen : -(L * Real.log (1 - v ^ 2) + Real.log (1 + v) * Real.log (1 - v)) ≤
       (61 / 1000 : ℝ) * u ^ 2 := by
     have h1mv2 : 0 < 1 - v ^ 2 := by nlinarith only [hv_pos, hv_hi]
-    have hlog_v2 : -Real.log (1 - v ^ 2) ≤ v ^ 2 / (1 - v ^ 2) := by
-      have h := Real.log_le_sub_one_of_pos (inv_pos.mpr h1mv2)
-      rw [Real.log_inv] at h
-      have hsub : (1 - v ^ 2)⁻¹ - 1 = v ^ 2 / (1 - v ^ 2) := by field_simp [h1mv2.ne']; ring
-      linarith only [h, hsub]
+    have hlog_v2 : -Real.log (1 - v ^ 2) ≤ v ^ 2 / (1 - v ^ 2) :=
+      neg_log_one_sub_le_div (by nlinarith only [hv_pos, hv_hi])
     have hlog_pv_le : Real.log (1 + v) ≤ v := by
       linarith only [Real.log_le_sub_one_of_pos h1pv]
-    have hlog_pv_nonneg : 0 ≤ Real.log (1 + v) := Real.log_nonneg (by linarith only [hv_pos])
-    have hlog_mv_le : -Real.log (1 - v) ≤ v / (1 - v) := by
-      have h := Real.log_le_sub_one_of_pos (inv_pos.mpr h1mv)
-      rw [Real.log_inv] at h
-      have hsub : (1 - v)⁻¹ - 1 = v / (1 - v) := by field_simp [h1mv.ne']; ring
-      linarith only [h, hsub]
+    have hlog_mv_le : -Real.log (1 - v) ≤ v / (1 - v) :=
+      neg_log_one_sub_le_div (by linarith only [hv_hi])
     have hlog_mv_nonneg : 0 ≤ -Real.log (1 - v) :=
       neg_nonneg.mpr (Real.log_nonpos h1mv.le (by linarith only [hv_pos]))
     have hprod_v : -(Real.log (1 + v) * Real.log (1 - v)) ≤ v ^ 2 / (1 - v) := by
@@ -663,11 +732,8 @@ private lemma case1_endpoint_ineq {t₀ : ℝ} (ht₀_lo : Real.sqrt 2 < t₀) (
     have hd1_neg : HasDerivAt (fun s => -Real.log (1 + s)) (-(1 / (1 + t))) t := hd1.neg
     have hd2 : HasDerivAt (fun s => Real.log (1 - s)) (-1 / (1 - t)) t :=
       hasDerivAt_log_const_sub 1 h1m
-    have hd3 : HasDerivAt (fun s => Real.log (1 - s ^ 2)) (-2 * t / (1 - t ^ 2)) t := by
-      have h1msq : HasDerivAt (fun s : ℝ => 1 - s ^ 2) (-2 * t) t := by
-        rw [show (-2 : ℝ) * t = -(2 * t) by ring]
-        exact hsq.const_sub 1
-      exact h1msq.log h1m2
+    have hd3 : HasDerivAt (fun s => Real.log (1 - s ^ 2)) (-2 * t / (1 - t ^ 2)) t :=
+      hasDerivAt_log_one_sub_sq h1m2
     have hd4 : HasDerivAt (fun s => c1 * s ^ 2) (2 * c1 * t) t := by
       rw [show 2 * c1 * t = c1 * (2 * t) by ring]
       exact hsq.const_mul c1
@@ -700,21 +766,12 @@ private lemma case1_endpoint_ineq {t₀ : ℝ} (ht₀_lo : Real.sqrt 2 < t₀) (
         field_simp [h1p.ne']]
       exact ha.mul hb
     have hd3 : HasDerivAt (fun s => 2 * L * s) (2 * L) t := by
-      have h : HasDerivAt (fun s : ℝ => 2 * L * s) (2 * L * 1) t := (hasDerivAt_id' t).const_mul (2 * L)
-      rwa [mul_one] at h
+      simpa using (hasDerivAt_id' t).const_mul (2 * L)
     have hd4 : HasDerivAt (fun s => 2 * c1 * s * (1 - s ^ 2)) (2 * c1 - 6 * c1 * t ^ 2) t := by
       have ha : HasDerivAt (fun s : ℝ => 2 * c1 * s) (2 * c1) t := by
-        have h : HasDerivAt (fun s : ℝ => 2 * c1 * s) (2 * c1 * 1) t :=
-          (hasDerivAt_id' t).const_mul (2 * c1)
-        rwa [mul_one] at h
-      have hb : HasDerivAt (fun s : ℝ => 1 - s ^ 2) (-2 * t) t := by
-        have hsq : HasDerivAt (fun s : ℝ => s ^ 2) (2 * t) t := by
-          rw [show (2 : ℝ) * t = ((2 : ℕ) : ℝ) * t ^ (2 - 1) by simp]
-          exact hasDerivAt_pow 2 t
-        rw [show (-2 : ℝ) * t = -(2 * t) by ring]
-        exact hsq.const_sub 1
+        simpa using (hasDerivAt_id' t).const_mul (2 * c1)
       rw [show 2 * c1 - 6 * c1 * t ^ 2 = 2 * c1 * (1 - t ^ 2) + 2 * c1 * t * (-2 * t) by ring]
-      exact ha.mul hb
+      exact ha.mul (hasDerivAt_one_sub_sq t)
     have hlog_prod : Real.log (1 - t) + Real.log (1 + t) = Real.log (1 - t ^ 2) := by
       rw [← Real.log_mul h1m.ne' h1p.ne']; congr 1; ring
     dsimp only [p, p']
@@ -725,73 +782,29 @@ private lemma case1_endpoint_ineq {t₀ : ℝ} (ht₀_lo : Real.sqrt 2 < t₀) (
   have hp'_deriv : ∀ t ∈ Icc (0 : ℝ) U, HasDerivAt p' (p'' t) t := by
     intro t ht
     have h1m2 : (1 - t ^ 2 : ℝ) ≠ 0 := by dsimp only [U] at ht; nlinarith only [ht.1, ht.2]
-    have hsq : HasDerivAt (fun s : ℝ => s ^ 2) (2 * t) t := by
-      rw [show (2 : ℝ) * t = ((2 : ℕ) : ℝ) * t ^ (2 - 1) by simp]
-      exact hasDerivAt_pow 2 t
-    have hd1 : HasDerivAt (fun s => Real.log (1 - s ^ 2)) (-2 * t / (1 - t ^ 2)) t := by
-      have hin : HasDerivAt (fun s : ℝ => 1 - s ^ 2) (-2 * t) t := by
-        rw [show (-2 : ℝ) * t = -(2 * t) by ring]
-        exact hsq.const_sub 1
-      exact hin.log h1m2
+    have hd1 : HasDerivAt (fun s => Real.log (1 - s ^ 2)) (-2 * t / (1 - t ^ 2)) t :=
+      hasDerivAt_log_one_sub_sq h1m2
     have hd2 : HasDerivAt (fun s => 6 * c1 * s ^ 2) (12 * c1 * t) t := by
+      have hsq : HasDerivAt (fun s : ℝ => s ^ 2) (2 * t) t := by
+        rw [show (2 : ℝ) * t = ((2 : ℕ) : ℝ) * t ^ (2 - 1) by simp]
+        exact hasDerivAt_pow 2 t
       rw [show 12 * c1 * t = 6 * c1 * (2 * t) by ring]
       exact hsq.const_mul (6 * c1)
     dsimp only [p', p'']
     exact (hd1.add_const (2 * (1 - L - c1))).add hd2
-  have hgu_pos : 0 < g u := by
-    rcases eq_or_lt_of_le hu_hi with hu_eq | hu_lt
-    · rw [hu_eq]; exact hgU
-    · by_contra hle
-      push Not at hle
-      obtain ⟨u₁, hu₁, hsl₁⟩ := exists_hasDerivAt_eq_slope g (fun t => p t / (1 - t ^ 2)) hu_pos
-        (fun t ht => (hg_deriv t ⟨ht.1, ht.2.trans hu_hi⟩).continuousAt.continuousWithinAt)
-        (fun t ht => hg_deriv t ⟨ht.1.le, (ht.2.trans hu_lt).le⟩)
-      obtain ⟨u₂, hu₂, hsl₂⟩ := exists_hasDerivAt_eq_slope g (fun t => p t / (1 - t ^ 2)) hu_lt
-        (fun t ht => (hg_deriv t ⟨hu_pos.le.trans ht.1, ht.2⟩).continuousAt.continuousWithinAt)
-        (fun t ht => hg_deriv t ⟨(hu_pos.trans ht.1).le, ht.2.le⟩)
-      have hden1 : 0 < 1 - u₁ ^ 2 := by nlinarith only [hu₁.1, hu₁.2, hu_lt]
-      have hden2 : 0 < 1 - u₂ ^ 2 := by nlinarith only [hu₂.1, hu₂.2, hu_pos]
-      have hpu₁ : p u₁ ≤ 0 := by
-        have h1 : p u₁ / (1 - u₁ ^ 2) ≤ 0 := by
-          rw [hsl₁, hg0]
-          exact div_nonpos_of_nonpos_of_nonneg (by linarith only [hle]) (by linarith only [hu_pos])
-        exact (div_nonpos_iff.mp h1).elim (fun h => by linarith only [h.2, hden1]) (fun h => h.1)
-      have hpu₂ : 0 < p u₂ := by
-        have h1 : 0 < p u₂ / (1 - u₂ ^ 2) := by
-          rw [hsl₂]; exact div_pos (by linarith only [hgU, hle]) (by linarith only [hu_lt])
-        exact (div_pos_iff.mp h1).elim (fun h => h.1) (fun h => by linarith only [h.2, hden2])
-      have hu₁₂ : u₁ < u₂ := hu₁.2.trans hu₂.1
-      obtain ⟨w₁, hw₁, hwsl₁⟩ := exists_hasDerivAt_eq_slope p p' hu₁.1
-        (fun t ht => (hp_deriv t ⟨ht.1, ht.2.trans (hu₁.2.trans hu_lt).le⟩).continuousAt.continuousWithinAt)
-        (fun t ht => hp_deriv t ⟨ht.1.le, (ht.2.trans (hu₁.2.trans hu_lt)).le⟩)
-      obtain ⟨w₂, hw₂, hwsl₂⟩ := exists_hasDerivAt_eq_slope p p' hu₁₂
-        (fun t ht => (hp_deriv t ⟨hu₁.1.le.trans ht.1, ht.2.trans hu₂.2.le⟩).continuousAt.continuousWithinAt)
-        (fun t ht => hp_deriv t ⟨(hu₁.1.trans ht.1).le, (ht.2.trans hu₂.2).le⟩)
-      have hp'w₁ : p' w₁ ≤ 0 := by
-        rw [hwsl₁, hp0]
-        exact div_nonpos_of_nonpos_of_nonneg (by linarith only [hpu₁]) (by linarith only [hu₁.1])
-      have hp'w₂ : 0 < p' w₂ := by
-        rw [hwsl₂]; exact div_pos (by linarith only [hpu₁, hpu₂]) (by linarith only [hu₁₂])
-      have hw₁₂ : w₁ < w₂ := hw₁.2.trans hw₂.1
-      obtain ⟨w₃, hw₃, hwsl₃⟩ := exists_hasDerivAt_eq_slope p' p'' hw₁₂
-        (fun t ht => (hp'_deriv t ⟨hw₁.1.le.trans ht.1, ht.2.trans (hw₂.2.trans hu₂.2).le⟩).continuousAt.continuousWithinAt)
-        (fun t ht => hp'_deriv t ⟨(hw₁.1.trans ht.1).le, (ht.2.trans (hw₂.2.trans hu₂.2)).le⟩)
-      have hp''_pos : 0 < p'' w₃ := by
-        rw [hwsl₃]; exact div_pos (by linarith only [hp'w₁, hp'w₂]) (by linarith only [hw₁₂])
-      have hw₃_pos : 0 < w₃ := hw₁.1.trans hw₃.1
-      have hw₃_lt1 : w₃ < 1 := by
-        have : w₃ < U := hw₃.2.trans (hw₂.2.trans hu₂.2)
-        dsimp only [U] at this; linarith only [this]
-      have hden3 : 0 < 1 - w₃ ^ 2 := by nlinarith only [hw₃_pos, hw₃_lt1]
-      have hp''_neg : p'' w₃ < 0 := by
+  have hgu_pos : 0 < g u :=
+    pos_on_Ioc_of_ratio_deriv_concave hg0 hp0 hgU
+      (fun t ht => by dsimp only [U] at ht; nlinarith only [ht.1, ht.2])
+      hg_deriv hp_deriv hp'_deriv
+      (fun t ht => by
+        have hden : 0 < 1 - t ^ 2 := by dsimp only [U] at ht; nlinarith only [ht.1, ht.2]
         dsimp only [p'', c1]
-        have h1 : 12 * (61 / 1000 : ℝ) * w₃ * (1 - w₃ ^ 2) < 2 * w₃ := by
-          nlinarith only [hw₃_pos, mul_nonneg hw₃_pos.le (sq_nonneg w₃)]
-        have h2 : 12 * (61 / 1000 : ℝ) * w₃ < 2 * w₃ / (1 - w₃ ^ 2) :=
-          (lt_div_iff₀ hden3).mpr h1
-        rw [show -2 * w₃ / (1 - w₃ ^ 2) = -(2 * w₃ / (1 - w₃ ^ 2)) by ring]
-        linarith only [h2]
-      linarith only [hp''_pos, hp''_neg]
+        have h1 : 12 * (61 / 1000 : ℝ) * t * (1 - t ^ 2) < 2 * t := by
+          nlinarith only [ht.1, mul_nonneg ht.1.le (sq_nonneg t)]
+        have h2 : 12 * (61 / 1000 : ℝ) * t < 2 * t / (1 - t ^ 2) := (lt_div_iff₀ hden).mpr h1
+        rw [show -2 * t / (1 - t ^ 2) = -(2 * t / (1 - t ^ 2)) by ring]
+        linarith only [h2])
+      hu_pos hu_hi
   dsimp only [g, c1] at hgu_pos
   linarith only [hdiff, hv_pen, hgu_pos]
 

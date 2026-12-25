@@ -1872,7 +1872,8 @@ private lemma rodl_nibble_step_core {α : Type*} [DecidableEq α]
         div_le_div_of_nonneg_right hvar hden1_pos.le
       _ = 192 * β / ε ^ 2 := by
         rw [mul_pow, div_pow]
-        field_simp [hVpos.ne', hε0.ne'] <;> ring
+        field_simp [hVpos.ne', hε0.ne']
+        norm_num
       _ ≤ 1 / 50 := by
         have h1 : 192 * β ≤ 192 * (ε ^ 2 / 9600) := by linarith
         rw [div_le_iff₀ (sq_pos_of_pos hε0)]
@@ -1887,7 +1888,7 @@ private lemma rodl_nibble_step_core {α : Type*} [DecidableEq α]
             refine Finset.sum_congr rfl fun N _ => by dsimp only [f2]; ring
       _ ≤ ((K : ℝ) * ε ^ 2 * (V.card : ℝ)) / (4 * (K : ℝ) * ε ^ 2 * (V.card : ℝ)) :=
         div_le_div_of_nonneg_right hw hden2_pos.le
-      _ = 1 / 4 := by field_simp [hKpos.ne', hε0.ne', hVpos.ne'] <;> ring
+      _ = 1 / 4 := by field_simp [hKpos.ne', hε0.ne', hVpos.ne']
   have hEf3 : ∑ N ∈ E.powerset, bernWeight E p N * f3 N ≤ 1 / 50 := by
     have hB := nibble_expect_bad_le hH hK hD1 hβ0.le hε0 hε1 hα0 hσ0 (by linarith) hξ
     calc
@@ -1900,7 +1901,7 @@ private lemma rodl_nibble_step_core {α : Type*} [DecidableEq α]
         div_le_div_of_nonneg_right hB hden3_pos.le
       _ ≤ (((K : ℝ) * ε ^ 2 / 50) * (V.card : ℝ)) / ((K : ℝ) * ε ^ 2 * (V.card : ℝ)) :=
         div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hB_err1 hVpos.le) hden3_pos.le
-      _ = 1 / 50 := by field_simp [hKpos.ne', hε0.ne', hVpos.ne'] <;> ring
+      _ = 1 / 50 := by field_simp [hKpos.ne', hε0.ne', hVpos.ne']
   have hEf4 : ∑ N ∈ E.powerset, bernWeight E p N * f4 N ≤ 1 / 100 := by
     have hdef := nibble_expect_deficit_le hH hK hD1 hγ0.le hβ0.le hε0 hε1 hα0 hσ0
       hσ_le hγ'0 hγ'1 hγ_clean hγ_uncov hDerr hξ hB_err2
@@ -1913,7 +1914,9 @@ private lemma rodl_nibble_step_core {α : Type*} [DecidableEq α]
             refine Finset.sum_congr rfl fun N _ => by dsimp only [f4]; ring
       _ ≤ ((γ' / 200) * D' * (V.card : ℝ)) / ((γ' / 2) * D' * (V.card : ℝ)) :=
         div_le_div_of_nonneg_right hdef hden4_pos.le
-      _ = 1 / 100 := by field_simp [hγ'0.ne', hD'pos.ne', hVpos.ne'] <;> ring
+      _ = 1 / 100 := by
+        field_simp [hγ'0.ne', hD'pos.ne', hVpos.ne']
+        norm_num
   -- Combine via probabilistic method
   have hEtotal : ∑ N ∈ E.powerset, bernWeight E p N * (f1 N + f2 N + f3 N + f4 N) < 1 := by
     have hsplit :
