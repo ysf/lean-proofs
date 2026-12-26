@@ -59,7 +59,7 @@ namespace Green82
 
 /-! ### Section 1: Elementary Real & Trigonometric Inequalities -/
 
-private lemma le_of_hasDerivAt_nonneg {F F' : ℝ → ℝ} {p q : ℝ} (hpq : p ≤ q)
+lemma le_of_hasDerivAt_nonneg {F F' : ℝ → ℝ} {p q : ℝ} (hpq : p ≤ q)
     (hc : ContinuousOn F (Icc p q))
     (hd : ∀ x ∈ Ioo p q, HasDerivAt F (F' x) x)
     (hpos : ∀ x ∈ Ioo p q, 0 ≤ F' x) : F p ≤ F q := by
@@ -71,7 +71,7 @@ private lemma le_of_hasDerivAt_nonneg {F F' : ℝ → ℝ} {p q : ℝ} (hpq : p 
       (div_nonneg_iff.mp h0).elim (fun h => h.1) (fun h => by linarith)
     linarith
 
-private lemma le_of_hasDerivAt_nonpos {F F' : ℝ → ℝ} {p q : ℝ} (hpq : p ≤ q)
+lemma le_of_hasDerivAt_nonpos {F F' : ℝ → ℝ} {p q : ℝ} (hpq : p ≤ q)
     (hc : ContinuousOn F (Icc p q))
     (hd : ∀ x ∈ Ioo p q, HasDerivAt F (F' x) x)
     (hneg : ∀ x ∈ Ioo p q, F' x ≤ 0) : F q ≤ F p := by
@@ -79,7 +79,7 @@ private lemma le_of_hasDerivAt_nonpos {F F' : ℝ → ℝ} {p q : ℝ} (hpq : p 
     (fun x hx => neg_nonneg.mpr (hneg x hx))
   simpa only [Pi.neg_apply, neg_le_neg_iff] using h
 
-private lemma ge_zero_of_concave {F F' F'' : ℝ → ℝ} {p q : ℝ} (hpq : p ≤ q)
+lemma ge_zero_of_concave {F F' F'' : ℝ → ℝ} {p q : ℝ} (hpq : p ≤ q)
     (hc : ContinuousOn F (Icc p q))
     (hd1 : ∀ x ∈ Ioo p q, HasDerivAt F (F' x) x)
     (hd2 : ∀ x ∈ Ioo p q, HasDerivAt F' (F'' x) x)
@@ -118,7 +118,7 @@ private lemma ge_zero_of_concave {F F' F'' : ℝ → ℝ} {p q : ℝ} (hpq : p �
     add_nonneg (mul_nonneg hq h1.le) (mul_nonneg hp h2.le)
   nlinarith
 
-private lemma sin_le_self_of_nonneg {t : ℝ} (ht : 0 ≤ t) : Real.sin t ≤ t := by
+lemma sin_le_self_of_nonneg {t : ℝ} (ht : 0 ≤ t) : Real.sin t ≤ t := by
   have h := le_of_hasDerivAt_nonneg (F := fun u => u - Real.sin u)
     (F' := fun u => 1 - Real.cos u) ht
     (continuous_id.sub Real.continuous_sin).continuousOn
@@ -127,7 +127,7 @@ private lemma sin_le_self_of_nonneg {t : ℝ} (ht : 0 ≤ t) : Real.sin t ≤ t 
   simp only [sub_zero, Real.sin_zero] at h
   linarith
 
-private lemma one_sub_sq_div_two_le_cos (t : ℝ) : 1 - t ^ 2 / 2 ≤ Real.cos t := by
+lemma one_sub_sq_div_two_le_cos (t : ℝ) : 1 - t ^ 2 / 2 ≤ Real.cos t := by
   suffices h : ∀ u : ℝ, 0 ≤ u → 1 - u ^ 2 / 2 ≤ Real.cos u by
     rcases le_total 0 t with ht | ht
     · exact h t ht
@@ -150,7 +150,7 @@ private lemma one_sub_sq_div_two_le_cos (t : ℝ) : 1 - t ^ 2 / 2 ≤ Real.cos t
     zero_div, sub_zero, sub_self] at hmono
   linarith
 
-private lemma sub_cube_div_six_le_sin {t : ℝ} (ht : 0 ≤ t) : t - t ^ 3 / 6 ≤ Real.sin t := by
+lemma sub_cube_div_six_le_sin {t : ℝ} (ht : 0 ≤ t) : t - t ^ 3 / 6 ≤ Real.sin t := by
   have hmono := le_of_hasDerivAt_nonneg (F := fun s => Real.sin s - (s - s ^ 3 / 6))
     (F' := fun s => Real.cos s - (1 - s ^ 2 / 2)) ht
     (Real.continuous_sin.sub (continuous_id.sub ((continuous_pow 3).div_const 6))).continuousOn
@@ -167,7 +167,7 @@ private lemma sub_cube_div_six_le_sin {t : ℝ} (ht : 0 ≤ t) : t - t ^ 3 / 6 �
     zero_div, sub_self] at hmono
   linarith
 
-private lemma cos_le_one_sub_sq_div_two_add_pow_four_div_24 (t : ℝ) :
+lemma cos_le_one_sub_sq_div_two_add_pow_four_div_24 (t : ℝ) :
     Real.cos t ≤ 1 - t ^ 2 / 2 + t ^ 4 / 24 := by
   suffices h : ∀ u : ℝ, 0 ≤ u → Real.cos u ≤ 1 - u ^ 2 / 2 + u ^ 4 / 24 by
     rcases le_total 0 t with ht | ht
@@ -199,7 +199,7 @@ private lemma cos_le_one_sub_sq_div_two_add_pow_four_div_24 (t : ℝ) :
     add_zero, Real.cos_zero, sub_self] at hmono
   linarith
 
-private lemma half_mul_le_sin_of_Icc {t : ℝ} (ht : t ∈ Icc (0 : ℝ) (π / 2)) :
+lemma half_mul_le_sin_of_Icc {t : ℝ} (ht : t ∈ Icc (0 : ℝ) (π / 2)) :
     t / 2 ≤ Real.sin t := by
   have h := ge_zero_of_concave
     (F := fun u => Real.sin u - u / 2)
@@ -223,12 +223,12 @@ private lemma half_mul_le_sin_of_Icc {t : ℝ} (ht : t ∈ Icc (0 : ℝ) (π / 2
     t ht
   linarith
 
-private lemma quarter_le_sin_half {x : ℝ} (hx0 : 0 ≤ x) (hxpi : x ≤ π) :
+lemma quarter_le_sin_half {x : ℝ} (hx0 : 0 ≤ x) (hxpi : x ≤ π) :
     x / 4 ≤ Real.sin (x / 2) := by
   have h := half_mul_le_sin_of_Icc (t := x / 2) ⟨by linarith, by linarith⟩
   linarith
 
-private lemma abs_cos_le_exp_neg_sq_div_two {u : ℝ} (hu : |u| ≤ 1) :
+lemma abs_cos_le_exp_neg_sq_div_two {u : ℝ} (hu : |u| ≤ 1) :
     |Real.cos u| ≤ Real.exp (-(u ^ 2 / 2)) := by
   have hcos_pos : 0 ≤ Real.cos u := by
     have h1 := one_sub_sq_div_two_le_cos u
@@ -285,7 +285,7 @@ private lemma abs_cos_le_exp_neg_sq_div_two {u : ℝ} (hu : |u| ≤ 1) :
   rw [mul_one, ← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul] at hmul
   exact hmul
 
-private lemma half_lt_log_two : (1 / 2 : ℝ) < Real.log 2 := by
+lemma half_lt_log_two : (1 / 2 : ℝ) < Real.log 2 := by
   have hexp1 : Real.exp 1 < 4 := by linarith [Real.exp_one_lt_d9]
   have hsq : Real.exp (1 / 2 : ℝ) ^ 2 < 2 ^ 2 := by
     rw [sq, ← Real.exp_add]
@@ -296,7 +296,7 @@ private lemma half_lt_log_two : (1 / 2 : ℝ) < Real.log 2 := by
   calc (1 / 2 : ℝ) = Real.log (Real.exp (1 / 2 : ℝ)) := (Real.log_exp _).symm
     _ < Real.log 2 := Real.log_lt_log (Real.exp_pos _) hlt
 
-private lemma pow_lt_factorial_of_three_mul {K : ℕ} (hK : 1 ≤ K) :
+lemma pow_lt_factorial_of_three_mul {K : ℕ} (hK : 1 ≤ K) :
     (K : ℝ) ^ (3 * K) < ((3 * K).factorial : ℝ) := by
   have hnonneg : (0 : ℝ) ≤ 2 * (K : ℝ) := by positivity
   have hterm : (2 * (K : ℝ)) ^ (3 * K) / ((3 * K).factorial : ℝ) ≤ Real.exp (2 * (K : ℝ)) := by
@@ -328,7 +328,7 @@ private lemma pow_lt_factorial_of_three_mul {K : ℕ} (hK : 1 ≤ K) :
     nlinarith
   rwa [div_lt_one hfact_pos] at hdiv
 
-private lemma log_le_ten_mul_rpow_tenth {x : ℝ} (hx : 0 < x) :
+lemma log_le_ten_mul_rpow_tenth {x : ℝ} (hx : 0 < x) :
     Real.log x ≤ 10 * x ^ (1 / 10 : ℝ) := by
   have h1 : Real.log (x ^ (1 / 10 : ℝ)) ≤ x ^ (1 / 10 : ℝ) - 1 :=
     Real.log_le_sub_one_of_pos (Real.rpow_pos_of_pos hx _)
@@ -340,7 +340,7 @@ private lemma log_le_ten_mul_rpow_tenth {x : ℝ} (hx : 0 < x) :
 private def HasDerivSeq (F : ℕ → ℝ → ℝ) (U : Set ℝ) : Prop :=
   ∀ k : ℕ, ∀ x ∈ U, HasDerivAt (F k) (F (k + 1) x) x
 
-private lemma finset_prod_le_prod {ι : Type*} {s : Finset ι} {f g : ι → ℝ}
+lemma finset_prod_le_prod {ι : Type*} {s : Finset ι} {f g : ι → ℝ}
     (hf : ∀ i ∈ s, 0 ≤ f i) (hfg : ∀ i ∈ s, f i ≤ g i) :
     ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i := by
   classical
@@ -354,7 +354,7 @@ private lemma finset_prod_le_prod {ι : Type*} {s : Finset ι} {f g : ι → ℝ
       (Finset.prod_nonneg fun i hi => hf i (Finset.mem_insert_of_mem hi))
       ((hf a (Finset.mem_insert_self a s)).trans (hfg a (Finset.mem_insert_self a s)))
 
-private lemma hasDerivAt_finset_sum {ι : Type*} {s : Finset ι} {f : ι → ℝ → ℝ}
+lemma hasDerivAt_finset_sum {ι : Type*} {s : Finset ι} {f : ι → ℝ → ℝ}
     {f' : ι → ℝ} {x : ℝ} (hf : ∀ i ∈ s, HasDerivAt (f i) (f' i) x) :
     HasDerivAt (fun y => ∑ i ∈ s, f i y) (∑ i ∈ s, f' i) x := by
   classical
@@ -488,7 +488,7 @@ private lemma hasDerivSeq_sin (T : ℝ) : HasDerivSeq (sinSeq T) Set.univ := by
   rw [hshift, Real.sin_add_pi_div_two, pow_succ]
   ring
 
-private lemma hasDerivAt_polynomial_eval (P : Polynomial ℝ) (x : ℝ) :
+lemma hasDerivAt_polynomial_eval (P : Polynomial ℝ) (x : ℝ) :
     HasDerivAt (fun y => P.eval y) (P.derivative.eval x) x := by
   induction P using Polynomial.induction_on' with
   | add p q ihp ihq =>
@@ -516,7 +516,7 @@ private lemma hasDerivSeq_poly (P : Polynomial ℝ) : HasDerivSeq (polySeq P) Se
   unfold polySeq
   simpa [Function.iterate_succ_apply'] using hasDerivAt_polynomial_eval (Polynomial.derivative^[k] P) x
 
-private lemma exists_strictMono_zeros_of_hasDerivAt {f f' : ℝ → ℝ} {a b : ℝ} {m : ℕ}
+lemma exists_strictMono_zeros_of_hasDerivAt {f f' : ℝ → ℝ} {a b : ℝ} {m : ℕ}
     (hc : ContinuousOn f (Icc a b))
     (hd : ∀ x ∈ Ioo a b, HasDerivAt f (f' x) x)
     {z : Fin (m + 1) → ℝ} (hz_mono : StrictMono z)
@@ -623,7 +623,7 @@ private lemma hasDerivSeq_abs_le_of_zeros {a b : ℝ} (hab : a ≤ b) :
       _ ≤ (b - a) * ((b - a) ^ ℓ * |F (ℓ + 1) y|) := hmul
       _ = (b - a) ^ (ℓ + 1) * |F (ℓ + 1) y| := by rw [pow_succ']; ring
 
-private lemma exists_finset_card_of_infinite {S : Set ℝ} (hS : S.Infinite) :
+lemma exists_finset_card_of_infinite {S : Set ℝ} (hS : S.Infinite) :
     ∀ k : ℕ, ∃ F : Finset ℝ, (F : Set ℝ) ⊆ S ∧ F.card = k := by
   classical
   intro k
@@ -644,7 +644,7 @@ private lemma exists_finset_card_of_infinite {S : Set ℝ} (hS : S.Infinite) :
       · exact hFS hyF
     · rw [Finset.card_insert_of_notMem hxF', hcard]
 
-private lemma ncard_le_of_no_strictMono {S : Set ℝ} {K : ℕ}
+lemma ncard_le_of_no_strictMono {S : Set ℝ} {K : ℕ}
     (hno : ∀ z : Fin (K + 1) → ℝ, StrictMono z → (∀ i, z i ∈ S) → False) :
     S.Finite ∧ S.ncard ≤ K := by
   classical
@@ -667,7 +667,7 @@ private lemma ncard_le_of_no_strictMono {S : Set ℝ} {K : ℕ}
 
 /-! ### Section 3: Elementary Rolle Zero Bound Near `0` (on `[0, C₀ / M]`) -/
 
-private lemma iterated_derivative_add (p q : Polynomial ℝ) :
+lemma iterated_derivative_add (p q : Polynomial ℝ) :
     ∀ k : ℕ, Polynomial.derivative^[k] (p + q) =
       Polynomial.derivative^[k] p + Polynomial.derivative^[k] q := by
   intro k
@@ -676,7 +676,7 @@ private lemma iterated_derivative_add (p q : Polynomial ℝ) :
   | succ k ih =>
     simp only [Function.iterate_succ_apply', ih, Polynomial.derivative_add]
 
-private lemma iterated_derivative_C_mul (a : ℝ) (p : Polynomial ℝ) :
+lemma iterated_derivative_C_mul (a : ℝ) (p : Polynomial ℝ) :
     ∀ k : ℕ, Polynomial.derivative^[k] (Polynomial.C a * p) =
       Polynomial.C a * Polynomial.derivative^[k] p := by
   intro k
@@ -685,7 +685,7 @@ private lemma iterated_derivative_C_mul (a : ℝ) (p : Polynomial ℝ) :
   | succ k ih =>
     simp only [Function.iterate_succ_apply', ih, Polynomial.derivative_C_mul]
 
-private lemma iterated_derivative_sum {ι : Type*} (s : Finset ι) (f : ι → Polynomial ℝ) (k : ℕ) :
+lemma iterated_derivative_sum {ι : Type*} (s : Finset ι) (f : ι → Polynomial ℝ) (k : ℕ) :
     Polynomial.derivative^[k] (∑ i ∈ s, f i) = ∑ i ∈ s, Polynomial.derivative^[k] (f i) := by
   classical
   induction s using Finset.induction_on with
@@ -697,7 +697,7 @@ private lemma iterated_derivative_sum {ι : Type*} (s : Finset ι) (f : ι → P
   | @insert a s ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha, iterated_derivative_add, ih]
 
-private lemma iterated_derivative_X_pow_lt :
+lemma iterated_derivative_X_pow_lt :
     ∀ k d : ℕ, d < k → Polynomial.derivative^[k] (Polynomial.X ^ d : Polynomial ℝ) = 0 := by
   intro k
   induction k with
@@ -716,7 +716,7 @@ private lemma iterated_derivative_X_pow_lt :
       rw [Polynomial.derivative_X_pow, Nat.add_sub_cancel, iterated_derivative_C_mul,
         ih d (by omega), mul_zero]
 
-private lemma iterated_derivative_X_pow_eq :
+lemma iterated_derivative_X_pow_eq :
     ∀ k : ℕ, Polynomial.derivative^[k] (Polynomial.X ^ k : Polynomial ℝ) =
       Polynomial.C (k.factorial : ℝ) := by
   intro k
@@ -750,7 +750,7 @@ private lemma iterated_derivative_monic_prod {ℓ : ℕ} (r : Fin ℓ → ℝ) (
     rw [← hdeg]; exact hmonic.leadingCoeff
   rw [hlead, map_one, one_mul, Polynomial.eval_C]
 
-private lemma cosine_sum_zeros_near_zero_bound {A : Finset ℕ} {M C₀ : ℕ}
+lemma cosine_sum_zeros_near_zero_bound {A : Finset ℕ} {M C₀ : ℕ}
     (hA_pos : 1 ≤ A.card) (hA_sub : ∀ a ∈ A, a ≤ M) (hM : 1 ≤ M) (hC₀ : 1 ≤ C₀) :
     ({x : ℝ | x ∈ Icc 0 ((C₀ : ℝ) / (M : ℝ)) ∧ ∑ a ∈ A, Real.cos ((a : ℝ) * x) = 0} : Set ℝ).Finite ∧
     ({x : ℝ | x ∈ Icc 0 ((C₀ : ℝ) / (M : ℝ)) ∧ ∑ a ∈ A, Real.cos ((a : ℝ) * x) = 0} : Set ℝ).ncard ≤ 3 * C₀ := by
@@ -864,7 +864,7 @@ private lemma cosine_sum_zeros_near_zero_bound {A : Finset ℕ} {M C₀ : ℕ}
 
 /-! ### Section 4: Complex-Polynomial Zero Bounds (Small `n` and Lemma 3.2) -/
 
-private lemma complex_exp_mul_I_pow (y : ℝ) (k : ℕ) :
+lemma complex_exp_mul_I_pow (y : ℝ) (k : ℕ) :
     (Complex.exp ((y : ℂ) * Complex.I)) ^ k = Complex.exp ((((k : ℝ) * y : ℝ) : ℂ) * Complex.I) := by
   induction k with
   | zero => simp
@@ -874,7 +874,7 @@ private lemma complex_exp_mul_I_pow (y : ℝ) (k : ℕ) :
     push_cast
     ring
 
-private lemma complex_exp_mul_I_injOn_Ico :
+lemma complex_exp_mul_I_injOn_Ico :
     Set.InjOn (fun y : ℝ => Complex.exp ((y : ℂ) * Complex.I)) (Ico 0 (2 * π)) := by
   intro y₁ hy₁ y₂ hy₂ heq
   have hre : Real.cos y₁ = Real.cos y₂ := by
@@ -907,7 +907,7 @@ private lemma complex_exp_mul_I_injOn_Ico :
       ⟨by linarith [hy₂.2], by linarith⟩ hcos'
     linarith
 
-private lemma ncard_le_of_complex_poly {S : Set ℝ} {P : Polynomial ℂ} {d : ℕ}
+lemma ncard_le_of_complex_poly {S : Set ℝ} {P : Polynomial ℂ} {d : ℕ}
     (hS_sub : S ⊆ Ico 0 (2 * π)) (hP_ne : P ≠ 0) (hP_deg : P.natDegree ≤ d)
     (hroot : ∀ y ∈ S, P.eval (Complex.exp ((y : ℂ) * Complex.I)) = 0) :
     S.Finite ∧ S.ncard ≤ d := by
@@ -938,7 +938,7 @@ private lemma ncard_le_of_complex_poly {S : Set ℝ} {P : Polynomial ℂ} {d : �
     _ ≤ P.natDegree := P.card_roots'
     _ ≤ d := hP_deg
 
-private lemma poly_X_pow_add_sub_eval_exp (a b : ℕ) (hba : b ≤ a) (y : ℝ) :
+lemma poly_X_pow_add_sub_eval_exp (a b : ℕ) (hba : b ≤ a) (y : ℝ) :
     (Complex.exp ((y : ℂ) * Complex.I)) ^ (a + b) +
       (Complex.exp ((y : ℂ) * Complex.I)) ^ (a - b) =
     2 * (Complex.exp ((y : ℂ) * Complex.I)) ^ a * ((Real.cos ((b : ℝ) * y) : ℝ) : ℂ) := by
@@ -967,7 +967,7 @@ private lemma poly_X_pow_add_sub_eval_exp (a b : ℕ) (hba : b ≤ a) (y : ℝ) 
   rw [h1, hsub, ← mul_add, hsum]
   ring
 
-private lemma dirichlet_zeros_Ico_bound {n : ℕ} (hn : 1 ≤ n) :
+lemma dirichlet_zeros_Ico_bound {n : ℕ} (hn : 1 ≤ n) :
     ({x : ℝ | x ∈ Ico 0 (2 * π) ∧ ∑ k ∈ Finset.range n, Real.cos ((k : ℝ) * x) = 0} : Set ℝ).Finite ∧
     ({x : ℝ | x ∈ Ico 0 (2 * π) ∧ ∑ k ∈ Finset.range n, Real.cos ((k : ℝ) * x) = 0} : Set ℝ).ncard ≤
       2 * (n - 1) := by
@@ -1244,7 +1244,7 @@ private lemma coeffNorm_mono_of_natDegree_le {d₁ d₂ : ℕ} {P : Polynomial �
     omega
   rw [Polynomial.coeff_eq_zero_of_natDegree_lt hgt, abs_zero]
 
-private lemma natDegree_derivative_le_pred {r : ℕ} {P : Polynomial ℝ} (hdeg : P.natDegree ≤ r) :
+lemma natDegree_derivative_le_pred {r : ℕ} {P : Polynomial ℝ} (hdeg : P.natDegree ≤ r) :
     P.derivative.natDegree ≤ r - 1 := by
   refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun n hn => ?_
   rw [Polynomial.coeff_derivative]
@@ -1499,7 +1499,7 @@ private lemma dirichletSeq_eq_leibniz (M : ℕ) {r : ℕ} (hr : 1 ≤ r) {x : �
   rw [← hLr]
   exact heq
 
-private lemma choose_mul_factorial_le_pow (r i : ℕ) (hi : i ≤ r) :
+lemma choose_mul_factorial_le_pow (r i : ℕ) (hi : i ≤ r) :
     (r.choose i : ℝ) * (i.factorial : ℝ) ≤ (r : ℝ) ^ i := by
   have hnat : r.choose i * i.factorial ≤ r ^ i := by
     induction i with
@@ -1628,7 +1628,7 @@ private lemma dirichletDeriv_approx (M : ℕ) {r : ℕ} (hr : 1 ≤ r) {x : ℝ}
         field_simp [hT_pos.ne', hx0.ne']
         ring
 
-private lemma fact_2_4 {M : ℕ} (hM : 1 ≤ M) (r : ℕ) {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 1)
+lemma fact_2_4 {M : ℕ} (hM : 1 ≤ M) (r : ℕ) {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 1)
     (a : ℝ) :
     ∃ x₀ ∈ Icc a (a + δ / (M : ℝ)),
       δ / 4 ≤ |Real.sin (((M : ℝ) + 1 / 2) * x₀ + (r : ℝ) * (π / 2))| := by
@@ -2096,7 +2096,7 @@ private lemma open_interval_zeros_bound {M m : ℕ} (ε : Fin (m + 1) → Bool)
 private noncomputable def badSet (m : ℕ) (ε : Fin (m + 1) → Bool) : Set ℝ :=
   {x : ℝ | x ∈ Ioc 0 π ∧ |gPoly m ε x - 1 / 2| < sinEnv x}
 
-private lemma exists_mem_Ioo_of_sorted {K : ℕ} {u : Fin (K + 1) → ℝ}
+lemma exists_mem_Ioo_of_sorted {K : ℕ} {u : Fin (K + 1) → ℝ}
     (_hu_mono : StrictMono u) {x : ℝ} (hx_lo : u 0 ≤ x) (hx_hi : x ≤ u (Fin.last K))
     (hnot : ∀ i : Fin (K + 1), x ≠ u i) :
     ∃ j : Fin K, x ∈ Ioo (u j.castSucc) (u j.succ) := by
@@ -2426,7 +2426,7 @@ private lemma zeros_Icc_a0_pi_bound {M m : ℕ} (ε : Fin (m + 1) → Bool)
 
 /-! ### Section 7: Elementary 1D Esseen Anti-Concentration (`Lemma 4.1` Upper Bound) -/
 
-private lemma integral_even_symm {f : ℝ → ℝ} (heven : ∀ t : ℝ, f (-t) = f t)
+lemma integral_even_symm {f : ℝ → ℝ} (heven : ∀ t : ℝ, f (-t) = f t)
     (hint : IntervalIntegrable f volume (-1) 0) (hint' : IntervalIntegrable f volume 0 1) :
     ∫ t in (-1 : ℝ)..1, f t = 2 * ∫ t in (0 : ℝ)..1, f t := by
   rw [← intervalIntegral.integral_add_adjacent_intervals hint hint']
@@ -2437,7 +2437,7 @@ private lemma integral_even_symm {f : ℝ → ℝ} (heven : ∀ t : ℝ, f (-t) 
     norm_num
   linarith
 
-private lemma triangle_kernel_integral_zero :
+lemma triangle_kernel_integral_zero :
     ∫ t in (-1 : ℝ)..1, (1 - |t|) * Real.cos (t * 0) = 1 := by
   have hcont : Continuous (fun t : ℝ => (1 - |t|) * Real.cos (t * 0)) :=
     (continuous_const.sub continuous_abs).mul (Real.continuous_cos.comp (continuous_id.mul continuous_const))
@@ -2462,7 +2462,7 @@ private lemma triangle_kernel_integral_zero :
     (continuous_id.sub ((continuous_pow 2).div_const 2)).continuousOn hd hint]
   norm_num
 
-private lemma triangle_kernel_integral_ne_zero {u : ℝ} (hu : u ≠ 0) :
+lemma triangle_kernel_integral_ne_zero {u : ℝ} (hu : u ≠ 0) :
     ∫ t in (-1 : ℝ)..1, (1 - |t|) * Real.cos (t * u) = 2 * (1 - Real.cos u) / u ^ 2 := by
   have hcont : Continuous (fun t : ℝ => (1 - |t|) * Real.cos (t * u)) :=
     (continuous_const.sub continuous_abs).mul (Real.continuous_cos.comp (continuous_id.mul continuous_const))
@@ -2501,7 +2501,7 @@ private lemma triangle_kernel_integral_ne_zero {u : ℝ} (hu : u ≠ 0) :
     Real.cos_zero]
   ring
 
-private lemma indicator_abs_le_triangle_kernel {L : ℝ} (hL : 0 < L) (y : ℝ) :
+lemma indicator_abs_le_triangle_kernel {L : ℝ} (hL : 0 < L) (y : ℝ) :
     (Set.indicator {z : ℝ | |z| ≤ L} (fun _ => (1 : ℝ)) y) ≤
       2 * ∫ t in (-1 : ℝ)..1, (1 - |t|) * Real.cos (t * (y / L)) := by
   by_cases h0 : y / L = 0
@@ -2545,7 +2545,7 @@ private def finSuccBoolEquiv (n : ℕ) : (Fin (n + 1) → Bool) ≃ Bool × (Fin
   left_inv f := by ext i; cases i using Fin.cases <;> simp
   right_inv p := by ext <;> simp
 
-private lemma sum_bool_cos_eq_prod :
+lemma sum_bool_cos_eq_prod :
     ∀ (n : ℕ) (φ₀ : ℝ) (α : Fin n → ℝ),
       ∑ ε : Fin n → Bool,
         Real.cos (φ₀ + ∑ k : Fin n, (if ε k then (1 : ℝ) else -1) * α k) =
@@ -2584,7 +2584,7 @@ private lemma sum_bool_cos_eq_prod :
       _ = (2 : ℝ) ^ n * 2 * Real.cos φ₀ * (Real.cos (α 0) * ∏ k : Fin n, Real.cos (α k.succ)) := by
           ring
 
-private lemma sum_cos_sq_ge {m : ℕ} (hm : 16 ≤ m) {x : ℝ}
+lemma sum_cos_sq_ge {m : ℕ} (hm : 16 ≤ m) {x : ℝ}
     (hx1 : 2 * π / (m : ℝ) ≤ x) (hx2 : x ≤ π - 2 * π / (m : ℝ)) :
     (m : ℝ) / 4 ≤ ∑ k : Fin (m + 1), Real.cos ((k.val : ℝ) * x) ^ 2 := by
   have hmpos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -2643,7 +2643,7 @@ private lemma sum_cos_sq_ge {m : ℕ} (hm : 16 ≤ m) {x : ℝ}
   have hD_ge : -(1 / 2 + (m : ℝ) / 6) ≤ dirichletSum m (2 * x) := (abs_le.mp hD_abs).1
   linarith
 
-private lemma integral_exp_neg_mul_sq_le {a : ℝ} (ha : 0 < a) :
+lemma integral_exp_neg_mul_sq_le {a : ℝ} (ha : 0 < a) :
     ∫ t in (-1 : ℝ)..1, Real.exp (-(a * t ^ 2)) ≤ 4 / Real.sqrt a := by
   have hcont : Continuous (fun t : ℝ => Real.exp (-(a * t ^ 2))) :=
     Real.continuous_exp.comp ((continuous_const.mul (continuous_pow 2)).neg)
@@ -2924,14 +2924,14 @@ private lemma measurableSet_badSet (m : ℕ) (ε : Fin (m + 1) → Bool) :
       (measurable_const.mul (Real.continuous_sin.measurable.comp (measurable_id.div_const 2)))
   exact measurableSet_Ioc.inter (measurableSet_lt h1 h2)
 
-private lemma intervalIntegrable_indicator_one {S : Set ℝ} (hS : MeasurableSet S) (a b : ℝ) :
+lemma intervalIntegrable_indicator_one {S : Set ℝ} (hS : MeasurableSet S) (a b : ℝ) :
     IntervalIntegrable (S.indicator (fun _ => (1 : ℝ))) volume a b := by
   refine (intervalIntegrable_const (c := (1 : ℝ))).mono_fun'
     (measurable_const.indicator hS).aestronglyMeasurable ?_
   filter_upwards with x
   by_cases hx : x ∈ S <;> simp [hx]
 
-private lemma intervalIntegrable_finset_sum {ι : Type*} (s : Finset ι)
+lemma intervalIntegrable_finset_sum {ι : Type*} (s : Finset ι)
     {f : ι → ℝ → ℝ} {a b : ℝ}
     (hf : ∀ i ∈ s, IntervalIntegrable (f i) volume a b) :
     IntervalIntegrable (fun x => ∑ i ∈ s, f i x) volume a b := by
@@ -3094,7 +3094,7 @@ private lemma exists_good_eps {m : ℕ} (hm : 16 ≤ m) :
 
 /-! ### Section 8: Assembly and Proof of `Green82.green_82_upper_bound` -/
 
-private lemma cos_nat_mul_two_pi_sub (a : ℕ) (y : ℝ) :
+lemma cos_nat_mul_two_pi_sub (a : ℕ) (y : ℝ) :
     Real.cos ((a : ℝ) * (2 * π) - y) = Real.cos y := by
   induction a with
   | zero => simp [Real.cos_neg]
@@ -3103,7 +3103,7 @@ private lemma cos_nat_mul_two_pi_sub (a : ℕ) (y : ℝ) :
       push_cast; ring
     rw [h, Real.cos_add_two_pi, ih]
 
-private lemma unit_zeros_le_two_mul_pi_zeros (A_nat : Finset ℕ)
+lemma unit_zeros_le_two_mul_pi_zeros (A_nat : Finset ℕ)
     (hfin : ({x : ℝ | x ∈ Icc 0 π ∧ ∑ a ∈ A_nat, Real.cos ((a : ℝ) * x) = 0} : Set ℝ).Finite) :
     ({θ : ℝ | θ ∈ Ico 0 1 ∧
         ∑ a ∈ A_nat.map ⟨Int.ofNat, Int.ofNat_injective⟩, Real.cos (2 * π * (a : ℝ) * θ) = 0} : Set ℝ).ncard ≤
@@ -3148,7 +3148,7 @@ private lemma unit_zeros_le_two_mul_pi_zeros (A_nat : Finset ℕ)
     _ ≤ Zpi.ncard + Zpi.ncard := Nat.add_le_add (Set.ncard_image_le hfin) (Set.ncard_image_le hfin)
     _ = 2 * Zpi.ncard := (two_mul _).symm
 
-private lemma green_82_upper_bound_small {n : ℕ} (hn1 : 1 ≤ n) (hn_lt : n < 2 ^ 120) :
+lemma green_82_upper_bound_small {n : ℕ} (hn1 : 1 ≤ n) (hn_lt : n < 2 ^ 120) :
     ∃ A : Finset ℤ, A.card = n ∧
       ({θ : ℝ | θ ∈ Ico 0 1 ∧ ∑ a ∈ A, Real.cos (2 * π * (a : ℝ) * θ) = 0} : Set ℝ).ncard ≤
       ⌊(2 : ℝ) ^ 121 * ((n : ℝ) * Real.log (n : ℝ)) ^ (2 / 3 : ℝ)⌋₊ := by
@@ -3195,7 +3195,7 @@ private lemma green_82_upper_bound_small {n : ℕ} (hn1 : 1 ≤ n) (hn_lt : n < 
       nlinarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 2) 121]
     exact Nat.le_floor hbound
 
-private lemma large_n_params {n : ℕ} (hn : 2 ^ 120 ≤ n) :
+lemma large_n_params {n : ℕ} (hn : 2 ^ 120 ≤ n) :
     let X : ℝ := (n : ℝ) * Real.log (n : ℝ)
     let m : ℕ := ⌊X ^ (2 / 3 : ℝ)⌋₊
     0 < (n : ℝ) ∧ 0 < X ∧ (2 : ℝ) ^ 80 ≤ X ^ (2 / 3 : ℝ) ∧ 16 ≤ m ∧
@@ -3281,7 +3281,7 @@ private lemma large_n_params {n : ℕ} (hn : 2 ^ 120 ≤ n) :
   exact ⟨hn_pos, hX_pos, hX23_ge, hm_ge16, hm_le_X23, hm_succ_le, hm_ge_half, hX_ub,
     hm_succ_le_half_n, hlog_m_le⟩
 
-private lemma large_n_hm_small {n m M : ℕ} (hn : 2 ^ 120 ≤ n)
+lemma large_n_hm_small {n m M : ℕ} (hn : 2 ^ 120 ≤ n)
     (hn_pos : 0 < (n : ℝ)) (hX_pos : 0 < (n : ℝ) * Real.log (n : ℝ))
     (hm_succ_le : (m : ℝ) + 1 ≤ 2 * ((n : ℝ) * Real.log (n : ℝ)) ^ (2 / 3 : ℝ))
     (hX_ub : (n : ℝ) * Real.log (n : ℝ) ≤ 10 * (n : ℝ) ^ (11 / 10 : ℝ))
@@ -3332,7 +3332,7 @@ private lemma large_n_hm_small {n m M : ℕ} (hn : 2 ^ 120 ≤ n)
     linarith
   linarith only [hcomb, hfinal, hM4]
 
-private lemma large_n_vol_bound {n m M : ℕ}
+lemma large_n_vol_bound {n m M : ℕ}
     (hX_pos : 0 < (n : ℝ) * Real.log (n : ℝ)) (hm1 : 1 ≤ m)
     (hm_ge_half : (1 / 2 : ℝ) * ((n : ℝ) * Real.log (n : ℝ)) ^ (2 / 3 : ℝ) ≤ (m : ℝ))
     (hlog_m_le : Real.log (m : ℝ) ≤ Real.log (n : ℝ))
@@ -3376,7 +3376,7 @@ private lemma large_n_vol_bound {n m M : ℕ}
       _ = 400 * X ^ (2 / 3 : ℝ) := by field_simp [hX13_ne]; ring
   exact h1.trans (h2.trans_eq h3)
 
-private lemma green_82_upper_bound_large {n : ℕ} (hn : 2 ^ 120 ≤ n) :
+lemma green_82_upper_bound_large {n : ℕ} (hn : 2 ^ 120 ≤ n) :
     ∃ A : Finset ℤ, A.card = n ∧
       ({θ : ℝ | θ ∈ Ico 0 1 ∧ ∑ a ∈ A, Real.cos (2 * π * (a : ℝ) * θ) = 0} : Set ℝ).ncard ≤
       ⌊(2 : ℝ) ^ 121 * ((n : ℝ) * Real.log (n : ℝ)) ^ (2 / 3 : ℝ)⌋₊ := by
