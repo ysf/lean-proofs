@@ -532,12 +532,12 @@ lemma exists_cycle_of_even_degree {V : Type*} [Fintype V] [DecidableEq V]
     exact ⟨b, w, hbw, r, hr_path, hr_not_edge⟩
 
 /-- Directed edge relation obtained by orienting each edge along a walk `p`. -/
-private def walkDir {V : Type*} {G : SimpleGraph V} :
+def walkDir {V : Type*} {G : SimpleGraph V} :
     ∀ {x y : V}, G.Walk x y → V → V → Prop
   | _, _, .nil, _, _ => False
   | _, _, .cons (u := a) (v := b) _ q, u, v => (u = a ∧ v = b) ∨ walkDir q u v
 
-private lemma walkDir_mem_support {V : Type*} {G : SimpleGraph V}
+lemma walkDir_mem_support {V : Type*} {G : SimpleGraph V}
     {x y u v : V} (p : G.Walk x y) (h : walkDir p u v) :
     u ∈ p.support ∧ v ∈ p.support := by
   induction p with
@@ -548,7 +548,7 @@ private lemma walkDir_mem_support {V : Type*} {G : SimpleGraph V}
     · obtain ⟨hu, hv⟩ := ih hq
       exact ⟨by simp [hu], by simp [hv]⟩
 
-private lemma walkDir_snd_mem_support_tail {V : Type*} {G : SimpleGraph V}
+lemma walkDir_snd_mem_support_tail {V : Type*} {G : SimpleGraph V}
     {x y u v : V} (p : G.Walk x y) (h : walkDir p u v) :
     v ∈ p.support.tail := by
   induction p with
@@ -559,7 +559,7 @@ private lemma walkDir_snd_mem_support_tail {V : Type*} {G : SimpleGraph V}
     · exact Walk.start_mem_support q
     · exact (walkDir_mem_support q hq).2
 
-private lemma walkDir_mem_edges {V : Type*} {G : SimpleGraph V}
+lemma walkDir_mem_edges {V : Type*} {G : SimpleGraph V}
     {x y u v : V} (p : G.Walk x y) (h : walkDir p u v) :
     s(u, v) ∈ p.edges := by
   induction p with
@@ -570,7 +570,7 @@ private lemma walkDir_mem_edges {V : Type*} {G : SimpleGraph V}
     · exact Or.inl rfl
     · exact Or.inr (ih hq)
 
-private lemma mem_edges_iff_walkDir {V : Type*} {G : SimpleGraph V}
+lemma mem_edges_iff_walkDir {V : Type*} {G : SimpleGraph V}
     {x y u v : V} (p : G.Walk x y) :
     s(u, v) ∈ p.edges ↔ walkDir p u v ∨ walkDir p v u := by
   induction p with
@@ -579,7 +579,7 @@ private lemma mem_edges_iff_walkDir {V : Type*} {G : SimpleGraph V}
     simp only [Walk.edges_cons, List.mem_cons, walkDir, Sym2.eq_iff, ih]
     tauto
 
-private lemma walkDir_antisymm {V : Type*} {G : SimpleGraph V}
+lemma walkDir_antisymm {V : Type*} {G : SimpleGraph V}
     {x y u v : V} (p : G.Walk x y) (hnodup : p.edges.Nodup) (h : walkDir p u v) :
     ¬ walkDir p v u := by
   induction p with
@@ -598,7 +598,7 @@ private lemma walkDir_antisymm {V : Type*} {G : SimpleGraph V}
         exact hnodup.1 hmem
       · exact ih hnodup.2 hq hq'
 
-private lemma walkDir_path_out_card {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+lemma walkDir_path_out_card {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     {x y : V} (p : G.Walk x y) (hp : p.IsPath) (z : V) :
     ({v : V | walkDir p z v}).ncard = if z ∈ p.support ∧ z ≠ y then 1 else 0 := by
   classical
@@ -637,7 +637,7 @@ private lemma walkDir_path_out_card {V : Type*} [Fintype V] [DecidableEq V] {G :
       rw [hfilt, ih hq_path]
       simp [hza]
 
-private lemma walkDir_path_in_card {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+lemma walkDir_path_in_card {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     {x y : V} (p : G.Walk x y) (hp : p.IsPath) (z : V) :
     ({u : V | walkDir p u z}).ncard = if z ∈ p.support ∧ z ≠ x then 1 else 0 := by
   classical
@@ -1791,10 +1791,10 @@ end BipartiteHallSplitting
 section HighGirthCycleBreaking
 
 /-- Partial successor map of a partial bijection `F : W → W → Prop`. -/
-private noncomputable def pnext {W : Type*} (F : W → W → Prop) (u : W) : Option W :=
+noncomputable def pnext {W : Type*} (F : W → W → Prop) (u : W) : Option W :=
   by classical exact if h : ∃ v, F u v then some (Classical.choose h) else none
 
-private lemma pnext_eq_some_iff {W : Type*} {F : W → W → Prop}
+lemma pnext_eq_some_iff {W : Type*} {F : W → W → Prop}
     (hout : ∀ u v₁ v₂, F u v₁ → F u v₂ → v₁ = v₂) (u v : W) :
     pnext F u = some v ↔ F u v := by
   classical
@@ -1811,11 +1811,11 @@ private lemma pnext_eq_some_iff {W : Type*} {F : W → W → Prop}
     exact h ⟨v, huv⟩
 
 /-- `n`-fold iteration of `pnext F`. -/
-private noncomputable def iterNext {W : Type*} (F : W → W → Prop) (u : W) : ℕ → Option W
+noncomputable def iterNext {W : Type*} (F : W → W → Prop) (u : W) : ℕ → Option W
   | 0 => some u
   | n + 1 => (iterNext F u n).bind (pnext F)
 
-private lemma iterNext_add {W : Type*} (F : W → W → Prop) (u : W) (a b : ℕ) :
+lemma iterNext_add {W : Type*} (F : W → W → Prop) (u : W) (a b : ℕ) :
     iterNext F u (a + b) = (iterNext F u a).bind (fun v => iterNext F v b) := by
   induction b with
   | zero =>
@@ -1825,7 +1825,7 @@ private lemma iterNext_add {W : Type*} (F : W → W → Prop) (u : W) (a b : ℕ
     rw [← Nat.add_assoc, iterNext, ih]
     cases iterNext F u a <;> rfl
 
-private lemma iterNext_step {W : Type*} {F : W → W → Prop}
+lemma iterNext_step {W : Type*} {F : W → W → Prop}
     (hout : ∀ u v₁ v₂, F u v₁ → F u v₂ → v₁ = v₂) {u v : W} {n : ℕ}
     (hn : iterNext F u n = some v) (w : W) :
     iterNext F u (n + 1) = some w ↔ F v w := by
@@ -1833,7 +1833,7 @@ private lemma iterNext_step {W : Type*} {F : W → W → Prop}
   exact pnext_eq_some_iff hout v w
 
 /-- Every edge step shifts the `ZMod p` color by `i`. -/
-private lemma iterNext_color {W : Type*} {p : ℕ} {F : W → W → Prop}
+lemma iterNext_color {W : Type*} {p : ℕ} {F : W → W → Prop}
     (hout : ∀ u v₁ v₂, F u v₁ → F u v₂ → v₁ = v₂)
     {c : W → ZMod p} {i : ZMod p} (hcol : ∀ u v, F u v → c v - c u = i)
     {u v : W} {n : ℕ} (h : iterNext F u n = some v) :
@@ -1859,23 +1859,23 @@ private lemma iterNext_color {W : Type*} {p : ℕ} {F : W → W → Prop}
         _ = c u + ((n : ZMod p) + 1) * i := by ring
 
 /-- A vertex `u` is cyclic under `F` if some positive iterate returns to `u`. -/
-private def IsCyclic {W : Type*} (F : W → W → Prop) (u : W) : Prop :=
+def IsCyclic {W : Type*} (F : W → W → Prop) (u : W) : Prop :=
   ∃ k : ℕ, 0 < k ∧ iterNext F u k = some u
 
 /-- Minimal positive return period of a cyclic vertex. -/
-private noncomputable def cyclePeriod {W : Type*} (F : W → W → Prop) (u : W)
+noncomputable def cyclePeriod {W : Type*} (F : W → W → Prop) (u : W)
     (h : IsCyclic F u) : ℕ := by
   classical exact Nat.find h
 
-private lemma cyclePeriod_pos {W : Type*} (F : W → W → Prop) (u : W) (h : IsCyclic F u) :
+lemma cyclePeriod_pos {W : Type*} (F : W → W → Prop) (u : W) (h : IsCyclic F u) :
     0 < cyclePeriod F u h := by
   classical exact (Nat.find_spec h).1
 
-private lemma iterNext_cyclePeriod {W : Type*} (F : W → W → Prop) (u : W) (h : IsCyclic F u) :
+lemma iterNext_cyclePeriod {W : Type*} (F : W → W → Prop) (u : W) (h : IsCyclic F u) :
     iterNext F u (cyclePeriod F u h) = some u := by
   classical exact (Nat.find_spec h).2
 
-private lemma iterNext_mod_period {W : Type*} (F : W → W → Prop) (u : W) (h : IsCyclic F u)
+lemma iterNext_mod_period {W : Type*} (F : W → W → Prop) (u : W) (h : IsCyclic F u)
     (n : ℕ) : iterNext F u n = iterNext F u (n % cyclePeriod F u h) := by
   set L := cyclePeriod F u h
   have hLpos : 0 < L := cyclePeriod_pos F u h
@@ -1894,7 +1894,7 @@ private lemma iterNext_mod_period {W : Type*} (F : W → W → Prop) (u : W) (h 
       rw [← hsub, hmod]
       exact ih (n - L) (by omega)
 
-private lemma iterNext_isSome_of_isCyclic {W : Type*} (F : W → W → Prop) (u : W)
+lemma iterNext_isSome_of_isCyclic {W : Type*} (F : W → W → Prop) (u : W)
     (h : IsCyclic F u) (n : ℕ) : (iterNext F u n).isSome := by
   rw [iterNext_mod_period F u h n]
   set r := n % cyclePeriod F u h
@@ -1907,15 +1907,15 @@ private lemma iterNext_isSome_of_isCyclic {W : Type*} (F : W → W → Prop) (u 
   | some _ => rfl
 
 /-- Total `n`-th vertex along the periodic orbit of a cyclic vertex `u`. -/
-private noncomputable def orbitVert {W : Type*} (F : W → W → Prop) (u : W)
+noncomputable def orbitVert {W : Type*} (F : W → W → Prop) (u : W)
     (h : IsCyclic F u) (n : ℕ) : W :=
   (iterNext F u n).get (iterNext_isSome_of_isCyclic F u h n)
 
-private lemma iterNext_eq_some_orbitVert {W : Type*} (F : W → W → Prop) (u : W)
+lemma iterNext_eq_some_orbitVert {W : Type*} (F : W → W → Prop) (u : W)
     (h : IsCyclic F u) (n : ℕ) : iterNext F u n = some (orbitVert F u h n) :=
   (Option.some_get _).symm
 
-private lemma orbitVert_step {W : Type*} {F : W → W → Prop}
+lemma orbitVert_step {W : Type*} {F : W → W → Prop}
     (hout : ∀ u v₁ v₂, F u v₁ → F u v₂ → v₁ = v₂)
     (u : W) (h : IsCyclic F u) (n : ℕ) :
     F (orbitVert F u h n) (orbitVert F u h (n + 1)) :=
@@ -1923,7 +1923,7 @@ private lemma orbitVert_step {W : Type*} {F : W → W → Prop}
     (iterNext_eq_some_orbitVert F u h (n + 1))
 
 /-- Every cycle in a high-girth `ZMod p`-shifted partial bijection has period `≥ p`. -/
-private lemma prime_le_cyclePeriod {W : Type*} {p : ℕ} (hp : p.Prime)
+lemma prime_le_cyclePeriod {W : Type*} {p : ℕ} (hp : p.Prime)
     {F : W → W → Prop} (hout : ∀ u v₁ v₂, F u v₁ → F u v₂ → v₁ = v₂)
     {c : W → ZMod p} {i : ZMod p} (hi : i ≠ 0)
     (hcol : ∀ u v, F u v → c v - c u = i)
@@ -1947,7 +1947,7 @@ private lemma prime_le_cyclePeriod {W : Type*} {p : ℕ} (hp : p.Prime)
     omega
 
 /-- The first `cyclePeriod` vertices of a cyclic orbit are pairwise distinct. -/
-private lemma orbitVert_inj_lt_period {W : Type*} {F : W → W → Prop}
+lemma orbitVert_inj_lt_period {W : Type*} {F : W → W → Prop}
     (u : W) (h : IsCyclic F u) {a b : ℕ}
     (ha : a < cyclePeriod F u h) (hb : b < cyclePeriod F u h)
     (heq : orbitVert F u h a = orbitVert F u h b) : a = b := by
@@ -1988,13 +1988,13 @@ private lemma orbitVert_inj_lt_period {W : Type*} {F : W → W → Prop}
   omega
 
 /-- Underlying undirected simple graph of an antisymmetric, irreflexive relation `F`. -/
-private def undirGraph {W : Type*} (F : W → W → Prop) (hirrefl : ∀ u, ¬ F u u) :
+def undirGraph {W : Type*} (F : W → W → Prop) (hirrefl : ∀ u, ¬ F u u) :
     SimpleGraph W where
   Adj u v := F u v ∨ F v u
   symm := ⟨fun _ _ h => h.symm⟩
   loopless := ⟨fun u h => h.elim (hirrefl u) (hirrefl u)⟩
 
-private lemma undirGraph_deg_le_two {W : Type*} [Finite W] {F : W → W → Prop}
+lemma undirGraph_deg_le_two {W : Type*} [Finite W] {F : W → W → Prop}
     (hirrefl : ∀ u, ¬ F u u)
     (hout : ∀ u v₁ v₂, F u v₁ → F u v₂ → v₁ = v₂)
     (hin : ∀ u₁ u₂ v, F u₁ v → F u₂ v → u₁ = u₂) (v : W) :
@@ -2033,7 +2033,7 @@ lemma getVert_edge_mem_edges {W : Type*} {G : SimpleGraph W} {x y : W}
 
 /-- Every undirected cycle in `undirGraph F` visits a cyclic vertex and contains every edge
 in that vertex's `F`-orbit. -/
-private lemma cycle_contains_orbit_edge {W : Type*} {F : W → W → Prop}
+lemma cycle_contains_orbit_edge {W : Type*} {F : W → W → Prop}
     (hirrefl : ∀ u, ¬ F u u)
     (hout : ∀ u v₁ v₂, F u v₁ → F u v₂ → v₁ = v₂)
     (hin : ∀ u₁ u₂ v, F u₁ v → F u₂ v → u₁ = u₂)
@@ -2160,7 +2160,7 @@ private lemma cycle_contains_orbit_edge {W : Type*} {F : W → W → Prop}
     rwa [Walk.edges_reverse, List.mem_reverse] at hmem
 
 /-- Any vertex reachable from a cyclic vertex is cyclic and reaches back to it. -/
-private lemma orbit_symm_of_isCyclic {W : Type*} {F : W → W → Prop}
+lemma orbit_symm_of_isCyclic {W : Type*} {F : W → W → Prop}
     {u v : W} (hu : IsCyclic F u) {k : ℕ} (hk : iterNext F u k = some v) :
     IsCyclic F v ∧ ∃ m : ℕ, iterNext F v m = some u := by
   set L := cyclePeriod F u hu
@@ -2181,11 +2181,11 @@ private lemma orbit_symm_of_isCyclic {W : Type*} {F : W → W → Prop}
   exact ⟨hcyc_v, L - r, hback⟩
 
 /-- Canonical cycle root: a cyclic vertex minimizing `rank` on its orbit. -/
-private def IsCycleRoot {W : Type*} [Fintype W] (rank : W ↪ Fin (Fintype.card W))
+def IsCycleRoot {W : Type*} [Fintype W] (rank : W ↪ Fin (Fintype.card W))
     (F : W → W → Prop) (u : W) : Prop :=
   IsCyclic F u ∧ ∀ k w, iterNext F u k = some w → rank u ≤ rank w
 
-private lemma exists_cycleRoot {W : Type*} [Fintype W]
+lemma exists_cycleRoot {W : Type*} [Fintype W]
     (rank : W ↪ Fin (Fintype.card W)) {F : W → W → Prop} {v : W} (hv : IsCyclic F v) :
     ∃ u, IsCycleRoot rank F u ∧ ∃ k, iterNext F u k = some v := by
   classical
@@ -2205,7 +2205,7 @@ private lemma exists_cycleRoot {W : Type*} [Fintype W]
   rw [hurank]
   exact hle
 
-private lemma cycleRoot_unique {W : Type*} [Fintype W]
+lemma cycleRoot_unique {W : Type*} [Fintype W]
     (rank : W ↪ Fin (Fintype.card W)) {F : W → W → Prop} {u₁ u₂ w : W}
     (h1 : IsCycleRoot rank F u₁) (h2 : IsCycleRoot rank F u₂)
     {k₁ k₂ : ℕ} (hk1 : iterNext F u₁ k₁ = some w) (hk2 : iterNext F u₂ k₂ = some w) :
