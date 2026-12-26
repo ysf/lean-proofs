@@ -281,17 +281,17 @@ lemma inv_add_sqrt_sq_sub_one {y : ℝ} (hy1 : 1 ≤ y) :
     _ = y ^ 2 - (y ^ 2 - 1) := by rw [hsq]
     _ = 1 := by ring
 
-private noncomputable def posRat (n d : ℕ) : ℝ := (n : ℝ) / (d : ℝ)
+noncomputable def posRat (n d : ℕ) : ℝ := (n : ℝ) / (d : ℝ)
 
-private noncomputable def negRat (n d : ℕ) : ℝ := -((n : ℝ) / (d : ℝ))
+noncomputable def negRat (n d : ℕ) : ℝ := -((n : ℝ) / (d : ℝ))
 
-private lemma posRat_div_1e6 (n : ℕ) : posRat n 1000000 = (n : ℝ) / 1000000 := by
+lemma posRat_div_1e6 (n : ℕ) : posRat n 1000000 = (n : ℝ) / 1000000 := by
   unfold posRat; norm_num
 
-private lemma negRat_div_1e6 (n : ℕ) : negRat n 1000000 = -((n : ℝ) / 1000000) := by
+lemma negRat_div_1e6 (n : ℕ) : negRat n 1000000 = -((n : ℝ) / 1000000) := by
   unfold negRat; norm_num
 
-private lemma negRat_le_negRat {n1 d1 n2 d2 : ℕ} (h : 0 < d1 ∧ 0 < d2 ∧ n2 * d1 ≤ n1 * d2) :
+lemma negRat_le_negRat {n1 d1 n2 d2 : ℕ} (h : 0 < d1 ∧ 0 < d2 ∧ n2 * d1 ≤ n1 * d2) :
     negRat n1 d1 ≤ negRat n2 d2 := by
   have hd1 : (0 : ℝ) < (d1 : ℝ) := Nat.cast_pos.mpr h.1
   have hd2 : (0 : ℝ) < (d2 : ℝ) := Nat.cast_pos.mpr h.2.1
@@ -516,7 +516,7 @@ lemma log_two_hi : Real.log 2 ≤ (693148 / 1000000 : ℝ) := by
   norm_num at h1 h2
   linarith only [h1, h2]
 
-private lemma log_div_ge_pos_lo (zn zd k p q m B : ℕ)
+lemma log_div_ge_pos_lo (zn zd k p q m B : ℕ)
     (h : 0 < zn ∧ 0 < zd ∧ p < q ∧
       (q + p) * zd * 2 ^ k + zn * p ≤ zn * q ∧
       m * (15 * q ^ 5) ≤ 1000000 * (2 * p * (15 * q ^ 4 + 5 * p ^ 2 * q ^ 2 + 3 * p ^ 4)) ∧
@@ -551,7 +551,7 @@ private lemma log_div_ge_pos_lo (zn zd k p q m B : ℕ)
   rw [posRat_div_1e6]
   linarith only [hlog_eq, hlog1, h2, hBR]
 
-private lemma log_div_ge_pos_hi (zn zd k p q m B : ℕ)
+lemma log_div_ge_pos_hi (zn zd k p q m B : ℕ)
     (h : 0 < zn ∧ 0 < zd ∧ p < q ∧
       2 ^ k * zd * q ≤ (q + p) * zn + 2 ^ k * zd * p ∧
       1000000 * (30 * p * q ^ 4) + m * (15 * p ^ 2 * q ^ 3) ≤
@@ -586,7 +586,7 @@ private lemma log_div_ge_pos_hi (zn zd k p q m B : ℕ)
   rw [posRat_div_1e6]
   linarith only [hlog_eq, hlog1, h2, hBR]
 
-private lemma log_div_ge_neg_lo (zn zd k p q m B : ℕ)
+lemma log_div_ge_neg_lo (zn zd k p q m B : ℕ)
     (h : 0 < zn ∧ 0 < zd ∧ p < q ∧
       (q + p) * zd + zn * 2 ^ k * p ≤ zn * 2 ^ k * q ∧
       m * (15 * q ^ 5) ≤ 1000000 * (2 * p * (15 * q ^ 4 + 5 * p ^ 2 * q ^ 2 + 3 * p ^ 4)) ∧
@@ -620,7 +620,7 @@ private lemma log_div_ge_neg_lo (zn zd k p q m B : ℕ)
   rw [negRat_div_1e6]
   linarith only [hlog_eq, hlog1, h2, hBR]
 
-private lemma log_div_ge_neg_hi (zn zd k p q m B : ℕ)
+lemma log_div_ge_neg_hi (zn zd k p q m B : ℕ)
     (h : 0 < zn ∧ 0 < zd ∧ p < q ∧
       zd * q ≤ (q + p) * zn * 2 ^ k + zd * p ∧
       1000000 * (30 * p * q ^ 4) + m * (15 * p ^ 2 * q ^ 3) ≤
@@ -659,7 +659,7 @@ private lemma log_div_ge_neg_hi (zn zd k p q m B : ℕ)
   rw [negRat_div_1e6]
   linarith only [hlog_eq, hlog1, h2, hBR]
 
-private lemma log_abs_negRat_sub_one_ge (xn xd an : ℕ) {b : ℝ}
+lemma log_abs_negRat_sub_one_ge (xn xd an : ℕ) {b : ℝ}
     (h : 0 < xd ∧ xn + xd = an)
     (hlog : b ≤ Real.log (posRat an xd)) :
     b ≤ Real.log |negRat xn xd - 1| := by
@@ -672,7 +672,7 @@ private lemma log_abs_negRat_sub_one_ge (xn xd an : ℕ) {b : ℝ}
   have hpos : 0 ≤ posRat an xd := div_nonneg (Nat.cast_nonneg an) hxdR.le
   rwa [hsub, abs_neg, abs_of_nonneg hpos]
 
-private lemma log_abs_posRat_sub_one_ge (xn xd an : ℕ) {b : ℝ}
+lemma log_abs_posRat_sub_one_ge (xn xd an : ℕ) {b : ℝ}
     (h : 0 < xd ∧ xd + an = xn)
     (hlog : b ≤ Real.log (posRat an xd)) :
     b ≤ Real.log |posRat xn xd - 1| := by
@@ -1578,7 +1578,7 @@ lemma chebPot_ge_of_sq_le (s q : ℝ) {c x b : ℝ}
     linarith only [hq, hs_le]
   exact hb.trans (Real.log_le_log hq_pos hle)
 
-private lemma chebPot_inside_neg_of_log (cn cd xn xd rn rd : ℕ) {b : ℝ}
+lemma chebPot_inside_neg_of_log (cn cd xn xd rn rd : ℕ) {b : ℝ}
     (h : 0 < cd ∧ 0 < xd ∧ 0 < rd ∧ cn < cd ∧ xn ≤ xd ∧ cn * xd ≤ xn * cd ∧
       (cd - cn) * rd = 4 * cd * rn)
     (hlog : b ≤ Real.log (posRat rn rd)) :
@@ -1608,7 +1608,7 @@ private lemma chebPot_inside_neg_of_log (cn cd xn xd rn rd : ℕ) {b : ℝ}
     linarith only [hreqR]
   rwa [harg]
 
-private lemma chebPot_ge_sq_neg (cn cd xn xd sn sd qn qd : ℕ) {b : ℝ}
+lemma chebPot_ge_sq_neg (cn cd xn xd sn sd qn qd : ℕ) {b : ℝ}
     (h : 0 < cd ∧ 0 < xd ∧ 0 < sd ∧ 0 < qd ∧ 0 < qn ∧ cn < cd ∧ xn * cd ≤ cn * xd ∧
       sn * sn * (cd * xd * xd) + sd * sd * (cn * xd * xn + xn * cd * xd) ≤
         sd * sd * (cn * xd * xd + xn * xn * cd) ∧
@@ -1673,7 +1673,7 @@ private lemma chebPot_ge_sq_neg (cn cd xn xd sn sd qn qd : ℕ) {b : ℝ}
   exact chebPot_ge_of_sq_le ((sn : ℝ) / (sd : ℝ)) (posRat qn qd) hc hx hs hsq hq
     (div_pos hqnR hqdR) hlog
 
-private lemma chebPot_ge_sq_pos (cn cd xn xd sn sd qn qd : ℕ) {b : ℝ}
+lemma chebPot_ge_sq_pos (cn cd xn xd sn sd qn qd : ℕ) {b : ℝ}
     (h : 0 < cd ∧ 0 < xd ∧ 0 < sd ∧ 0 < qd ∧ 0 < qn ∧ cn < cd ∧
       sn * sn * (cd * xd * xd) ≤ sd * sd * ((xn * cd + cn * xd) * (xn + xd)) ∧
       4 * qn * (cd * xd * sd) ≤ qd * ((2 * xn * cd + (cn + cd) * xd) * sd + 2 * sn * cd * xd))
@@ -1786,74 +1786,74 @@ private lemma U_int_ge_half_of_bounds_pos {x : ℝ}
 
 /-! ### Section 4: Certified Rational Lower Bounds at the 12 Breakpoints -/
 
-private lemma log_R_lo_0 : negRat 6684621 1000000 ≤ Real.log (posRat 1 800) :=
+lemma log_R_lo_0 : negRat 6684621 1000000 ≤ Real.log (posRat 1 800) :=
   log_div_ge_neg_lo 1 800 10 7 57 246859 6684621 (by decide)
 
-private lemma log_R_lo_1 : negRat 5586006 1000000 ≤ Real.log (posRat 3 800) :=
+lemma log_R_lo_1 : negRat 5586006 1000000 ≤ Real.log (posRat 3 800) :=
   log_div_ge_neg_hi 3 800 8 1 49 40822 5586006 (by decide)
 
-private lemma log_R_lo_2 : negRat 4892858 1000000 ≤ Real.log (posRat 3 400) :=
+lemma log_R_lo_2 : negRat 4892858 1000000 ≤ Real.log (posRat 3 400) :=
   log_div_ge_neg_hi 3 400 7 1 49 40822 4892858 (by decide)
 
-private lemma log_R_lo_3 : negRat 4382032 1000000 ≤ Real.log (posRat 1 80) :=
+lemma log_R_lo_3 : negRat 4382032 1000000 ≤ Real.log (posRat 1 80) :=
   log_div_ge_neg_hi 1 80 6 1 9 223144 4382032 (by decide)
 
-private lemma log_R_lo_4 : negRat 3976567 1000000 ≤ Real.log (posRat 3 160) :=
+lemma log_R_lo_4 : negRat 3976567 1000000 ≤ Real.log (posRat 3 160) :=
   log_div_ge_neg_lo 3 160 6 1 11 182321 3976567 (by decide)
 
-private lemma log_R_lo_5 : negRat 3640094 1000000 ≤ Real.log (posRat 21 800) :=
+lemma log_R_lo_5 : negRat 3640094 1000000 ≤ Real.log (posRat 21 800) :=
   log_div_ge_neg_hi 21 800 5 2 23 174354 3640094 (by decide)
 
-private lemma log_R_lo_6 : negRat 3352412 1000000 ≤ Real.log (posRat 7 200) :=
+lemma log_R_lo_6 : negRat 3352412 1000000 ≤ Real.log (posRat 7 200) :=
   log_div_ge_neg_lo 7 200 5 3 53 113328 3352412 (by decide)
 
-private lemma log_R_lo_7 : negRat 3129269 1000000 ≤ Real.log (posRat 7 160) :=
+lemma log_R_lo_7 : negRat 3129269 1000000 ≤ Real.log (posRat 7 160) :=
   log_div_ge_neg_lo 7 160 5 1 6 336471 3129269 (by decide)
 
-private lemma log_R_lo_8 : negRat 3021054 1000000 ≤ Real.log (posRat 39 800) :=
+lemma log_R_lo_8 : negRat 3021054 1000000 ≤ Real.log (posRat 39 800) :=
   log_div_ge_neg_hi 39 800 4 11 89 248462 3021054 (by decide)
 
-private lemma chebPot_c0_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 199 * xd ≤ xn * 200) :
+lemma chebPot_c0_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 199 * xd ≤ xn * 200) :
     negRat 6684621 1000000 ≤ chebPot (negRat 199 200) (negRat xn xd) :=
   chebPot_inside_neg_of_log 199 200 xn xd 1 800
     ⟨by decide, h.1, by decide, by decide, h.2.1, h.2.2, by decide⟩ log_R_lo_0
 
-private lemma chebPot_c1_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 197 * xd ≤ xn * 200) :
+lemma chebPot_c1_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 197 * xd ≤ xn * 200) :
     negRat 5586006 1000000 ≤ chebPot (negRat 197 200) (negRat xn xd) :=
   chebPot_inside_neg_of_log 197 200 xn xd 3 800
     ⟨by decide, h.1, by decide, by decide, h.2.1, h.2.2, by decide⟩ log_R_lo_1
 
-private lemma chebPot_c2_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 97 * xd ≤ xn * 100) :
+lemma chebPot_c2_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 97 * xd ≤ xn * 100) :
     negRat 4892858 1000000 ≤ chebPot (negRat 97 100) (negRat xn xd) :=
   chebPot_inside_neg_of_log 97 100 xn xd 3 400
     ⟨by decide, h.1, by decide, by decide, h.2.1, h.2.2, by decide⟩ log_R_lo_2
 
-private lemma chebPot_c3_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 19 * xd ≤ xn * 20) :
+lemma chebPot_c3_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 19 * xd ≤ xn * 20) :
     negRat 4382032 1000000 ≤ chebPot (negRat 19 20) (negRat xn xd) :=
   chebPot_inside_neg_of_log 19 20 xn xd 1 80
     ⟨by decide, h.1, by decide, by decide, h.2.1, h.2.2, by decide⟩ log_R_lo_3
 
-private lemma chebPot_c4_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 37 * xd ≤ xn * 40) :
+lemma chebPot_c4_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 37 * xd ≤ xn * 40) :
     negRat 3976567 1000000 ≤ chebPot (negRat 37 40) (negRat xn xd) :=
   chebPot_inside_neg_of_log 37 40 xn xd 3 160
     ⟨by decide, h.1, by decide, by decide, h.2.1, h.2.2, by decide⟩ log_R_lo_4
 
-private lemma chebPot_c5_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 179 * xd ≤ xn * 200) :
+lemma chebPot_c5_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 179 * xd ≤ xn * 200) :
     negRat 3640094 1000000 ≤ chebPot (negRat 179 200) (negRat xn xd) :=
   chebPot_inside_neg_of_log 179 200 xn xd 21 800
     ⟨by decide, h.1, by decide, by decide, h.2.1, h.2.2, by decide⟩ log_R_lo_5
 
-private lemma chebPot_c6_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 43 * xd ≤ xn * 50) :
+lemma chebPot_c6_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 43 * xd ≤ xn * 50) :
     negRat 3352412 1000000 ≤ chebPot (negRat 43 50) (negRat xn xd) :=
   chebPot_inside_neg_of_log 43 50 xn xd 7 200
     ⟨by decide, h.1, by decide, by decide, h.2.1, h.2.2, by decide⟩ log_R_lo_6
 
-private lemma chebPot_c7_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 33 * xd ≤ xn * 40) :
+lemma chebPot_c7_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 33 * xd ≤ xn * 40) :
     negRat 3129269 1000000 ≤ chebPot (negRat 33 40) (negRat xn xd) :=
   chebPot_inside_neg_of_log 33 40 xn xd 7 160
     ⟨by decide, h.1, by decide, by decide, h.2.1, h.2.2, by decide⟩ log_R_lo_7
 
-private lemma chebPot_c8_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 161 * xd ≤ xn * 200) :
+lemma chebPot_c8_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 161 * xd ≤ xn * 200) :
     negRat 3021054 1000000 ≤ chebPot (negRat 161 200) (negRat xn xd) :=
   chebPot_inside_neg_of_log 161 200 xn xd 39 800
     ⟨by decide, h.1, by decide, by decide, h.2.1, h.2.2, by decide⟩ log_R_lo_8
