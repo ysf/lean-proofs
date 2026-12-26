@@ -28,16 +28,16 @@ open scoped Topology BigOperators
 namespace Erdos697
 
 /-- Target divisibility set of Erdős Problem 697. -/
-private def divSet (m : ℕ) (α : ℝ) : Set ℕ :=
+def divSet (m : ℕ) (α : ℝ) : Set ℕ :=
   {n : ℕ | ∃ d, d ≡ 1 [MOD m] ∧ (d : ℝ) ∈ Set.Ioo 1 (exp (m ^ α)) ∧ d ∣ n}
 
 /-- Finite set of admissible divisors `d ≡ 1 [MOD m]` with `1 < d < exp (m ^ α)`. -/
-private noncomputable def validDivisors (m : ℕ) (α : ℝ) : Finset ℕ :=
+noncomputable def validDivisors (m : ℕ) (α : ℝ) : Finset ℕ :=
   open scoped Classical in
   (Finset.range (Nat.floor (exp (m ^ α)) + 2)).filter fun d =>
     d ≡ 1 [MOD m] ∧ (d : ℝ) ∈ Set.Ioo 1 (exp (m ^ α))
 
-private lemma mem_validDivisors {m : ℕ} {α : ℝ} {d : ℕ} :
+lemma mem_validDivisors {m : ℕ} {α : ℝ} {d : ℕ} :
     d ∈ validDivisors m α ↔ d ≡ 1 [MOD m] ∧ (d : ℝ) ∈ Set.Ioo 1 (exp (m ^ α)) := by
   classical
   simp only [validDivisors, Finset.mem_filter, Finset.mem_range, and_iff_right_iff_imp]
@@ -46,12 +46,12 @@ private lemma mem_validDivisors {m : ℕ} {α : ℝ} {d : ℕ} :
     exact_mod_cast (Nat.lt_floor_add_one (exp (m ^ α))).trans_le' hd.le
   omega
 
-private lemma validDivisors_gt_one {m : ℕ} {α : ℝ} {d : ℕ} (hd : d ∈ validDivisors m α) :
+lemma validDivisors_gt_one {m : ℕ} {α : ℝ} {d : ℕ} (hd : d ∈ validDivisors m α) :
     1 < d := by
   have h1 := (mem_validDivisors.mp hd).2.1
   exact_mod_cast h1
 
-private lemma divSet_eq_exists_validDivisors (m : ℕ) (α : ℝ) (n : ℕ) :
+lemma divSet_eq_exists_validDivisors (m : ℕ) (α : ℝ) (n : ℕ) :
     n ∈ divSet m α ↔ ∃ d ∈ validDivisors m α, d ∣ n := by
   simp only [divSet, mem_validDivisors]
   constructor
@@ -172,7 +172,7 @@ lemma hasDensity_of_periodic {S : Set ℕ} {L : ℕ} (hL : 0 < L)
     linarith
 
 /-- `divSet m α` is periodic with period `∏ d ∈ validDivisors m α, d`. -/
-private lemma divSet_periodic (m : ℕ) (α : ℝ) :
+lemma divSet_periodic (m : ℕ) (α : ℝ) :
     ∀ n, n + ∏ d ∈ validDivisors m α, d ∈ divSet m α ↔ n ∈ divSet m α := fun n => by
   simpa only [divSet_eq_exists_validDivisors] using exists_congr fun d => and_congr_right fun hd =>
     Nat.dvd_add_left (Finset.dvd_prod_of_mem _ hd)
@@ -195,7 +195,7 @@ theorem hasDensity_δ (m : ℕ) (α : ℝ) : HasDensity
   Classical.epsilon_spec (density_exists m α)
 
 /-- Union bound: the natural density of `divSet m α` is at most `∑_{d ∈ validDivisors} 1 / d`. -/
-private lemma delta_le_sum_inv (m : ℕ) (α : ℝ) :
+lemma delta_le_sum_inv (m : ℕ) (α : ℝ) :
     δ m α ≤ ∑ d ∈ validDivisors m α, (1 : ℝ) / (d : ℝ) := by
   classical
   set D := validDivisors m α

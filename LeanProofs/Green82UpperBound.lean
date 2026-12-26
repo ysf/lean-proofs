@@ -2097,7 +2097,7 @@ private noncomputable def badSet (m : ℕ) (ε : Fin (m + 1) → Bool) : Set ℝ
   {x : ℝ | x ∈ Ioc 0 π ∧ |gPoly m ε x - 1 / 2| < sinEnv x}
 
 lemma exists_mem_Ioo_of_sorted {K : ℕ} {u : Fin (K + 1) → ℝ}
-    (_hu_mono : StrictMono u) {x : ℝ} (hx_lo : u 0 ≤ x) (hx_hi : x ≤ u (Fin.last K))
+    {x : ℝ} (hx_lo : u 0 ≤ x) (hx_hi : x ≤ u (Fin.last K))
     (hnot : ∀ i : Fin (K + 1), x ≠ u i) :
     ∃ j : Fin K, x ∈ Ioo (u j.castSucc) (u j.succ) := by
   classical
@@ -2363,7 +2363,7 @@ private lemma zeros_Icc_a0_pi_bound {M m : ℕ} (ε : Fin (m + 1) → Bool)
     · left; exact hxF
     · right
       have hnot : ∀ i : Fin (K + 1), x ≠ u i := fun i heq => hxF (heq ▸ hu_mem i)
-      obtain ⟨j, hj⟩ := exists_mem_Ioo_of_sorted hu_mono (hu_0.symm ▸ hx.1.1)
+      obtain ⟨j, hj⟩ := exists_mem_Ioo_of_sorted (hu_0.symm ▸ hx.1.1)
         (hu_last.symm ▸ hx.1.2) hnot
       have hj_good : j ∈ goodIdx := by
         by_contra hng

@@ -214,16 +214,16 @@ lemma card_biUnion_ge_sum_sub_sum_inter {ι α : Type*} [DecidableEq ι] [Decida
 
 /-! ### Section 2: Finite Bernoulli(p) Expectation & Second Moment -/
 
-private def bernWeight {β : Type*} (U : Finset β) (p : ℝ) (S : Finset β) : ℝ :=
+def bernWeight {β : Type*} (U : Finset β) (p : ℝ) (S : Finset β) : ℝ :=
   p ^ S.card * (1 - p) ^ (U.card - S.card)
 
-private lemma bernWeight_nonneg {β : Type*} {U S : Finset β} {p : ℝ}
+lemma bernWeight_nonneg {β : Type*} {U S : Finset β} {p : ℝ}
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) : 0 ≤ bernWeight U p S := by
   unfold bernWeight
   have : 0 ≤ 1 - p := by linarith
   positivity
 
-private lemma sum_bernWeight {β : Type*} [DecidableEq β] (U : Finset β) (p : ℝ) :
+lemma sum_bernWeight {β : Type*} [DecidableEq β] (U : Finset β) (p : ℝ) :
     ∑ S ∈ U.powerset, bernWeight U p S = 1 := by
   induction U using Finset.induction_on with
   | empty =>
@@ -262,7 +262,7 @@ private lemma sum_bernWeight {β : Type*} [DecidableEq β] (U : Finset β) (p : 
     rw [h1, h2, ih]
     ring
 
-private lemma sum_bernWeight_subset_disjoint {β : Type*} [DecidableEq β]
+lemma sum_bernWeight_subset_disjoint {β : Type*} [DecidableEq β]
     (U A B : Finset β) (p : ℝ) (hA : A ⊆ U) (hB : B ⊆ U) (hAB : Disjoint A B) :
     ∑ S ∈ U.powerset.filter (fun S => A ⊆ S ∧ Disjoint B S), bernWeight U p S =
       p ^ A.card * (1 - p) ^ B.card := by
@@ -337,14 +337,14 @@ private lemma sum_bernWeight_subset_disjoint {β : Type*} [DecidableEq β]
       · exact (Finset.disjoint_left.mp hAT₂ hxA hx).elim
       · exact hxT₁
 
-private lemma sum_bernWeight_disjoint {β : Type*} [DecidableEq β]
+lemma sum_bernWeight_disjoint {β : Type*} [DecidableEq β]
     (U B : Finset β) (p : ℝ) (hB : B ⊆ U) :
     ∑ S ∈ U.powerset.filter (fun S => Disjoint B S), bernWeight U p S = (1 - p) ^ B.card := by
   have h := sum_bernWeight_subset_disjoint U ∅ B p (Finset.empty_subset U) hB
     (Finset.disjoint_empty_left B)
   simpa using h
 
-private lemma sum_bernWeight_mem_disjoint {β : Type*} [DecidableEq β]
+lemma sum_bernWeight_mem_disjoint {β : Type*} [DecidableEq β]
     (U B : Finset β) (a : β) (p : ℝ) (ha : a ∈ U) (hB : B ⊆ U) (haB : a ∉ B) :
     ∑ S ∈ U.powerset.filter (fun S => a ∈ S ∧ Disjoint B S), bernWeight U p S =
       p * (1 - p) ^ B.card := by
@@ -352,13 +352,13 @@ private lemma sum_bernWeight_mem_disjoint {β : Type*} [DecidableEq β]
     (Finset.disjoint_singleton_left.mpr haB)
   simpa using h
 
-private lemma sum_bernWeight_mem {β : Type*} [DecidableEq β]
+lemma sum_bernWeight_mem {β : Type*} [DecidableEq β]
     (U : Finset β) (a : β) (p : ℝ) (ha : a ∈ U) :
     ∑ S ∈ U.powerset.filter (fun S => a ∈ S), bernWeight U p S = p := by
   have h := sum_bernWeight_mem_disjoint U ∅ a p ha (Finset.empty_subset U) (by simp)
   simpa using h
 
-private lemma exists_lt_of_sum_bernWeight_lt {β : Type*} [DecidableEq β]
+lemma exists_lt_of_sum_bernWeight_lt {β : Type*} [DecidableEq β]
     (U : Finset β) (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (f : Finset β → ℝ) (c : ℝ)
     (h : ∑ S ∈ U.powerset, bernWeight U p S * f S < c) :
@@ -374,7 +374,7 @@ private lemma exists_lt_of_sum_bernWeight_lt {β : Type*} [DecidableEq β]
         exact mul_le_mul_of_nonneg_left (hall S hS) (bernWeight_nonneg hp0 hp1)
   linarith
 
-private lemma sum_bernWeight_card_disjoint {ι β : Type*} [DecidableEq β]
+lemma sum_bernWeight_card_disjoint {ι β : Type*} [DecidableEq β]
     (U : Finset β) (I : Finset ι) (F : ι → Finset β) (p : ℝ)
     (hF : ∀ i ∈ I, F i ⊆ U) :
     ∑ S ∈ U.powerset, bernWeight U p S * ((I.filter (fun i => Disjoint (F i) S)).card : ℝ) =
@@ -394,7 +394,7 @@ private lemma sum_bernWeight_card_disjoint {ι β : Type*} [DecidableEq β]
           refine Finset.sum_congr rfl fun S _ => by split_ifs <;> ring
     _ = (1 - p) ^ (F i).card := sum_bernWeight_disjoint U (F i) p (hF i hi)
 
-private lemma sum_bernWeight_var_disjoint {ι β : Type*} [DecidableEq β]
+lemma sum_bernWeight_var_disjoint {ι β : Type*} [DecidableEq β]
     (U : Finset β) (I : Finset ι) (F : ι → Finset β) (p : ℝ)
     (hF : ∀ i ∈ I, F i ⊆ U) :
     let μ := ∑ i ∈ I, (1 - p) ^ (F i).card
