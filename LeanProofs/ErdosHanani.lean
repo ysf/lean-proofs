@@ -31,29 +31,29 @@ section Helpers
 
 /-! ### Section 1: Elementary Real & Finset Inequalities -/
 
-private lemma card_sdiff_add_card_of_subset {α : Type*} [DecidableEq α]
+lemma card_sdiff_add_card_of_subset {α : Type*} [DecidableEq α]
     {s t : Finset α} (h : t ⊆ s) : (s \ t).card + t.card = s.card := by
   have h1 := Finset.card_sdiff_add_card_inter s t
   rwa [Finset.inter_eq_right.mpr h] at h1
 
-private lemma card_sdiff_eq_sub_of_subset {α : Type*} [DecidableEq α]
+lemma card_sdiff_eq_sub_of_subset {α : Type*} [DecidableEq α]
     {s t : Finset α} (h : t ⊆ s) : (s \ t).card = s.card - t.card := by
   have := card_sdiff_add_card_of_subset h
   omega
 
-private lemma not_disjoint_iff_exists {α : Type*} [DecidableEq α] {s t : Finset α} :
+lemma not_disjoint_iff_exists {α : Type*} [DecidableEq α] {s t : Finset α} :
     ¬ Disjoint s t ↔ ∃ x ∈ s, x ∈ t := by
   rw [Finset.disjoint_left]
   push Not
   rfl
 
-private lemma not_subset_iff_exists {α : Type*} {s t : Finset α} :
+lemma not_subset_iff_exists {α : Type*} {s t : Finset α} :
     ¬ s ⊆ t ↔ ∃ x ∈ s, x ∉ t := by
   rw [Finset.subset_iff]
   push Not
   rfl
 
-private lemma disjoint_union_left_iff {α : Type*} [DecidableEq α] {s t u : Finset α} :
+lemma disjoint_union_left_iff {α : Type*} [DecidableEq α] {s t u : Finset α} :
     Disjoint (s ∪ t) u ↔ Disjoint s u ∧ Disjoint t u := by
   simp only [Finset.disjoint_left, Finset.mem_union]
   constructor
@@ -62,7 +62,7 @@ private lemma disjoint_union_left_iff {α : Type*} [DecidableEq α] {s t u : Fin
     · exact h1 hx
     · exact h2 hx
 
-private lemma disjoint_union_right_iff {α : Type*} [DecidableEq α] {s t u : Finset α} :
+lemma disjoint_union_right_iff {α : Type*} [DecidableEq α] {s t u : Finset α} :
     Disjoint s (t ∪ u) ↔ Disjoint s t ∧ Disjoint s u := by
   simp only [Finset.disjoint_left, Finset.mem_union]
   constructor
@@ -71,7 +71,7 @@ private lemma disjoint_union_right_iff {α : Type*} [DecidableEq α] {s t u : Fi
     · exact h1 hxs hxt
     · exact h2 hxs hxu
 
-private lemma erase_insert_of_ne_eq {α : Type*} [DecidableEq α]
+lemma erase_insert_of_ne_eq {α : Type*} [DecidableEq α]
     {a i : α} (hne : a ≠ i) (t : Finset α) :
     (insert a t).erase i = insert a (t.erase i) := by
   ext x
@@ -84,7 +84,7 @@ private lemma erase_insert_of_ne_eq {α : Type*} [DecidableEq α]
     · exact ⟨hne, Or.inl rfl⟩
     · exact ⟨hxi, Or.inr hxt⟩
 
-private lemma powerset_insert_eq {α : Type*} [DecidableEq α] (a : α) (s : Finset α) :
+lemma powerset_insert_eq {α : Type*} [DecidableEq α] (a : α) (s : Finset α) :
     (insert a s).powerset = s.powerset ∪ s.powerset.image (insert a) := by
   ext T
   simp only [Finset.mem_powerset, Finset.mem_union, Finset.mem_image]
@@ -104,7 +104,7 @@ private lemma powerset_insert_eq {α : Type*} [DecidableEq α] (a : α) (s : Fin
     · exact hT.trans (Finset.subset_insert a s)
     · exact Finset.insert_subset_insert a hT'
 
-private lemma bernoulli_sub {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
+lemma bernoulli_sub {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
     ∀ m : ℕ, 1 - (m : ℝ) * x ≤ (1 - x) ^ m
   | 0 => by simp
   | m + 1 => by
@@ -117,7 +117,7 @@ private lemma bernoulli_sub {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
     rw [pow_succ]
     nlinarith
 
-private lemma one_sub_pow_le_exp {x : ℝ} (hx1 : x ≤ 1) (m : ℕ) :
+lemma one_sub_pow_le_exp {x : ℝ} (hx1 : x ≤ 1) (m : ℕ) :
     (1 - x) ^ m ≤ Real.exp (-(m : ℝ) * x) := by
   have h1 : 1 - x ≤ Real.exp (-x) := by linarith [Real.add_one_le_exp (-x)]
   have h0 : 0 ≤ 1 - x := by linarith
@@ -126,7 +126,7 @@ private lemma one_sub_pow_le_exp {x : ℝ} (hx1 : x ≤ 1) (m : ℕ) :
     _ = Real.exp ((m : ℝ) * (-x)) := (Real.exp_nat_mul (-x) m).symm
     _ = Real.exp (-(m : ℝ) * x) := by ring_nf
 
-private lemma exp_le_one_add_two_mul {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1 / 2) :
+lemma exp_le_one_add_two_mul {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1 / 2) :
     Real.exp x ≤ 1 + 2 * x := by
   have h1 : 1 - x ≤ Real.exp (-x) := by linarith [Real.add_one_le_exp (-x)]
   have hexp : 0 < Real.exp x := Real.exp_pos x
@@ -137,7 +137,7 @@ private lemma exp_le_one_add_two_mul {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1 / 
       _ = 1 := by rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
   nlinarith
 
-private lemma exp_neg_le_one_sub_three_quarters {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1 / 4) :
+lemma exp_neg_le_one_sub_three_quarters {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1 / 4) :
     Real.exp (-x) ≤ 1 - 3 * x / 4 := by
   have h1 : 1 + x ≤ Real.exp x := by linarith [Real.add_one_le_exp x]
   have hexp : 0 < Real.exp (-x) := Real.exp_pos (-x)
@@ -148,7 +148,7 @@ private lemma exp_neg_le_one_sub_three_quarters {x : ℝ} (hx0 : 0 ≤ x) (hx1 :
       _ = 1 := by rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
   nlinarith
 
-private lemma one_sub_pow_sub_pow_le {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (a b : ℕ) :
+lemma one_sub_pow_sub_pow_le {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (a b : ℕ) :
     (1 - p) ^ a - (1 - p) ^ (a + b) ≤ (b : ℝ) * p := by
   have h0 : 0 ≤ 1 - p := by linarith
   have h1 : 1 - p ≤ 1 := by linarith
@@ -159,7 +159,7 @@ private lemma one_sub_pow_sub_pow_le {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (
   rw [pow_add]
   nlinarith
 
-private lemma exp_neg_mul_one_sub_le_one_sub_pow {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (m : ℕ) :
+lemma exp_neg_mul_one_sub_le_one_sub_pow {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (m : ℕ) :
     Real.exp (-(m : ℝ) * p) * (1 - (m : ℝ) * p ^ 2) ≤ (1 - p) ^ m := by
   have h0 : 0 ≤ 1 - p := by linarith
   have h1 : 1 + p ≤ Real.exp p := by linarith [Real.add_one_le_exp p]
@@ -184,7 +184,7 @@ private lemma exp_neg_mul_one_sub_le_one_sub_pow {p : ℝ} (hp0 : 0 ≤ p) (hp1 
     _ = (1 - p) ^ m * (Real.exp (-(m : ℝ) * p) * Real.exp ((m : ℝ) * p)) := by ring
     _ = (1 - p) ^ m := by rw [← Real.exp_add, neg_mul, neg_add_cancel, Real.exp_zero, mul_one]
 
-private lemma card_biUnion_ge_sum_sub_sum_inter {ι α : Type*} [DecidableEq ι] [DecidableEq α]
+lemma card_biUnion_ge_sum_sub_sum_inter {ι α : Type*} [DecidableEq ι] [DecidableEq α]
     (s : Finset ι) (f : ι → Finset α) :
     ∑ i ∈ s, (f i).card ≤ (s.biUnion f).card + ∑ i ∈ s, ∑ j ∈ s.erase i, (f i ∩ f j).card := by
   induction s using Finset.induction_on with
@@ -2312,7 +2312,7 @@ private lemma rodl_nibble_matching (K : ℕ) (hK : 2 ≤ K) (δ : ℝ) (hδ : 0 
 
 /-! ### Section 4: Erdős-Hanani Hypergraph Instantiation & Packing Theorem -/
 
-private lemma card_filter_subset_powersetCard (n k m : ℕ) (w : Finset (Fin n))
+lemma card_filter_subset_powersetCard (n k m : ℕ) (w : Finset (Fin n))
     (hw : w.card = m) (hmk : m ≤ k) :
     ((Finset.univ : Finset (Fin n)).powersetCard k |>.filter (fun s => w ⊆ s)).card =
       (n - m).choose (k - m) := by
@@ -2363,7 +2363,7 @@ private lemma card_filter_subset_powersetCard (n k m : ℕ) (w : Finset (Fin n))
       · exact (Finset.disjoint_left.mp hdisj₂ hxw hx).elim
       · exact hxt₁
 
-private lemma biUnion_powersetCard_eq {α : Type*} [DecidableEq α]
+lemma biUnion_powersetCard_eq {α : Type*} [DecidableEq α]
     (s : Finset α) (r : ℕ) (hr1 : 1 ≤ r) (hrs : r ≤ s.card) :
     (s.powersetCard r).biUnion id = s := by
   ext x
@@ -2381,7 +2381,7 @@ private lemma biUnion_powersetCard_eq {α : Type*} [DecidableEq α]
       rw [Finset.card_insert_of_notMem hxnot, ht'card]
       omega
 
-private lemma powersetCard_injOn {α : Type*} [DecidableEq α] (k r : ℕ) (hr1 : 1 ≤ r) (hrk : r ≤ k) :
+lemma powersetCard_injOn {α : Type*} [DecidableEq α] (k r : ℕ) (hr1 : 1 ≤ r) (hrk : r ≤ k) :
     Set.InjOn (fun s : Finset α => s.powersetCard r) {s | s.card = k} := by
   intro s₁ hs₁ s₂ hs₂ heq
   dsimp only at heq
@@ -2391,7 +2391,7 @@ private lemma powersetCard_injOn {α : Type*} [DecidableEq α] (k r : ℕ) (hr1 
   have h2 := biUnion_powersetCard_eq s₂ r hr1 (by omega)
   rw [← h1, ← h2, heq]
 
-private lemma choose_ge_two {k r : ℕ} (hr : 2 ≤ r) (hk : r < k) : 2 ≤ k.choose r := by
+lemma choose_ge_two {k r : ℕ} (hr : 2 ≤ r) (hk : r < k) : 2 ≤ k.choose r := by
   have h := Nat.choose_succ_succ (k - 1) (r - 1)
   have hk1 : (k - 1).succ = k := by omega
   have hr1 : (r - 1).succ = r := by omega
@@ -2400,7 +2400,7 @@ private lemma choose_ge_two {k r : ℕ} (hr : 2 ≤ r) (hk : r < k) : 2 ≤ k.ch
   have h2 : 0 < (k - 1).choose r := Nat.choose_pos (by omega)
   omega
 
-private lemma succ_mul_choose_succ (n k : ℕ) :
+lemma succ_mul_choose_succ (n k : ℕ) :
     (n + 1) * n.choose k = (k + 1) * (n + 1).choose (k + 1) := by
   induction n generalizing k with
   | zero =>
@@ -2435,7 +2435,7 @@ private lemma succ_mul_choose_succ (n k : ℕ) :
               (n + 1).choose (k + 1) := by rw [h2, h1]
         _ = (k + 1 + 1) * ((n + 1).choose (k + 1) + (n + 1).choose (k + 1 + 1)) := by ring
 
-private lemma isPacking_card_le (n k r : ℕ) (F : Finset (Finset (Fin n)))
+lemma isPacking_card_le (n k r : ℕ) (F : Finset (Finset (Fin n)))
     (hF : IsPacking n k r F) :
     F.card * k.choose r ≤ n.choose r := by
   have hdisj : (F : Set (Finset (Fin n))).PairwiseDisjoint (fun s => s.powersetCard r) := by
@@ -2470,21 +2470,21 @@ private lemma isPacking_card_le (n k r : ℕ) (F : Finset (Finset (Fin n)))
     _ ≤ ((Finset.univ : Finset (Fin n)).powersetCard r).card := Finset.card_le_card hsub
     _ = n.choose r := by rw [Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
 
-private lemma maxPacking_bddAbove (n k r : ℕ) :
+lemma maxPacking_bddAbove (n k r : ℕ) :
     BddAbove {N | ∃ F : Finset (Finset (Fin n)), IsPacking n k r F ∧ F.card = N} := by
   refine ⟨(Finset.univ : Finset (Finset (Fin n))).card, ?_⟩
   rintro N ⟨F, _, rfl⟩
   exact Finset.card_le_univ F
 
-private lemma maxPacking_nonempty (n k r : ℕ) :
+lemma maxPacking_nonempty (n k r : ℕ) :
     {N | ∃ F : Finset (Finset (Fin n)), IsPacking n k r F ∧ F.card = N}.Nonempty :=
   ⟨0, ∅, ⟨by simp, by simp⟩, rfl⟩
 
-private lemma le_maxPacking (n k r : ℕ) (F : Finset (Finset (Fin n))) (hF : IsPacking n k r F) :
+lemma le_maxPacking (n k r : ℕ) (F : Finset (Finset (Fin n))) (hF : IsPacking n k r F) :
     F.card ≤ maxPacking n k r :=
   le_csSup (maxPacking_bddAbove n k r) ⟨F, hF, rfl⟩
 
-private lemma maxPacking_mul_choose_le (n k r : ℕ) :
+lemma maxPacking_mul_choose_le (n k r : ℕ) :
     maxPacking n k r * k.choose r ≤ n.choose r := by
   have hmem := Nat.sSup_mem (maxPacking_nonempty n k r) (maxPacking_bddAbove n k r)
   rcases hmem with ⟨F, hF, hcard⟩
@@ -2626,7 +2626,7 @@ private lemma packing_of_matching (n k r : ℕ) (hr : 2 ≤ r) (hk : r < k)
 
 /-! ### Section 5: Covering Helpers -/
 
-private lemma isCovering_card_ge (n k r : ℕ) (F : Finset (Finset (Fin n)))
+lemma isCovering_card_ge (n k r : ℕ) (F : Finset (Finset (Fin n)))
     (hF : IsCovering n k r F) :
     n.choose r ≤ F.card * k.choose r := by
   have hsub : (Finset.univ : Finset (Fin n)).powersetCard r ⊆ F.biUnion (fun s => s.powersetCard r) := by
@@ -2643,7 +2643,7 @@ private lemma isCovering_card_ge (n k r : ℕ) (F : Finset (Finset (Fin n)))
         rw [Finset.card_powersetCard, hF.1 s hs]
       rw [Finset.sum_congr rfl hconst, Finset.sum_const, smul_eq_mul]
 
-private lemma exists_superset_card_eq (n k r : ℕ) (hk : r ≤ k) (hn : k ≤ n)
+lemma exists_superset_card_eq (n k r : ℕ) (hk : r ≤ k) (hn : k ≤ n)
     (t : Finset (Fin n)) (ht : t.card = r) :
     ∃ s : Finset (Fin n), s.card = k ∧ t ⊆ s := by
   have hcard : k - r ≤ (Finset.univ \ t).card := by
@@ -2658,7 +2658,7 @@ private lemma exists_superset_card_eq (n k r : ℕ) (hk : r ≤ k) (hn : k ≤ n
   rw [Finset.card_union_of_disjoint hdisj, ht, hucard]
   omega
 
-private lemma minCovering_nonempty (n k r : ℕ) (hk : r ≤ k) (hn : k ≤ n) :
+lemma minCovering_nonempty (n k r : ℕ) (hk : r ≤ k) (hn : k ≤ n) :
     {N | ∃ F : Finset (Finset (Fin n)), IsCovering n k r F ∧ F.card = N}.Nonempty := by
   refine ⟨((Finset.univ : Finset (Fin n)).powersetCard k).card,
     (Finset.univ : Finset (Fin n)).powersetCard k, ⟨?_, ?_⟩, rfl⟩
@@ -2667,14 +2667,14 @@ private lemma minCovering_nonempty (n k r : ℕ) (hk : r ≤ k) (hn : k ≤ n) :
     rcases exists_superset_card_eq n k r hk hn t ht with ⟨s, hsc, hts⟩
     exact ⟨s, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ s, hsc⟩, hts⟩
 
-private lemma minCovering_mul_choose_ge (n k r : ℕ) (hk : r ≤ k) (hn : k ≤ n) :
+lemma minCovering_mul_choose_ge (n k r : ℕ) (hk : r ≤ k) (hn : k ≤ n) :
     n.choose r ≤ minCovering n k r * k.choose r := by
   have hmem := Nat.sInf_mem (minCovering_nonempty n k r hk hn)
   rcases hmem with ⟨F, hF, hcard⟩
   rw [minCovering, ← hcard]
   exact isCovering_card_ge n k r F hF
 
-private lemma minCovering_le_from_maxPacking (n k r : ℕ) (hk : r ≤ k) (hn : k ≤ n) :
+lemma minCovering_le_from_maxPacking (n k r : ℕ) (hk : r ≤ k) (hn : k ≤ n) :
     minCovering n k r ≤ maxPacking n k r + (n.choose r - maxPacking n k r * k.choose r) := by
   have hmem := Nat.sSup_mem (maxPacking_nonempty n k r) (maxPacking_bddAbove n k r)
   rcases hmem with ⟨F, hF, hFcard⟩
