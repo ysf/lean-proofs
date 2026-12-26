@@ -89,7 +89,7 @@ section BasicLinearForest
 
 /-- Bridge between `Set.ncard` and `Finset.card` for any `DecidablePred` instance, avoiding
 `DecidablePred` diamonds across theorem boundaries. -/
-private lemma ncard_setOf_eq_card_filter {α : Type*} [Fintype α] (P : α → Prop)
+lemma ncard_setOf_eq_card_filter {α : Type*} [Fintype α] (P : α → Prop)
     [DecidablePred P] : ({x : α | P x}).ncard = (Finset.univ.filter P).card := by
   have hset : {x : α | P x} = ((Finset.univ.filter P : Finset α) : Set α) := by
     ext x; simp
@@ -325,7 +325,7 @@ lemma exists_matching_cover_of_degree_le {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- Doubling step for `D`-regularization: taking two copies of `G` and linking each vertex of
 degree `< D` to its twin increases every vertex degree `< D` by `1` without exceeding `D`. -/
-private lemma exists_regular_embedding_aux (D : ℕ) :
+lemma exists_regular_embedding_aux (D : ℕ) :
     ∀ (k : ℕ) (V : Type) [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj],
       (∀ v, G.degree v ≤ D) → (∀ v, D - G.degree v ≤ k) →
       ∃ (W : Type) (_ : Fintype W) (H : SimpleGraph W) (_ : DecidableRel H.Adj)
@@ -437,7 +437,7 @@ end BasicLinearForest
 section EulerianOrientation
 
 /-- A nonempty bounded predicate on `ℕ` attains its maximum. -/
-private lemma exists_max_nat {P : ℕ → Prop} (h0 : ∃ n, P n) (hbd : ∃ B, ∀ n, P n → n ≤ B) :
+lemma exists_max_nat {P : ℕ → Prop} (h0 : ∃ n, P n) (hbd : ∃ B, ∀ n, P n → n ≤ B) :
     ∃ m, P m ∧ ∀ n, P n → n ≤ m := by
   classical
   obtain ⟨B, hB⟩ := hbd
@@ -450,7 +450,7 @@ private lemma exists_max_nat {P : ℕ → Prop} (h0 : ∃ n, P n) (hbd : ∃ B, 
     (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by have := hB n hn; omega), hn⟩)
 
 /-- Endpoints of an edge in `p.edges` lie in `p.support`. -/
-private lemma mem_support_of_mem_edges {V : Type*} {G : SimpleGraph V}
+lemma mem_support_of_mem_edges {V : Type*} {G : SimpleGraph V}
     {x y a b : V} (p : G.Walk x y) (h : s(a, b) ∈ p.edges) :
     a ∈ p.support ∧ b ∈ p.support := by
   induction p with
@@ -466,7 +466,7 @@ private lemma mem_support_of_mem_edges {V : Type*} {G : SimpleGraph V}
 
 /-- Every finite even-degree graph with at least one edge contains a simple cycle
 `Walk.cons hbw r` where `r` is a path avoiding `s(b, w)`. -/
-private lemma exists_cycle_of_even_degree {V : Type*} [Fintype V] [DecidableEq V]
+lemma exists_cycle_of_even_degree {V : Type*} [Fintype V] [DecidableEq V]
     (H : SimpleGraph V) [DecidableRel H.Adj]
     (heven : ∀ v, Even (H.degree v)) (hne : ∃ u v, H.Adj u v) :
     ∃ (b w : V) (_ : H.Adj b w) (r : H.Walk w b), r.IsPath ∧ s(b, w) ∉ r.edges := by
@@ -922,7 +922,7 @@ noncomputable def uprob {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype �
     (A : (ι → α) → Prop) : ℝ :=
   (({ω : ι → α | A ω}).ncard : ℝ) / (Fintype.card (ι → α) : ℝ)
 
-private lemma card_fun_pos {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α] [Nonempty α] :
+lemma card_fun_pos {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α] [Nonempty α] :
     (0 : ℝ) < (Fintype.card (ι → α) : ℝ) := by
   exact_mod_cast Fintype.card_pos (α := ι → α)
 
@@ -1503,7 +1503,7 @@ section BipartiteHallSplitting
 
 /-- Transposed `Sum`-doubling embeds any finite bipartite relation with max left- and
 right-degrees `≤ m` into an `m`-regular bipartite relation. -/
-private lemma exists_bipartite_regular_aux (m : ℕ) :
+lemma exists_bipartite_regular_aux (m : ℕ) :
     ∀ (k : ℕ) (U : Type) [Fintype U] (R : U → U → Prop),
       (∀ u, ({v : U | R u v}).ncard ≤ m) →
       (∀ v, ({u : U | R u v}).ncard ≤ m) →
@@ -1764,7 +1764,7 @@ lemma split_regular_bipartite {U : Type*} [Fintype U] :
 
 /-- Every directed graph on a finite type with `outDeg ≤ m` and `inDeg ≤ m` splits into `m`
 partial bijections (`outDeg ≤ 1`, `inDeg ≤ 1`). -/
-private lemma split_bounded_digraph {W : Type} [Fintype W]
+lemma split_bounded_digraph {W : Type} [Fintype W]
     (D : W → W → Prop) (m : ℕ)
     (hL : ∀ u, ({v : W | D u v}).ncard ≤ m)
     (hR : ∀ v, ({u : W | D u v}).ncard ≤ m) :
@@ -2018,7 +2018,7 @@ private lemma undirGraph_deg_le_two {W : Type*} [Finite W] {F : W → W → Prop
   exact (Set.ncard_union_le _ _).trans (by omega)
 
 /-- Every undirected edge `s(w.getVert r, w.getVert (r + 1))` along a walk lies in `w.edges`. -/
-private lemma getVert_edge_mem_edges {W : Type*} {G : SimpleGraph W} {x y : W}
+lemma getVert_edge_mem_edges {W : Type*} {G : SimpleGraph W} {x y : W}
     (w : G.Walk x y) : ∀ r < w.length, s(w.getVert r, w.getVert (r + 1)) ∈ w.edges := by
   induction w with
   | nil => intro r hr; simp at hr
@@ -2222,7 +2222,7 @@ private lemma cycleRoot_unique {W : Type*} [Fintype W]
 `F : Fin m → W → W → Prop` with color shift `i ≠ 0` in `ZMod p` (`p` prime) satisfying
 `16 * (4 * (p + 1) * m + 1) ≤ p ^ 2`, their union is covered by `m + 1` linear forests
 (one matching `M` breaking every cycle simultaneously, plus `m` acyclic remainders). -/
-private lemma decompose_high_girth_piece {W : Type*} [Fintype W] [DecidableEq W]
+lemma decompose_high_girth_piece {W : Type*} [Fintype W] [DecidableEq W]
     {p m : ℕ} (hp : p.Prime) {c : W → ZMod p} {i : ZMod p} (hi : i ≠ 0)
     (F : Fin m → W → W → Prop)
     (hirrefl : ∀ j u, ¬ F j u u)
@@ -2543,7 +2543,7 @@ end HighGirthCycleBreaking
 section MainTheorem
 
 /-- Every positive integer `d ≥ 1` lies in `[k ^ 12, (k + 1) ^ 12)` for some `k ≥ 1`. -/
-private lemma exists_pow12_bracket {d : ℕ} (hd : 1 ≤ d) :
+lemma exists_pow12_bracket {d : ℕ} (hd : 1 ≤ d) :
     ∃ k : ℕ, 1 ≤ k ∧ k ^ 12 ≤ d ∧ d < (k + 1) ^ 12 := by
   let P : ℕ → Prop := fun k => k ^ 12 ≤ d
   have h1 : P 1 := by simpa [P] using hd
@@ -2558,7 +2558,7 @@ private lemma exists_pow12_bracket {d : ℕ} (hd : 1 ≤ d) :
   omega
 
 /-- Elementary exponential domination: for `k ≥ 528`, `(k : ℝ) ^ 33 ≤ exp (k ^ 2 / 16)`. -/
-private lemma exp_domination {k : ℕ} (hk : 528 ≤ k) :
+lemma exp_domination {k : ℕ} (hk : 528 ≤ k) :
     (k : ℝ) ^ 33 ≤ Real.exp ((k : ℝ) ^ 2 / 16) := by
   have hk_real : (528 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
   have hbase : (k : ℝ) ≤ Real.exp ((k : ℝ) ^ 2 / 528) := by
@@ -2573,7 +2573,7 @@ private lemma exp_domination {k : ℕ} (hk : 528 ≤ k) :
 /-- **First LLL Coloring:** For a `2d`-regular graph with balanced orientation `dir`, there exists
 `c : W → ZMod p` such that every vertex has at most `m` out-neighbors and at most `m` in-neighbors
 of each color `r : ZMod p`. -/
-private lemma exists_balanced_zmod_coloring {W : Type*} [Fintype W] [DecidableEq W]
+lemma exists_balanced_zmod_coloring {W : Type*} [Fintype W] [DecidableEq W]
     (H : SimpleGraph W) [DecidableRel H.Adj]
     (dir : W → W → Prop)
     (hor : ∀ u v, (dir u v ∨ dir v u) ↔ H.Adj u v)
@@ -2787,7 +2787,7 @@ private lemma exists_balanced_zmod_coloring {W : Type*} [Fintype W] [DecidableEq
 
 /-- Pure arithmetic verification for Alon's Second LLL condition and final linear-forest count,
 factored into a small context for fast elaboration. -/
-private lemma alon_numeric_bounds {ε : ℝ} (hε : 0 < ε) {Δ d k p : ℕ}
+lemma alon_numeric_bounds {ε : ℝ} (hε : 0 < ε) {Δ d k p : ℕ}
     (h2d_le : 2 * d ≤ Δ + 1) (hk_528 : 528 ≤ k) (hk_eps : 6 / ε < (k : ℝ))
     (hdk1 : k ^ 12 ≤ d) (hdk2 : d < (k + 1) ^ 12)
     (hp1_nat : 1 ≤ p) (hpk1 : k ^ 8 < p) (hpk2 : p ≤ 2 * k ^ 8) :
