@@ -206,7 +206,7 @@ lemma jordan_abs_sin {u : ℝ} (hu : |u| ≤ Real.pi / 2) :
       rw [abs_of_nonpos (by linarith only [hpos])]
   exact hsin_eq ▸ hnonneg
 
-private lemma sin_cos_nat_mul_pi (n : ℕ) :
+lemma sin_cos_nat_mul_pi (n : ℕ) :
     Real.sin ((n : ℝ) * Real.pi) = 0 ∧ |Real.cos ((n : ℝ) * Real.pi)| = 1 := by
   induction n with
   | zero => simp
@@ -399,7 +399,7 @@ lemma log_le_logHi2Poly {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
       positivity)
   linarith
 
-private lemma logLo3Poly_ge_nat (p q m : ℕ) (hq : p < q)
+lemma logLo3Poly_ge_nat (p q m : ℕ) (hq : p < q)
     (hm : m * (15 * q ^ 5) ≤ 1000000 * (2 * p * (15 * q ^ 4 + 5 * p ^ 2 * q ^ 2 + 3 * p ^ 4))) :
     (m : ℝ) / 1000000 ≤ logLo3Poly ((p : ℝ) / (q : ℝ)) := by
   have hq0 : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -419,7 +419,7 @@ private lemma logLo3Poly_ge_nat (p q m : ℕ) (hq : p < q)
     div_le_div_iff₀ (by norm_num : (0 : ℝ) < 1000000) (mul_pos (by norm_num : (0 : ℝ) < 15) (pow_pos hq0 5))]
   linarith only [hmR]
 
-private lemma logHi2Poly_le_nat (p q m : ℕ) (hq : p < q)
+lemma logHi2Poly_le_nat (p q m : ℕ) (hq : p < q)
     (hm : 1000000 * (30 * p * q ^ 4) + m * (15 * p ^ 2 * q ^ 3) ≤
       m * (15 * q ^ 5) + 1000000 * (20 * p ^ 3 * q ^ 2 + 4 * p ^ 5)) :
     logHi2Poly ((p : ℝ) / (q : ℝ)) ≤ (m : ℝ) / 1000000 := by
@@ -453,7 +453,7 @@ private lemma logHi2Poly_le_nat (p q m : ℕ) (hq : p < q)
     ring
   linarith only [hrew, hmR]
 
-private lemma log_ge_of_y_lo {z : ℝ} {p q m : ℕ} (hq : p < q)
+lemma log_ge_of_y_lo {z : ℝ} {p q m : ℕ} (hq : p < q)
     (hz : ((q : ℝ) + (p : ℝ)) / ((q : ℝ) - (p : ℝ)) ≤ z)
     (hm : m * (15 * q ^ 5) ≤ 1000000 * (2 * p * (15 * q ^ 4 + 5 * p ^ 2 * q ^ 2 + 3 * p ^ 4))) :
     (m : ℝ) / 1000000 ≤ Real.log z := by
@@ -472,7 +472,7 @@ private lemma log_ge_of_y_lo {z : ℝ} {p q m : ℕ} (hq : p < q)
     _ = Real.log (((q : ℝ) + (p : ℝ)) / ((q : ℝ) - (p : ℝ))) := by rw [hfrac]
     _ ≤ Real.log z := Real.log_le_log hpos hz
 
-private lemma log_le_of_y_hi {z : ℝ} {p q m : ℕ} (hq : p < q) (hz0 : 0 < z)
+lemma log_le_of_y_hi {z : ℝ} {p q m : ℕ} (hq : p < q) (hz0 : 0 < z)
     (hz : z ≤ ((q : ℝ) + (p : ℝ)) / ((q : ℝ) - (p : ℝ)))
     (hm : 1000000 * (30 * p * q ^ 4) + m * (15 * p ^ 2 * q ^ 3) ≤
       m * (15 * q ^ 5) + 1000000 * (20 * p ^ 3 * q ^ 2 + 4 * p ^ 5)) :
@@ -490,13 +490,13 @@ private lemma log_le_of_y_hi {z : ℝ} {p q m : ℕ} (hq : p < q) (hz0 : 0 < z)
     _ ≤ logHi2Poly ((p : ℝ) / (q : ℝ)) := log_le_logHi2Poly hy0 hy1
     _ ≤ (m : ℝ) / 1000000 := logHi2Poly_le_nat p q m hq hm
 
-private lemma log_two_eq_decomp :
+lemma log_two_eq_decomp :
     Real.log 2 = 2 * Real.log (4 / 3) + Real.log (9 / 8) := by
   have h2 : (2 : ℝ) = (4 / 3 : ℝ) ^ 2 * (9 / 8 : ℝ) := by norm_num
   rw [h2, Real.log_mul (by positivity) (by positivity), Real.log_pow]
   norm_num
 
-private lemma log_two_lo : (693146 / 1000000 : ℝ) ≤ Real.log 2 := by
+lemma log_two_lo : (693146 / 1000000 : ℝ) ≤ Real.log 2 := by
   rw [log_two_eq_decomp]
   have h1 := logLo3Poly_le_log (show (0 : ℝ) ≤ 1 / 7 by norm_num) (show (1 / 7 : ℝ) < 1 by norm_num)
   have h2 := logLo3Poly_le_log (show (0 : ℝ) ≤ 1 / 17 by norm_num) (show (1 / 17 : ℝ) < 1 by norm_num)
@@ -506,7 +506,7 @@ private lemma log_two_lo : (693146 / 1000000 : ℝ) ≤ Real.log 2 := by
   norm_num at h1 h2
   linarith only [h1, h2]
 
-private lemma log_two_hi : Real.log 2 ≤ (693148 / 1000000 : ℝ) := by
+lemma log_two_hi : Real.log 2 ≤ (693148 / 1000000 : ℝ) := by
   rw [log_two_eq_decomp]
   have h1 := log_le_logHi2Poly (show (0 : ℝ) ≤ 1 / 7 by norm_num) (show (1 / 7 : ℝ) < 1 by norm_num)
   have h2 := log_le_logHi2Poly (show (0 : ℝ) ≤ 1 / 17 by norm_num) (show (1 / 17 : ℝ) < 1 by norm_num)
@@ -780,7 +780,7 @@ lemma monicCheb_roots_card_Icc {c : ℝ} (hc1 : -1 < c) (hc2 : c ≤ 1) (d : ℕ
   unfold monicCheb
   rw [prod_X_sub_C_roots_card_Icc _ _ (fun i _ => chebRoot_mem_Icc hc1 hc2 d i), Finset.card_range]
 
-private lemma recCheb_coeff_gt (c : ℝ) :
+lemma recCheb_coeff_gt (c : ℝ) :
     ∀ d k : ℕ, d < k → (recCheb c d).coeff k = 0 := by
   intro d
   induction d using Nat.strong_induction_on with
@@ -807,7 +807,7 @@ private lemma recCheb_coeff_gt (c : ℝ) :
           ih n (by omega) (k + 1) (by omega)]
         ring
 
-private lemma recCheb_coeff_self (c : ℝ) :
+lemma recCheb_coeff_self (c : ℝ) :
     ∀ d : ℕ, 1 ≤ d → (recCheb c d).coeff d = 1 := by
   intro d
   induction d using Nat.strong_induction_on with
@@ -975,7 +975,7 @@ lemma monicCheb_eq_recCheb {c : ℝ} (hc : -1 < c) {d : ℕ} (hd : 1 ≤ d) :
   have hle3 : D.roots.card ≤ D.natDegree := D.card_roots'
   omega
 
-private lemma abs_eval_monicCheb_ge_outside {c x : ℝ} (hc : -1 < c) {d : ℕ} (hd : 1 ≤ d)
+lemma abs_eval_monicCheb_ge_outside {c x : ℝ} (hc : -1 < c) {d : ℕ} (hd : 1 ≤ d)
     (hx : (c + 1) / 2 ≤ |x - (c - 1) / 2|) :
     Real.exp ((d : ℝ) * chebPot c x) ≤ |(monicCheb c d).eval x| := by
   set m : ℝ := (c - 1) / 2
@@ -1564,7 +1564,7 @@ private lemma U_int_ge_min_on_Icc {u v : ℝ} (hu : -1 ≤ u) (hv : v < 1)
     linarith only [h1, h2]
   exact min_le_of_hasDerivAt_second_nonpos hcont hd1 hd2 hneg hx
 
-private lemma chebPot_ge_of_sq_le (s q : ℝ) {c x b : ℝ}
+lemma chebPot_ge_of_sq_le (s q : ℝ) {c x b : ℝ}
     (hc : -1 < c) (hx : c ≤ x) (hs : 0 ≤ s)
     (hsq : s ^ 2 ≤ (x - (c - 1) / 2) ^ 2 - ((c + 1) / 2) ^ 2)
     (hq : q ≤ (x - (c - 1) / 2 + s) / 2)
@@ -2157,7 +2157,7 @@ private lemma U_int_ge_half {x : ℝ} (hx : x ∉ Ioo (-1 / 40 : ℝ) (18099 / 1
         (by dsimp only [bk]; rw [ha_eq]; exact hle_a)
   · exact (hb_eq ▸ U_int_ge_half_b).trans (U_int_ge_of_ge_b hge_b)
 
-private lemma quad_le_exp {x : ℝ} (hx : 0 ≤ x) : 1 + x + x ^ 2 / 2 ≤ Real.exp x := by
+lemma quad_le_exp {x : ℝ} (hx : 0 ≤ x) : 1 + x + x ^ 2 / 2 ≤ Real.exp x := by
   let F : ℝ → ℝ := fun t => Real.exp t - (1 + t + t ^ 2 / 2)
   let F' : ℝ → ℝ := fun t => Real.exp t - (1 + t)
   have hhd : ∀ t : ℝ, HasDerivAt F (F' t) t := fun t => by
@@ -2178,7 +2178,7 @@ private lemma quad_le_exp {x : ℝ} (hx : 0 ≤ x) : 1 + x + x ^ 2 / 2 ≤ Real.
   dsimp only [F] at hle
   linarith only [hle]
 
-private lemma exp_115_gt : (50000 : ℝ) ^ 9 < Real.exp 115 := by
+lemma exp_115_gt : (50000 : ℝ) ^ 9 < Real.exp 115 := by
   have h1 : (5 / 2 : ℝ) ≤ Real.exp 1 := by
     have h := quad_le_exp (by norm_num : (0 : ℝ) ≤ 1)
     norm_num at h
@@ -2196,7 +2196,7 @@ private lemma exp_115_gt : (50000 : ℝ) ^ 9 < Real.exp 115 := by
     rwa [← Real.exp_nat_mul, show ((9 : ℕ) : ℝ) * (12 : ℝ) = 108 by norm_num] at hp
   exact lt_of_lt_of_le h108 (Real.exp_le_exp.mpr (by norm_num))
 
-private lemma admissible_mul {p q : Polynomial ℝ}
+lemma admissible_mul {p q : Polynomial ℝ}
     (hp : p.Monic) (hq : q.Monic)
     (hpr : (p.roots.filter fun x => x ∈ Icc (-1 : ℝ) 1).card = p.natDegree)
     (hqr : (q.roots.filter fun x => x ∈ Icc (-1 : ℝ) 1).card = q.natDegree) :
@@ -2207,7 +2207,7 @@ private lemma admissible_mul {p q : Polynomial ℝ}
     Multiset.filter_add, Multiset.card_add, hpr, hqr,
     Polynomial.natDegree_mul hp.ne_zero hq.ne_zero]
 
-private lemma admissible_finset_prod {ι : Type*} (s : Finset ι) (p : ι → Polynomial ℝ)
+lemma admissible_finset_prod {ι : Type*} (s : Finset ι) (p : ι → Polynomial ℝ)
     (hm : ∀ i ∈ s, (p i).Monic)
     (hr : ∀ i ∈ s, ((p i).roots.filter fun x => x ∈ Icc (-1 : ℝ) 1).card = (p i).natDegree) :
     (∏ i ∈ s, p i).Monic ∧
@@ -2266,7 +2266,7 @@ private lemma witnessPoly_ne_one {N : ℕ} (hN : 1 ≤ N) : witnessPoly N ≠ 1 
   rw [h, Polynomial.natDegree_one] at hdeg_pos
   omega
 
-private lemma finset_prod_le_prod {ι : Type*} (s : Finset ι) {f g : ι → ℝ}
+lemma finset_prod_le_prod {ι : Type*} (s : Finset ι) {f g : ι → ℝ}
     (hf0 : ∀ i ∈ s, 0 ≤ f i) (hfg : ∀ i ∈ s, f i ≤ g i) :
     ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i := by
   have h : 0 ≤ ∏ i ∈ s, f i ∧ ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i := by
@@ -2376,7 +2376,7 @@ private lemma sum_R_eq : ∑ j : Fin 9, (cs j + 1) / 2 = (395 / 1000 : ℝ) := b
   simp only [cs, negRat, Fin.val_zero, Fin.val_succ, Nat.cast_ofNat]
   norm_num
 
-private lemma ofReal_lt_1835 :
+lemma ofReal_lt_1835 :
     ENNReal.ofReal (183495 / 100000 : ℝ) < (1.835 : ℝ≥0∞) := by
   have h1 : ENNReal.ofReal (183495 / 100000 : ℝ) = ((183495 / 100000 : ℝ≥0) : ℝ≥0∞) := by
     rw [← ENNReal.ofReal_coe_nnreal]

@@ -53,7 +53,7 @@ variable {α : Type*} [Fintype α] [DecidableEq α]
 
 omit [DecidableEq α] in
 /-- Any independent finset `A ⊆ G.neighborSet v` bounds `indepNeighborsCard G v` from below. -/
-private lemma card_le_indepNeighborsCard (G : SimpleGraph α) (v : α) (A : Finset α)
+lemma card_le_indepNeighborsCard (G : SimpleGraph α) (v : α) (A : Finset α)
     (hsub : ∀ x ∈ A, G.Adj v x) (hind : G.IsIndepSet (A : Set α)) :
     A.card ≤ indepNeighborsCard G v := by
   classical
@@ -70,7 +70,7 @@ private lemma card_le_indepNeighborsCard (G : SimpleGraph α) (v : α) (A : Fins
     ⟨B, hBind⟩
 
 /-- In a connected graph on at least two vertices, every vertex has a neighbor. -/
-private lemma exists_neighbor_of_connected (G : SimpleGraph α) (hG : G.Connected)
+lemma exists_neighbor_of_connected (G : SimpleGraph α) (hG : G.Connected)
     (hcard : 2 ≤ Fintype.card α) (v : α) : ∃ u : α, G.Adj v u := by
   have ⟨w, hw⟩ : ∃ w : α, w ≠ v := by
     by_contra hall
@@ -83,7 +83,7 @@ private lemma exists_neighbor_of_connected (G : SimpleGraph α) (hG : G.Connecte
   | @cons _ u _ hadj _ => exact ⟨u, hadj⟩
 
 /-- In a connected graph on at least two vertices, every vertex has `indepNeighborsCard G v ≥ 1`. -/
-private lemma one_le_indepNeighborsCard (G : SimpleGraph α) (hG : G.Connected)
+lemma one_le_indepNeighborsCard (G : SimpleGraph α) (hG : G.Connected)
     (hcard : 2 ≤ Fintype.card α) (v : α) : 1 ≤ indepNeighborsCard G v := by
   obtain ⟨u, hadj⟩ := exists_neighbor_of_connected G hG hcard v
   simpa using card_le_indepNeighborsCard G v {u} (by simpa using hadj)
@@ -91,7 +91,7 @@ private lemma one_le_indepNeighborsCard (G : SimpleGraph α) (hG : G.Connected)
 
 omit [DecidableEq α] in
 /-- Every finite simple graph attains its independence number on some finset. -/
-private lemma exists_isNIndepSet_indepNum (G : SimpleGraph α) :
+lemma exists_isNIndepSet_indepNum (G : SimpleGraph α) :
     ∃ I : Finset α, G.IsNIndepSet G.indepNum I :=
   Nat.sSup_mem
     (⟨0, ∅, by simp [SimpleGraph.IsIndepSet], rfl⟩ :
@@ -100,7 +100,7 @@ private lemma exists_isNIndepSet_indepNum (G : SimpleGraph α) :
 
 omit [DecidableEq α] in
 /-- Restricting to an induced subgraph cannot increase the neighbourhood independence number. -/
-private lemma indepNeighborsCard_induce_le (G : SimpleGraph α) (S : Set α) [Fintype S] (v : S) :
+lemma indepNeighborsCard_induce_le (G : SimpleGraph α) (S : Set α) [Fintype S] (v : S) :
     indepNeighborsCard (G.induce S) v ≤ indepNeighborsCard G v.1 := by
   classical
   obtain ⟨B, hB⟩ := exists_isNIndepSet_indepNum ((G.induce S).induce ((G.induce S).neighborSet v))
@@ -120,7 +120,7 @@ private lemma indepNeighborsCard_induce_le (G : SimpleGraph α) (S : Set α) [Fi
 `∑ v, (indepNeighborsCard G v - 1) ≥ |I| - 1`.
 Proved by strong induction on `|V(G)|` by deleting a vertex `u ∉ I` and splitting `G - u`
 into its connected components. -/
-private lemma sum_l_sub_one_ge_indep_sub_one {α : Type*} [Fintype α] [DecidableEq α]
+lemma sum_l_sub_one_ge_indep_sub_one {α : Type*} [Fintype α] [DecidableEq α]
     (G : SimpleGraph α) (hG : G.Connected) (I : Finset α)
     (hI : G.IsIndepSet (I : Set α)) :
     I.card - 1 ≤ ∑ v : α, (indepNeighborsCard G v - 1) := by
@@ -306,7 +306,7 @@ private lemma sum_l_sub_one_ge_indep_sub_one {α : Type*} [Fintype α] [Decidabl
     omega
 
 /-- Degree-counting lower bound: `∑_{u ∈ I} deg(u) ≤ (n - |I|) + ∑ v, (l(v) - 1)`. -/
-private lemma sum_deg_le_compl_add_sum_l_sub_one (G : SimpleGraph α) [DecidableRel G.Adj]
+lemma sum_deg_le_compl_add_sum_l_sub_one (G : SimpleGraph α) [DecidableRel G.Adj]
     (hpos : ∀ v : α, 1 ≤ indepNeighborsCard G v)
     (I : Finset α) (hI : G.IsIndepSet (I : Set α)) :
     ∑ u ∈ I, G.degree u ≤ (Fintype.card α - I.card) + ∑ v : α, (indepNeighborsCard G v - 1) := by
@@ -344,7 +344,7 @@ private lemma sum_deg_le_compl_add_sum_l_sub_one (G : SimpleGraph α) [Decidable
   omega
 
 /-- Every vertex satisfies `deg_G(v) + deg_{Gᶜ}(v) = |V| - 1`. -/
-private lemma degree_add_compl_degree (G : SimpleGraph α) [DecidableRel G.Adj] (v : α) :
+lemma degree_add_compl_degree (G : SimpleGraph α) [DecidableRel G.Adj] (v : α) :
     G.degree v + Gᶜ.degree v = Fintype.card α - 1 := by
   classical
   have := G.degree_lt_card_verts v
@@ -352,7 +352,7 @@ private lemma degree_add_compl_degree (G : SimpleGraph α) [DecidableRel G.Adj] 
 
 /-- A concave quadratic `f(x) = -x² + b * x + c` that is strictly positive at both endpoints
 of `[n₁, n₂]` is strictly positive throughout `[n₁, n₂]`. -/
-private lemma concave_quad_pos_on_Icc {b c n₁ n₂ n : ℤ}
+lemma concave_quad_pos_on_Icc {b c n₁ n₂ n : ℤ}
     (hn₁ : n₁ ≤ n) (hn₂ : n ≤ n₂)
     (hf1 : 0 < -n₁ ^ 2 + b * n₁ + c) (hf2 : 0 < -n₂ ^ 2 + b * n₂ + c) :
     0 < -n ^ 2 + b * n + c := by
@@ -372,7 +372,7 @@ private lemma concave_quad_pos_on_Icc {b c n₁ n₂ n : ℤ}
 
 /-- Concave-quadratic closure for Case A (non-clique `S`):
 `(n - d) * Δ > n * (a - 2)` whenever `Δ ≥ max(a - 1, a(d + 1) - n)`. -/
-private lemma quad_case_nonclique {n a d Δ : ℤ}
+lemma quad_case_nonclique {n a d Δ : ℤ}
     (ha : 2 ≤ a) (hd : 1 ≤ d) (hsum : a + d ≤ n)
     (h1 : a - 1 ≤ Δ) (h2 : a * (d + 1) - n ≤ Δ) :
     n * (a - 2) < (n - d) * Δ := by
@@ -395,7 +395,7 @@ private lemma quad_case_nonclique {n a d Δ : ℤ}
 
 /-- Concave-quadratic closure for Case B (clique `S`):
 `(n - 1 - d) * Δ > n * (a - 2)` whenever `Δ ≥ max(a - 1, a(d + 2) - n - 1)`. -/
-private lemma quad_case_clique {n a d Δ : ℤ}
+lemma quad_case_clique {n a d Δ : ℤ}
     (ha : 2 ≤ a) (hd : 1 ≤ d) (hsum : a + d ≤ n)
     (h1 : a - 1 ≤ Δ) (h2 : a * (d + 2) - n - 1 ≤ Δ) :
     n * (a - 2) < (n - 1 - d) * Δ := by

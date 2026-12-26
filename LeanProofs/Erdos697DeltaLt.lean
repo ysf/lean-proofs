@@ -59,7 +59,7 @@ private lemma divSet_eq_exists_validDivisors (m : ℕ) (α : ℝ) (n : ℕ) :
   · rintro ⟨d, ⟨h1, h2⟩, h3⟩; exact ⟨d, h1, h2, h3⟩
 
 /-- Rewrite `partialDensity` on `ℕ` in terms of `Finset.range` filtering. -/
-private lemma partialDensity_eq_filter_card (S : Set ℕ) (N : ℕ) :
+lemma partialDensity_eq_filter_card (S : Set ℕ) (N : ℕ) :
     S.partialDensity Set.univ N =
       open scoped Classical in (((Finset.range N).filter (· ∈ S)).card : ℝ) / (N : ℝ) := by
   classical
@@ -73,7 +73,7 @@ private lemma partialDensity_eq_filter_card (S : Set ℕ) (N : ℕ) :
 
 /-- For any `L`-periodic predicate `P` on `ℕ`, counting `P` over `[0, k * L)` multiplies the
 single-period count by `k`. -/
-private lemma periodic_card_mul {P : ℕ → Prop} [DecidablePred P] {L : ℕ}
+lemma periodic_card_mul {P : ℕ → Prop} [DecidablePred P] {L : ℕ}
     (hper : ∀ n, P (n + L) ↔ P n) (k : ℕ) :
     ((Finset.range (k * L)).filter P).card = k * ((Finset.range L).filter P).card := by
   have hadd : ∀ M : ℕ, ((Finset.range (M + L)).filter P).card =
@@ -106,7 +106,7 @@ private lemma periodic_card_mul {P : ℕ → Prop} [DecidablePred P] {L : ℕ}
   | succ k ih => rw [Nat.add_mul, Nat.one_mul, hadd, ih, Nat.add_mul, Nat.one_mul]
 
 /-- Every `L`-periodic subset of `ℕ` (`L > 0`) admits natural density `|(S ∩ [0, L))| / L`. -/
-private lemma hasDensity_of_periodic {S : Set ℕ} {L : ℕ} (hL : 0 < L)
+lemma hasDensity_of_periodic {S : Set ℕ} {L : ℕ} (hL : 0 < L)
     (hper : ∀ n, n + L ∈ S ↔ n ∈ S) :
     HasDensity S (((S ∩ Set.Iio L).ncard : ℝ) / (L : ℝ)) := by
   classical
@@ -242,7 +242,7 @@ private lemma delta_le_sum_inv (m : ℕ) (α : ℝ) :
         rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun _ _ => by ring
 
 /-- Elementary telescoping harmonic bound: `∑_{k=1}^K 1/k ≤ 1 + log K` for all `K ≥ 1`. -/
-private lemma harmonic_le_one_add_log : ∀ K : ℕ, 1 ≤ K →
+lemma harmonic_le_one_add_log : ∀ K : ℕ, 1 ≤ K →
     ∑ k ∈ Finset.Icc 1 K, (1 : ℝ) / (k : ℝ) ≤ 1 + Real.log (K : ℝ) := by
   intro K hK
   induction K, hK using Nat.le_induction with

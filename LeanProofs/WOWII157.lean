@@ -42,7 +42,7 @@ variable {α : Type*} [Fintype α] [DecidableEq α]
 
 omit [DecidableEq α] in
 /-- Any spanning tree `T` of `G` gives a lower bound on `Ls G` via its leaf count. -/
-private theorem card_leaves_le_Ls (G : SimpleGraph α) [DecidableRel G.Adj]
+theorem card_leaves_le_Ls (G : SimpleGraph α) [DecidableRel G.Adj]
     (T : G.Subgraph) (hspan : T.IsSpanning) (htree : T.coe.IsTree) :
     open scoped Classical in
     ((T.verts.toFinset.filter fun v => T.degree v = 1).card : ℝ) ≤ Ls G := by
@@ -56,7 +56,7 @@ private theorem card_leaves_le_Ls (G : SimpleGraph α) [DecidableRel G.Adj]
 
 omit [Fintype α] [DecidableEq α] in
 /-- In a connected graph, every vertex `w ≠ v₀` has a neighbor strictly closer to `v₀`. -/
-private theorem exists_bfs_parent (G : SimpleGraph α) (hG : G.Connected) (v₀ : α)
+theorem exists_bfs_parent (G : SimpleGraph α) (hG : G.Connected) (v₀ : α)
     {w : α} (hne : w ≠ v₀) :
     ∃ u : α, G.Adj w u ∧ G.dist v₀ u + 1 = G.dist v₀ w := by
   obtain ⟨p, hp⟩ := hG.exists_walk_length_eq_dist w v₀
@@ -193,7 +193,7 @@ private theorem bfsSubgraph_isTree (G : SimpleGraph α) (hG : G.Connected) (v₀
 
 omit [DecidableEq α] in
 /-- Every pendant vertex (`G.degree y = 1`) is a leaf of any spanning tree of `G` when `|V| ≥ 2`. -/
-private theorem pendant_degree_eq_one [Nontrivial α] (G : SimpleGraph α) [DecidableRel G.Adj]
+theorem pendant_degree_eq_one [Nontrivial α] (G : SimpleGraph α) [DecidableRel G.Adj]
     (T : G.Subgraph) (hspan : T.IsSpanning) (hconn : T.coe.Connected)
     {y : α} (hy : y ∈ pendantVertices G) :
     open scoped Classical in T.degree y = 1 := by
@@ -218,7 +218,7 @@ private theorem pendant_degree_eq_one [Nontrivial α] (G : SimpleGraph α) [Deci
 omit [Fintype α] [DecidableEq α] in
 /-- Every vertex `w` has distance from a center `v₀` at most that of any vertex `x` at
     distance `G.radius` from `v₀`. -/
-private theorem dist_le_of_eq_radius (G : SimpleGraph α) (hG : G.Connected)
+theorem dist_le_of_eq_radius (G : SimpleGraph α) (hG : G.Connected)
     {v₀ : α} (hv₀ : G.eccent v₀ = G.radius)
     {x : α} (hx : (G.dist v₀ x : ℕ∞) = G.radius) (w : α) :
     G.dist v₀ w ≤ G.dist v₀ x := by
@@ -230,7 +230,7 @@ private theorem dist_le_of_eq_radius (G : SimpleGraph α) (hG : G.Connected)
 omit [Fintype α] [DecidableEq α] in
 /-- In a connected nontrivial graph, no vertex at distance `G.radius` from a center `v₀`
     equals `v₀`. -/
-private theorem ne_center_of_eq_radius [Nontrivial α] (G : SimpleGraph α) (hG : G.Connected)
+theorem ne_center_of_eq_radius [Nontrivial α] (G : SimpleGraph α) (hG : G.Connected)
     {v₀ : α} (hv₀ : G.eccent v₀ = G.radius)
     {x : α} (hx : (G.dist v₀ x : ℕ∞) = G.radius) : x ≠ v₀ := by
   obtain ⟨w, hw⟩ := exists_ne v₀
@@ -263,7 +263,7 @@ private theorem radius_vertex_bfs_degree_eq_one [Nontrivial α] (G : SimpleGraph
   rw [SimpleGraph.Subgraph.degree, ← Set.toFinset_card, hnb, Finset.card_singleton]
 
 /-- Twice the number of internal edges on a vertex subset `A` is at most `|A|²`. -/
-private theorem two_mul_internalEdges_le_sq (G : SimpleGraph α) [DecidableRel G.Adj]
+theorem two_mul_internalEdges_le_sq (G : SimpleGraph α) [DecidableRel G.Adj]
     (A : Finset α) : 2 * (internalEdges G A).card ≤ A.card ^ 2 := by
   let f : α × α → Sym2 α := fun p => s(p.1, p.2)
   let P := (A ×ˢ A).filter fun p => f p ∈ internalEdges G A

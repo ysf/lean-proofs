@@ -36,7 +36,7 @@ universe u
 variable {β : Type u} [Fintype β] [DecidableEq β]
 
 /-- An induced path `l` certifies that `G.path` is at least `l.length`. -/
-private theorem length_le_path_of_isInducedPath (G : SimpleGraph β) {l : List β}
+theorem length_le_path_of_isInducedPath (G : SimpleGraph β) {l : List β}
     (hl : G.isInducedPath l) : l.length ≤ G.path := by
   classical
   unfold SimpleGraph.path
@@ -54,7 +54,7 @@ private theorem length_le_path_of_isInducedPath (G : SimpleGraph β) {l : List �
   exact WithBot.coe_le_coe.mp hle
 
 /-- The trivial partition into singletons is always a path cover. -/
-private theorem isPathCover_singletons (G : SimpleGraph β) :
+theorem isPathCover_singletons (G : SimpleGraph β) :
     G.IsPathCover (Finset.univ.image fun v : β => ({v} : Finset β)) := by
   refine ⟨?_, ?_, ?_⟩
   · intro s1 hs1 s2 hs2 hne
@@ -69,14 +69,14 @@ private theorem isPathCover_singletons (G : SimpleGraph β) :
     exact ⟨v, v, SimpleGraph.Walk.nil, SimpleGraph.Walk.IsPath.nil, by simp⟩
 
 /-- Every finite graph admits a path cover realizing `G.pathCoverNumber`. -/
-private theorem exists_min_pathCover (G : SimpleGraph β) :
+theorem exists_min_pathCover (G : SimpleGraph β) :
     ∃ P : Finset (Finset β), P.card = G.pathCoverNumber ∧ G.IsPathCover P := by
   have hne : { k | ∃ P : Finset (Finset β), P.card = k ∧ G.IsPathCover P }.Nonempty :=
     ⟨_, _, rfl, isPathCover_singletons G⟩
   exact Nat.sInf_mem hne
 
 /-- In a connected nontrivial graph, every vertex has a neighbor. -/
-private theorem exists_neighbor_of_connected {γ : Type*} [Nontrivial γ] {G : SimpleGraph γ}
+theorem exists_neighbor_of_connected {γ : Type*} [Nontrivial γ] {G : SimpleGraph γ}
     (hG : G.Connected) (u : γ) : ∃ w : γ, G.Adj u w := by
   obtain ⟨v, huv⟩ := exists_ne u
   obtain ⟨p⟩ := hG u v
@@ -85,7 +85,7 @@ private theorem exists_neighbor_of_connected {γ : Type*} [Nontrivial γ] {G : S
   | @cons _ w _ hadj _ => exact ⟨w, hadj⟩
 
 /-- A nonempty graph cannot be covered by zero paths. -/
-private theorem one_le_pathCoverNumber [Nonempty β] (G : SimpleGraph β) :
+theorem one_le_pathCoverNumber [Nonempty β] (G : SimpleGraph β) :
     1 ≤ G.pathCoverNumber := by
   obtain ⟨P, hcard, hcov⟩ := exists_min_pathCover G
   by_contra hlt
@@ -95,7 +95,7 @@ private theorem one_le_pathCoverNumber [Nonempty β] (G : SimpleGraph β) :
   simp [hPempty] at hv
 
 /-- Any connected nontrivial graph has an edge, hence an induced path on 2 vertices. -/
-private theorem two_le_path [Nontrivial β] (G : SimpleGraph β) (hG : G.Connected) :
+theorem two_le_path [Nontrivial β] (G : SimpleGraph β) (hG : G.Connected) :
     2 ≤ G.path := by
   obtain ⟨u⟩ := (inferInstance : Nonempty β)
   obtain ⟨w, hadj⟩ := exists_neighbor_of_connected hG u
@@ -105,7 +105,7 @@ private theorem two_le_path [Nontrivial β] (G : SimpleGraph β) (hG : G.Connect
   exact length_le_path_of_isInducedPath G h2
 
 /-- If a single path covers all vertices of `G`, then `G` is connected. -/
-private theorem connected_of_pathCoverNumber_eq_one [Nonempty β] (G : SimpleGraph β)
+theorem connected_of_pathCoverNumber_eq_one [Nonempty β] (G : SimpleGraph β)
     (h1 : G.pathCoverNumber = 1) : G.Connected := by
   obtain ⟨P, hcard, hcov⟩ := exists_min_pathCover G
   obtain ⟨s, rfl⟩ := Finset.card_eq_one.mp (hcard.trans h1)
@@ -117,7 +117,7 @@ private theorem connected_of_pathCoverNumber_eq_one [Nonempty β] (G : SimpleGra
   exact SimpleGraph.Connected.mk fun x y => (hreach_u x).symm.trans (hreach_u y)
 
 /-- The complement of an induced `P₄` `[a, b, c, d]` is the induced `P₄` `[b, d, a, c]`. -/
-private lemma isInducedPath_of_compl_P4 {γ : Type*} {G : SimpleGraph γ} {a b c d : γ}
+lemma isInducedPath_of_compl_P4 {γ : Type*} {G : SimpleGraph γ} {a b c d : γ}
     (h : Gᶜ.isInducedPath [a, b, c, d]) : G.isInducedPath [b, d, a, c] := by
   have ⟨⟨hab, hac, had⟩, ⟨hbc, hbd⟩, hcd⟩ :
       (a ≠ b ∧ a ≠ c ∧ a ≠ d) ∧ (b ≠ c ∧ b ≠ d) ∧ c ≠ d := by
@@ -144,7 +144,7 @@ private lemma isInducedPath_of_compl_P4 {γ : Type*} {G : SimpleGraph γ} {a b c
 
 /-- Along a walk in `Gᶜ` from `v ≠ x₀` to `x₀`, the vertex just before first hitting `x₀`
     lies in the same `(Gᶜ - x₀)`-component as `v` and is adjacent to `x₀` in `Gᶜ`. -/
-private theorem exists_compl_neighbor_in_component {γ : Type*} {G : SimpleGraph γ} {x₀ : γ} :
+theorem exists_compl_neighbor_in_component {γ : Type*} {G : SimpleGraph γ} {x₀ : γ} :
     ∀ {v : γ} (_p : Gᶜ.Walk v x₀) (hv : v ≠ x₀),
       ∃ w : {z : γ | z ≠ x₀}, (Gᶜ.induce {z : γ | z ≠ x₀}).Reachable ⟨v, hv⟩ w ∧ Gᶜ.Adj w.1 x₀
   | _, .nil, hv => absurd rfl hv
@@ -158,7 +158,7 @@ private theorem exists_compl_neighbor_in_component {γ : Type*} {G : SimpleGraph
 
 /-- Along any walk from a vertex satisfying `P` to one violating `P`, some edge crosses
     from `P` to `¬P`. -/
-private theorem exists_edge_crossing {γ : Type*} {K : SimpleGraph γ} (P : γ → Prop) :
+theorem exists_edge_crossing {γ : Type*} {K : SimpleGraph γ} (P : γ → Prop) :
     ∀ {u v : γ} (_p : K.Walk u v), P u → ¬ P v →
       ∃ a b : γ, K.Reachable u a ∧ K.Adj a b ∧ P a ∧ ¬ P b
   | _, _, .nil, hPu, hPv => absurd hPu hPv
@@ -170,7 +170,7 @@ private theorem exists_edge_crossing {γ : Type*} {K : SimpleGraph γ} (P : γ �
 
 /-- If both `G` and `Gᶜ` are connected on a nontrivial vertex set, and deleting `x₀` disconnects
     `Gᶜ`, then `G` contains an induced `P₄`. -/
-private theorem exists_induced_P4_of_compl_not_connected {γ : Type*} [Nontrivial γ]
+theorem exists_induced_P4_of_compl_not_connected {γ : Type*} [Nontrivial γ]
     (G : SimpleGraph γ) (hG : G.Connected) (hGc : Gᶜ.Connected) (x₀ : γ)
     (hK_not_conn : ¬ (Gᶜ.induce {z : γ | z ≠ x₀}).Connected) :
     ∃ a b c d : γ, G.isInducedPath [a, b, c, d] := by
@@ -227,7 +227,7 @@ private theorem exists_induced_P4_of_compl_not_connected {γ : Type*} [Nontrivia
         hnot_xc, hnot_cx, hnot_xb, hnot_bx, hnot_ab, hnot_ba]
 
 /-- A graph with both `G` and `Gᶜ` connected cannot have only 2 vertices, so `3 ≤ card γ`. -/
-private theorem three_le_card_of_connected_and_compl {γ : Type u} [Fintype γ] [DecidableEq γ]
+theorem three_le_card_of_connected_and_compl {γ : Type u} [Fintype γ] [DecidableEq γ]
     (G : SimpleGraph γ) (h2 : 2 ≤ Fintype.card γ) (hG : G.Connected) (hGc : Gᶜ.Connected) :
     3 ≤ Fintype.card γ := by
   have : Nontrivial γ := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
@@ -245,14 +245,14 @@ private theorem three_le_card_of_connected_and_compl {γ : Type u} [Fintype γ] 
     _ = Fintype.card γ := Finset.card_univ
 
 /-- Taking complements commutes with inducing a subgraph: `(G.induce S)ᶜ = Gᶜ.induce S`. -/
-private theorem compl_induce_eq {γ : Type u} (G : SimpleGraph γ) (S : Set γ) :
+theorem compl_induce_eq {γ : Type u} (G : SimpleGraph γ) (S : Set γ) :
     (G.induce S)ᶜ = Gᶜ.induce S := by
   ext ⟨a, ha⟩ ⟨b, hb⟩
   simp [SimpleGraph.compl_adj]
 
 /-- Seinsche's Theorem (1974): if both a finite nontrivial simple graph `G` and its
     complement `Gᶜ` are connected, then `G` contains an induced `P₄`. -/
-private theorem exists_induced_P4 :
+theorem exists_induced_P4 :
     ∀ n : ℕ, ∀ {γ : Type u} [Fintype γ] [DecidableEq γ] (G : SimpleGraph γ),
       Fintype.card γ = n → 2 ≤ n → G.Connected → Gᶜ.Connected →
       ∃ a b c d : γ, G.isInducedPath [a, b, c, d] := by
