@@ -58,7 +58,7 @@ namespace Erdos1038
 
 /-! ### Section 1: Elementary Calculus Helpers -/
 
-private lemma le_of_hasDerivAt_nonneg {F F' : ℝ → ℝ} {p q : ℝ} (hpq : p ≤ q)
+lemma le_of_hasDerivAt_nonneg {F F' : ℝ → ℝ} {p q : ℝ} (hpq : p ≤ q)
     (hc : ContinuousOn F (Icc p q))
     (hd : ∀ x ∈ Ioo p q, HasDerivAt F (F' x) x)
     (hpos : ∀ x ∈ Ioo p q, 0 ≤ F' x) : F p ≤ F q := by
@@ -70,7 +70,7 @@ private lemma le_of_hasDerivAt_nonneg {F F' : ℝ → ℝ} {p q : ℝ} (hpq : p 
       (fun h => h.1) (fun h => by linarith)
     linarith
 
-private lemma le_of_hasDerivAt_nonpos {F F' : ℝ → ℝ} {p q : ℝ} (hpq : p ≤ q)
+lemma le_of_hasDerivAt_nonpos {F F' : ℝ → ℝ} {p q : ℝ} (hpq : p ≤ q)
     (hc : ContinuousOn F (Icc p q))
     (hd : ∀ x ∈ Ioo p q, HasDerivAt F (F' x) x)
     (hneg : ∀ x ∈ Ioo p q, F' x ≤ 0) : F q ≤ F p := by
@@ -78,7 +78,7 @@ private lemma le_of_hasDerivAt_nonpos {F F' : ℝ → ℝ} {p q : ℝ} (hpq : p 
     (fun x hx => neg_nonneg.mpr (hneg x hx))
   simpa only [Pi.neg_apply, neg_le_neg_iff] using h
 
-private lemma le_max_of_hasDerivAt_second_nonneg {F F' F'' : ℝ → ℝ} {p q : ℝ}
+lemma le_max_of_hasDerivAt_second_nonneg {F F' F'' : ℝ → ℝ} {p q : ℝ}
     (hc : ContinuousOn F (Icc p q))
     (hd1 : ∀ x ∈ Ioo p q, HasDerivAt F (F' x) x)
     (hd2 : ∀ x ∈ Ioo p q, HasDerivAt F' (F'' x) x)
@@ -108,7 +108,7 @@ private lemma le_max_of_hasDerivAt_second_nonneg {F F' F'' : ℝ → ℝ} {p q :
     rw [hslope₃]; exact div_neg_of_neg_of_pos (by linarith) (by linarith)
   exact not_lt_of_ge (hpos c₃ (hsub ⟨hc₃.1.le, hc₃.2.le⟩)) hF''_neg
 
-private lemma le_tangent_of_hasDerivAt_second_nonpos {F F' F'' : ℝ → ℝ} {p q m : ℝ}
+lemma le_tangent_of_hasDerivAt_second_nonpos {F F' F'' : ℝ → ℝ} {p q m : ℝ}
     (hm : m ∈ Ioo p q)
     (hc : ContinuousOn F (Icc p q))
     (hd1 : ∀ x ∈ Ioo p q, HasDerivAt F (F' x) x)
@@ -144,32 +144,32 @@ private lemma le_tangent_of_hasDerivAt_second_nonpos {F F' F'' : ℝ → ℝ} {p
       exact (div_le_iff₀ (by linarith)).mp h1
     linarith
 
-private lemma hasDerivAt_log_const_sub (c : ℝ) {x : ℝ} (h : c - x ≠ 0) :
+lemma hasDerivAt_log_const_sub (c : ℝ) {x : ℝ} (h : c - x ≠ 0) :
     HasDerivAt (fun y : ℝ => Real.log (c - y)) (-1 / (c - x)) x :=
   ((hasDerivAt_id' x).const_sub c).log h
 
-private lemma hasDerivAt_neg_log_const_sub (c : ℝ) {x : ℝ} (h : c - x ≠ 0) :
+lemma hasDerivAt_neg_log_const_sub (c : ℝ) {x : ℝ} (h : c - x ≠ 0) :
     HasDerivAt (fun y : ℝ => -Real.log (c - y)) (1 / (c - x)) x := by
   have h1 : HasDerivAt (fun y : ℝ => Real.log (c - y)) (-1 / (c - x)) x :=
     hasDerivAt_log_const_sub c h
   rw [show (1 : ℝ) / (c - x) = -(-1 / (c - x)) by ring]
   exact h1.neg
 
-private lemma hasDerivAt_const_div (c : ℝ) {x : ℝ} (hx : x ≠ 0) :
+lemma hasDerivAt_const_div (c : ℝ) {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (fun y : ℝ => c / y) (-c / x ^ 2) x := by
   have hc : HasDerivAt (fun _ : ℝ => c) 0 x := hasDerivAt_const x c
   have hid : HasDerivAt (fun y : ℝ => y) 1 x := hasDerivAt_id' x
   rw [show -c / x ^ 2 = (0 * x - c * 1) / x ^ 2 by ring]
   exact hc.div hid hx
 
-private lemma hasDerivAt_const_div_const_sub (c d : ℝ) {x : ℝ} (hx : d - x ≠ 0) :
+lemma hasDerivAt_const_div_const_sub (c d : ℝ) {x : ℝ} (hx : d - x ≠ 0) :
     HasDerivAt (fun y : ℝ => c / (d - y)) (c / (d - x) ^ 2) x := by
   have hc : HasDerivAt (fun _ : ℝ => c) 0 x := hasDerivAt_const x c
   have hd : HasDerivAt (fun y : ℝ => d - y) (-1) x := (hasDerivAt_id' x).const_sub d
   rw [show c / (d - x) ^ 2 = (0 * (d - x) - c * (-1)) / (d - x) ^ 2 by ring]
   exact hc.div hd hx
 
-private lemma finset_one_le_prod {ι : Type*} (s : Finset ι) {f : ι → ℝ}
+lemma finset_one_le_prod {ι : Type*} (s : Finset ι) {f : ι → ℝ}
     (hf : ∀ i ∈ s, 1 ≤ f i) : (1 : ℝ) ≤ ∏ i ∈ s, f i := by
   induction s using Finset.cons_induction with
   | empty => simp
@@ -179,13 +179,13 @@ private lemma finset_one_le_prod {ι : Type*} (s : Finset ι) {f : ι → ℝ}
     have h2 : 1 ≤ ∏ i ∈ s, f i := ih fun i hi => hf i (Finset.mem_cons_of_mem hi)
     nlinarith only [h1, h2]
 
-private lemma mul_sub_le_sq_div_four (p q y : ℝ) :
+lemma mul_sub_le_sq_div_four (p q y : ℝ) :
     (q - y) * (y - p) ≤ (q - p) ^ 2 / 4 := by
   have h0 : 0 ≤ ((q - y) - (y - p)) ^ 2 / 4 := div_nonneg (sq_nonneg _) (by norm_num)
   have hid : (q - p) ^ 2 / 4 - (q - y) * (y - p) = ((q - y) - (y - p)) ^ 2 / 4 := by ring
   exact sub_nonneg.mp (hid.symm ▸ h0)
 
-private lemma four_mul_div_le_mul_div_mul {c p q y : ℝ}
+lemma four_mul_div_le_mul_div_mul {c p q y : ℝ}
     (hc : 0 ≤ c) (hpq : 0 < q - p) (hpy : 0 < y - p) (hyq : 0 < q - y) :
     4 * c / (q - p) ≤ c * (q - p) / ((q - y) * (y - p)) := by
   rw [div_le_div_iff₀ hpq (mul_pos hyq hpy)]
@@ -193,20 +193,20 @@ private lemma four_mul_div_le_mul_div_mul {c p q y : ℝ}
 
 /-! ### Section 2: Certified Rational Bounds for `√2`, `Real.log`, and `antideriv` -/
 
-private lemma sqrt_two_lo : (141421 / 100000 : ℝ) < Real.sqrt 2 := by
+lemma sqrt_two_lo : (141421 / 100000 : ℝ) < Real.sqrt 2 := by
   have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   have hpos : 0 ≤ Real.sqrt 2 := Real.sqrt_nonneg 2
   nlinarith
 
-private lemma sqrt_two_hi : Real.sqrt 2 < (141422 / 100000 : ℝ) := by
+lemma sqrt_two_hi : Real.sqrt 2 < (141422 / 100000 : ℝ) := by
   have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   have hpos : 0 ≤ Real.sqrt 2 := Real.sqrt_nonneg 2
   nlinarith
 
-private lemma two_sqrt_two_lo : (141421 / 50000 : ℝ) < 2 * Real.sqrt 2 := by
+lemma two_sqrt_two_lo : (141421 / 50000 : ℝ) < 2 * Real.sqrt 2 := by
   linarith [sqrt_two_lo]
 
-private lemma two_sqrt_two_hi : 2 * Real.sqrt 2 < (70711 / 25000 : ℝ) := by
+lemma two_sqrt_two_hi : 2 * Real.sqrt 2 < (70711 / 25000 : ℝ) := by
   linarith [sqrt_two_hi]
 
 private noncomputable def logLo3Poly (y : ℝ) : ℝ :=
@@ -221,7 +221,7 @@ private noncomputable def logLo3 (z : ℝ) : ℝ :=
 private noncomputable def logHi3 (z : ℝ) : ℝ :=
   logHi3Poly ((z - 1) / (z + 1))
 
-private lemma hasDerivAt_log_one_add_div_one_sub {y : ℝ} (hy0 : -1 < y) (hy1 : y < 1) :
+lemma hasDerivAt_log_one_add_div_one_sub {y : ℝ} (hy0 : -1 < y) (hy1 : y < 1) :
     HasDerivAt (fun t : ℝ => Real.log ((1 + t) / (1 - t))) (2 / (1 - y ^ 2)) y := by
   have h1p : 1 + y ≠ 0 := by linarith
   have h1m : 1 - y ≠ 0 := by linarith
@@ -328,12 +328,12 @@ private lemma log_le_logHi3 {z : ℝ} (hz : 1 ≤ z) : Real.log z ≤ logHi3 z :
     ring
   simpa [logHi3, hfrac] using log_le_logHi3Poly hy0 hy1
 
-private lemma log_two_lo : (6930 / 10000 : ℝ) ≤ Real.log 2 := by
+lemma log_two_lo : (6930 / 10000 : ℝ) ≤ Real.log 2 := by
   have h := logLo3_le_log (show (1 : ℝ) ≤ 2 by norm_num)
   simp only [logLo3, logLo3Poly] at h
   linarith
 
-private lemma log_two_hi : Real.log 2 ≤ (6932 / 10000 : ℝ) := by
+lemma log_two_hi : Real.log 2 ≤ (6932 / 10000 : ℝ) := by
   have h := log_le_logHi3 (show (1 : ℝ) ≤ 2 by norm_num)
   simp only [logHi3, logHi3Poly] at h
   linarith
@@ -438,7 +438,7 @@ private lemma antideriv_anti_Ici {u v : ℝ} (hu : 1 ≤ u) (huv : u ≤ v) :
     (fun x hx => hasDerivAt_antideriv (by linarith [hx.1]))
     (fun x hx => neg_nonpos.mpr (Real.log_nonneg (by linarith [hx.1])))
 
-private lemma intervalIntegrable_neg_log_abs_sub (a d s₀ : ℝ) :
+lemma intervalIntegrable_neg_log_abs_sub (a d s₀ : ℝ) :
     IntervalIntegrable (fun s => -Real.log |s₀ - s|) volume a d := by
   have h1 : IntervalIntegrable (fun s => Real.log (s - s₀)) volume a d := by
     simpa [sub_add_cancel] using
@@ -495,7 +495,7 @@ private lemma integral_neg_log_abs_sub (a d s₀ : ℝ) :
 /-! ### Section 3: The Three Explicit 1D Potential Inequalities -/
 
 /-- Elementary logarithmic upper bound: `-log (1 - x) ≤ x / (1 - x)` for all `x < 1`. -/
-private lemma neg_log_one_sub_le_div {x : ℝ} (hx : x < 1) :
+lemma neg_log_one_sub_le_div {x : ℝ} (hx : x < 1) :
     -Real.log (1 - x) ≤ x / (1 - x) := by
   have hpos : 0 < 1 - x := sub_pos.mpr hx
   have h := Real.log_le_sub_one_of_pos (inv_pos.mpr hpos)
@@ -504,7 +504,7 @@ private lemma neg_log_one_sub_le_div {x : ℝ} (hx : x < 1) :
   linarith only [h, hsub]
 
 /-- Derivative of `s ↦ 1 - s ^ 2` is `-2 * t`. -/
-private lemma hasDerivAt_one_sub_sq (t : ℝ) :
+lemma hasDerivAt_one_sub_sq (t : ℝ) :
     HasDerivAt (fun s : ℝ => 1 - s ^ 2) (-2 * t) t := by
   have hsq : HasDerivAt (fun s : ℝ => s ^ 2) (2 * t) t := by
     rw [show (2 : ℝ) * t = ((2 : ℕ) : ℝ) * t ^ (2 - 1) by simp]
@@ -513,13 +513,13 @@ private lemma hasDerivAt_one_sub_sq (t : ℝ) :
   exact hsq.const_sub 1
 
 /-- Derivative of `s ↦ log (1 - s ^ 2)` is `-2 * t / (1 - t ^ 2)` whenever `1 - t ^ 2 ≠ 0`. -/
-private lemma hasDerivAt_log_one_sub_sq {t : ℝ} (h : (1 - t ^ 2 : ℝ) ≠ 0) :
+lemma hasDerivAt_log_one_sub_sq {t : ℝ} (h : (1 - t ^ 2 : ℝ) ≠ 0) :
     HasDerivAt (fun s : ℝ => Real.log (1 - s ^ 2)) (-2 * t / (1 - t ^ 2)) t :=
   (hasDerivAt_one_sub_sq t).log h
 
 /-- Triple-MVT positivity criterion: if `g(0) = 0`, `g(U) > 0`, `g'(t) = p(t) / d(t)` with
 `d > 0` on `(0, U)`, `p(0) = 0`, and `p'' < 0` on `(0, U)`, then `g(u) > 0` for all `u ∈ (0, U]`. -/
-private lemma pos_on_Ioc_of_ratio_deriv_concave
+lemma pos_on_Ioc_of_ratio_deriv_concave
     {U : ℝ} {g p p' p'' d : ℝ → ℝ}
     (hg0 : g 0 = 0) (hp0 : p 0 = 0) (hgU : 0 < g U)
     (hd_pos : ∀ t ∈ Ioo (0 : ℝ) U, 0 < d t)
@@ -571,7 +571,7 @@ private lemma pos_on_Ioc_of_ratio_deriv_concave
     exact absurd (hp''_neg w₃ ⟨hw₁.1.trans hw₃.1, hw₃.2.trans (hw₂.2.trans hu₂.2)⟩) (not_lt.mpr hp''_pos.le)
 
 /-- Case 1 (`√2 < t₀ ≤ 7 / 4`): single-point dual potential with `ν = δ₀ + C δ_{2√2}`. -/
-private lemma case1_endpoint_ineq {t₀ : ℝ} (ht₀_lo : Real.sqrt 2 < t₀) (ht₀_hi : t₀ ≤ 7 / 4) :
+lemma case1_endpoint_ineq {t₀ : ℝ} (ht₀_lo : Real.sqrt 2 < t₀) (ht₀_hi : t₀ ≤ 7 / 4) :
     (-Real.log (t₀ - 1)) * (-Real.log (2 * Real.sqrt 2 - t₀ - 1)) <
       Real.log (t₀ + 1) * Real.log (2 * Real.sqrt 2 - t₀ + 1) := by
   let r : ℝ := Real.sqrt 2 - 1
@@ -808,7 +808,7 @@ private lemma case1_endpoint_ineq {t₀ : ℝ} (ht₀_lo : Real.sqrt 2 < t₀) (
   dsimp only [g, c1] at hgu_pos
   linarith only [hdiff, hv_pen, hgu_pos]
 
-private lemma case1_potential {t₀ : ℝ} (ht₀_lo : Real.sqrt 2 < t₀) (ht₀_hi : t₀ ≤ 7 / 4) :
+lemma case1_potential {t₀ : ℝ} (ht₀_lo : Real.sqrt 2 < t₀) (ht₀_hi : t₀ ≤ 7 / 4) :
     ∃ C : ℝ, 0 < C ∧ ∀ t ∈ Icc (t₀ - 1) (t₀ + 1),
       -Real.log t + C * (-Real.log (2 * Real.sqrt 2 - t)) < 0 := by
   have h1 : 0 < t₀ - 1 := by linarith [sqrt_two_lo]
@@ -1145,7 +1145,7 @@ private lemma case3G_hasDerivAt {x : ℝ} (hx : 0 < x) (hxs : x < 2 * Real.sqrt 
   exact ((h1.add ((h2.sub h3).const_mul (1 / 5))).add
     ((h2.sub h4).const_mul (11 / 50))).add (h5.const_mul (31 / 200))
 
-private lemma partial_frac_deriv {c a s x : ℝ} (hsx : s - x ≠ 0) (hax : a - x ≠ 0) :
+lemma partial_frac_deriv {c a s x : ℝ} (hsx : s - x ≠ 0) (hax : a - x ≠ 0) :
     c * (a - s) / ((x - s) * (a - x)) = c * (-1 / (s - x) - -1 / (a - x)) := by
   have h1 : c * (a - s) = -(c * (s - x) - c * (a - x)) := by ring
   have h2 : (x - s) * (a - x) = -((s - x) * (a - x)) := by ring
@@ -1156,7 +1156,7 @@ private lemma partial_frac_deriv {c a s x : ℝ} (hsx : s - x ≠ 0) (hax : a - 
     mul_div_mul_right c (s - x) hax
   rw [h3, h4]; ring
 
-private lemma partial_frac_sub {c a b : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) :
+lemma partial_frac_sub {c a b : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) :
     -(c * b + c * a) / (a * b) = -c / a - c / b := by
   rw [neg_div, add_div]
   have h1 : c * b / (a * b) = c / a := mul_div_mul_right c a hb
@@ -1899,7 +1899,7 @@ private lemma duality_contradiction
 /-- Normalized root contradiction: if `r : Fin n → ℝ` (`n > 0`) lies in `[t₀ - 1, t₀ + 1]`
 with `t₀ > √2`, `∏ |r_i| < 1`, and `volume ({x | ∏ |x - r_i| < 1} ∩ [0, ∞)) > 2√2`,
 then we reach a contradiction. -/
-private lemma normalized_roots_contradiction
+lemma normalized_roots_contradiction
     {n : ℕ} (hn : 0 < n) {r : Fin n → ℝ} {t₀ : ℝ}
     (ht₀_lo : Real.sqrt 2 < t₀)
     (hr : ∀ i, r i ∈ Icc (t₀ - 1) (t₀ + 1))
@@ -2144,7 +2144,7 @@ private lemma normalized_roots_contradiction
 
 /-! ### Section 5: Reduction from Polynomials and Main Theorem -/
 
-private lemma list_prod_eq_fin_prod {α : Type*} [CommMonoid α] (L : List ℝ) (g : ℝ → α) :
+lemma list_prod_eq_fin_prod {α : Type*} [CommMonoid α] (L : List ℝ) (g : ℝ → α) :
     (L.map g).prod = ∏ i : Fin L.length, g L[i] := by
   induction L with
   | nil => simp
@@ -2152,7 +2152,7 @@ private lemma list_prod_eq_fin_prod {α : Type*} [CommMonoid α] (L : List ℝ) 
     rw [List.map_cons, List.prod_cons, ih]
     exact (Fin.prod_univ_succ (fun i : Fin (t.length + 1) => g (a :: t)[i])).symm
 
-private lemma roots_sublevel_upperBound {n : ℕ} (hn : 0 < n) (r : Fin n → ℝ)
+lemma roots_sublevel_upperBound {n : ℕ} (hn : 0 < n) (r : Fin n → ℝ)
     (hr : ∀ i, r i ∈ Icc (-1 : ℝ) 1) :
     volume {x : ℝ | (∏ i : Fin n, |x - r i|) < 1} ≤ ENNReal.ofReal (2 * Real.sqrt 2) := by
   by_contra hlt
@@ -2337,7 +2337,7 @@ private lemma roots_sublevel_upperBound {n : ℕ} (hn : 0 < n) (r : Fin n → �
       (fun i => ⟨by dsimp only [r']; linarith [(hr i).2], by dsimp only [r']; linarith [(hr i).1]⟩)
       h0' hvol'
 
-private lemma poly_sublevel_upperBound (f : Polynomial ℝ) (hf_monic : f.Monic)
+lemma poly_sublevel_upperBound (f : Polynomial ℝ) (hf_monic : f.Monic)
     (hf_roots : (f.roots.filter fun x => x ∈ Set.Icc (-1 : ℝ) 1).card = f.natDegree) :
     volume {x : ℝ | |f.eval x| < 1} ≤ ENNReal.ofReal (2 * Real.sqrt 2) := by
   by_cases hdeg : f.natDegree = 0
@@ -2377,7 +2377,7 @@ private lemma poly_sublevel_upperBound (f : Polynomial ℝ) (hf_monic : f.Monic)
     simp_rw [heval]
     exact roots_sublevel_upperBound (hL_len ▸ hn) r hr_mem
 
-private lemma quadratic_extremizer_volume :
+lemma quadratic_extremizer_volume :
     volume {x : ℝ | |x ^ 2 - 1| < 1} = ENNReal.ofReal (2 * Real.sqrt 2) := by
   have hs : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
   have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
@@ -2400,7 +2400,7 @@ private lemma quadratic_extremizer_volume :
   · have h : volume (I \ {0}) ≤ volume {x : ℝ | |x ^ 2 - 1| < 1} := measure_mono hlower
     rwa [measure_sdiff_null (by simp), hI] at h
 
-private lemma ofReal_two_sqrt_two_eq :
+lemma ofReal_two_sqrt_two_eq :
     ENNReal.ofReal (2 * Real.sqrt 2) = (2 * 2 ^ (1 / 2 : ℝ) : ℝ≥0∞) := by
   rw [ENNReal.ofReal_mul zero_le_two, Real.sqrt_eq_rpow,
     ← ENNReal.ofReal_rpow_of_nonneg zero_le_two (by norm_num)]

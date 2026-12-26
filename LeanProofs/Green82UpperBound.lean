@@ -2096,7 +2096,7 @@ private lemma open_interval_zeros_bound {M m : ℕ} (ε : Fin (m + 1) → Bool)
 private noncomputable def badSet (m : ℕ) (ε : Fin (m + 1) → Bool) : Set ℝ :=
   {x : ℝ | x ∈ Ioc 0 π ∧ |gPoly m ε x - 1 / 2| < sinEnv x}
 
-lemma exists_mem_Ioo_of_sorted {K : ℕ} {u : Fin (K + 1) → ℝ}
+private lemma exists_mem_Ioo_of_sorted {K : ℕ} {u : Fin (K + 1) → ℝ}
     (_hu_mono : StrictMono u) {x : ℝ} (hx_lo : u 0 ≤ x) (hx_hi : x ≤ u (Fin.last K))
     (hnot : ∀ i : Fin (K + 1), x ≠ u i) :
     ∃ j : Fin K, x ∈ Ioo (u j.castSucc) (u j.succ) := by
