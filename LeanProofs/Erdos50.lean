@@ -614,15 +614,15 @@ lemma totient_div_le_phiRatioY {n : ℕ} (hn : 1 ≤ n) (y : ℕ) :
   nlinarith
 
 /-- Exact periodic density of `{n | phiRatioY y n < c}`. -/
-private noncomputable def F_y (y : ℕ) (c : ℝ) : ℝ :=
+noncomputable def F_y (y : ℕ) (c : ℝ) : ℝ :=
   (((Finset.range (primorial y)).filter (fun r => phiRatioY y r < c)).card : ℝ) /
     (primorial y : ℝ)
 
-private lemma F_y_nonneg (y : ℕ) (c : ℝ) : 0 ≤ F_y y c := by
+lemma F_y_nonneg (y : ℕ) (c : ℝ) : 0 ≤ F_y y c := by
   unfold F_y
   positivity
 
-private lemma F_y_le_one (y : ℕ) (c : ℝ) : F_y y c ≤ 1 := by
+lemma F_y_le_one (y : ℕ) (c : ℝ) : F_y y c ≤ 1 := by
   unfold F_y
   have hpos : (0 : ℝ) < (primorial y : ℝ) := by exact_mod_cast primorial_pos y
   rw [div_le_one hpos]
@@ -633,7 +633,7 @@ private lemma F_y_le_one (y : ℕ) (c : ℝ) : F_y y c ≤ 1 := by
       _ = primorial y := Finset.card_range _
   exact_mod_cast hcard
 
-private lemma F_y_zero (y : ℕ) : F_y y 0 = 0 := by
+lemma F_y_zero (y : ℕ) : F_y y 0 = 0 := by
   unfold F_y
   have hemp : (Finset.range (primorial y)).filter (fun r => phiRatioY y r < 0) = ∅ := by
     ext r
@@ -643,7 +643,7 @@ private lemma F_y_zero (y : ℕ) : F_y y 0 = 0 := by
   rw [hemp]
   simp
 
-private lemma F_y_mono_c {y : ℕ} {c₁ c₂ : ℝ} (hc : c₁ ≤ c₂) : F_y y c₁ ≤ F_y y c₂ := by
+lemma F_y_mono_c {y : ℕ} {c₁ c₂ : ℝ} (hc : c₁ ≤ c₂) : F_y y c₁ ≤ F_y y c₂ := by
   unfold F_y
   have hpos : (0 : ℝ) < (primorial y : ℝ) := by exact_mod_cast primorial_pos y
   refine div_le_div_of_nonneg_right ?_ hpos.le
@@ -654,7 +654,7 @@ private lemma F_y_mono_c {y : ℕ} {c₁ c₂ : ℝ} (hc : c₁ ≤ c₂) : F_y 
     exact ⟨hr.1, lt_of_lt_of_le hr.2 hc⟩
   exact_mod_cast Finset.card_le_card hsub
 
-private lemma F_y_mono_y {y₁ y₂ : ℕ} (hy : y₁ ≤ y₂) (c : ℝ) : F_y y₁ c ≤ F_y y₂ c := by
+lemma F_y_mono_y {y₁ y₂ : ℕ} (hy : y₁ ≤ y₂) (c : ℝ) : F_y y₁ c ≤ F_y y₂ c := by
   have hsub_p : primesLe y₁ ⊆ primesLe y₂ := by
     intro p hp
     simp only [mem_primesLe] at hp ⊢
@@ -699,16 +699,16 @@ private lemma F_y_mono_y {y₁ y₂ : ℕ} (hy : y₁ ≤ y₂) (c : ℝ) : F_y 
   nlinarith
 
 /-- Candidate Schoenberg distribution function `F c = sup_{y : ℕ} F_y y c`. -/
-private noncomputable def F (c : ℝ) : ℝ :=
+noncomputable def F (c : ℝ) : ℝ :=
   sSup (Set.range (fun y : ℕ => F_y y c))
 
-private lemma F_y_bddAbove (c : ℝ) : BddAbove (Set.range (fun y : ℕ => F_y y c)) :=
+lemma F_y_bddAbove (c : ℝ) : BddAbove (Set.range (fun y : ℕ => F_y y c)) :=
   ⟨1, by rintro _ ⟨y, rfl⟩; exact F_y_le_one y c⟩
 
-private lemma F_y_le_F (y : ℕ) (c : ℝ) : F_y y c ≤ F c :=
+lemma F_y_le_F (y : ℕ) (c : ℝ) : F_y y c ≤ F c :=
   le_csSup (F_y_bddAbove c) ⟨y, rfl⟩
 
-private lemma F_zero : F 0 = 0 := by
+lemma F_zero : F 0 = 0 := by
   refine le_antisymm ?_ ?_
   · refine csSup_le (Set.range_nonempty _) ?_
     rintro _ ⟨y, rfl⟩
@@ -716,7 +716,7 @@ private lemma F_zero : F 0 = 0 := by
     rw [F_y_zero]
   · exact (F_y_nonneg 0 0).trans (F_y_le_F 0 0)
 
-private lemma exists_F_y_gt (c : ℝ) {ε : ℝ} (hε : 0 < ε) :
+lemma exists_F_y_gt (c : ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∃ y : ℕ, F c - ε < F_y y c := by
   by_contra h
   push Not at h
@@ -765,14 +765,14 @@ lemma neg_log_one_sub_inv_le {p : ℕ} (hp : p.Prime) :
     linarith
   linarith
 
-private noncomputable def R_y (y n : ℕ) : ℝ :=
+noncomputable def R_y (y n : ℕ) : ℝ :=
   ∑ p ∈ n.primeFactors.filter (fun p => y < p), (-Real.log (1 - 1 / (p : ℝ)))
 
-private lemma R_y_nonneg (y n : ℕ) : 0 ≤ R_y y n := by
+lemma R_y_nonneg (y n : ℕ) : 0 ≤ R_y y n := by
   refine Finset.sum_nonneg fun p hp => ?_
   exact neg_log_one_sub_inv_nonneg (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1)
 
-private lemma totient_div_eq_phiRatioY_mul_exp_neg_R_y {n : ℕ} (hn : 1 ≤ n) (y : ℕ) :
+lemma totient_div_eq_phiRatioY_mul_exp_neg_R_y {n : ℕ} (hn : 1 ≤ n) (y : ℕ) :
     (φ n : ℝ) / (n : ℝ) = phiRatioY y n * Real.exp (-R_y y n) := by
   rw [totient_div_eq_phiRatioY_mul_tail hn y]
   congr 1
@@ -782,7 +782,7 @@ private lemma totient_div_eq_phiRatioY_mul_exp_neg_R_y {n : ℕ} (hn : 1 ≤ n) 
   rw [neg_neg, Real.exp_log (one_sub_inv_prime_pos
     (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1))]
 
-private lemma totient_lt_imp_phiRatioY_lt_or_R_y_gt {n : ℕ} (hn : 1 ≤ n) {y : ℕ} {c δ : ℝ}
+lemma totient_lt_imp_phiRatioY_lt_or_R_y_gt {n : ℕ} (hn : 1 ≤ n) {y : ℕ} {c δ : ℝ}
     (hlt : (φ n : ℝ) < c * (n : ℝ)) :
     phiRatioY y n < c * Real.exp δ ∨ δ < R_y y n := by
   by_cases hR : δ < R_y y n
@@ -853,7 +853,7 @@ lemma sum_Ioc_two_div_sq_le {y : ℕ} (hy : 1 ≤ y) (b : ℕ) :
           positivity
     _ = 2 / (y : ℝ) := by ring
 
-private lemma sum_Ico_R_y_le {y : ℕ} (hy : 1 ≤ y) (b : ℕ) :
+lemma sum_Ico_R_y_le {y : ℕ} (hy : 1 ≤ y) (b : ℕ) :
     ∑ n ∈ Finset.Ico 1 b, R_y y n ≤ (b : ℝ) * (2 / (y : ℝ)) := by
   have hpoint : ∀ n ∈ Finset.Ico 1 b,
       R_y y n ≤ ∑ k ∈ Finset.Ioc y b, if k ∣ n then (2 : ℝ) / (k : ℝ) else 0 := by
@@ -912,7 +912,7 @@ private lemma sum_Ico_R_y_le {y : ℕ} (hy : 1 ≤ y) (b : ℕ) :
     _ ≤ (b : ℝ) * (2 / (y : ℝ)) :=
         mul_le_mul_of_nonneg_left (sum_Ioc_two_div_sq_le hy b) (Nat.cast_nonneg b)
 
-private lemma card_R_y_gt_div_le {y b : ℕ} (hy : 1 ≤ y) (hb : 1 ≤ b) {δ : ℝ} (hδ : 0 < δ) :
+lemma card_R_y_gt_div_le {y b : ℕ} (hy : 1 ≤ y) (hb : 1 ≤ b) {δ : ℝ} (hδ : 0 < δ) :
     (((Finset.Ico 1 b).filter (fun n => δ < R_y y n)).card : ℝ) / (b : ℝ) ≤
       2 / ((y : ℝ) * δ) := by
   have hb_pos : (0 : ℝ) < (b : ℝ) := by exact_mod_cast hb
@@ -938,10 +938,10 @@ private lemma card_R_y_gt_div_le {y b : ℕ} (hy : 1 ≤ y) (hb : 1 ≤ b) {δ :
 
 /-! ### Part 6: Right-Continuity of `F` on `(0, ∞)` via CRT -/
 
-private noncomputable def phiRatioNoQ (y q n : ℕ) : ℝ :=
+noncomputable def phiRatioNoQ (y q n : ℕ) : ℝ :=
   ∏ p ∈ ((primesLe y).erase q).filter (· ∣ n), (1 - 1 / (p : ℝ))
 
-private lemma phiRatioY_eq_phiRatioNoQ_of_not_dvd {y q n : ℕ} (hqn : ¬ q ∣ n) :
+lemma phiRatioY_eq_phiRatioNoQ_of_not_dvd {y q n : ℕ} (hqn : ¬ q ∣ n) :
     phiRatioY y n = phiRatioNoQ y q n := by
   unfold phiRatioY phiRatioNoQ
   refine Finset.prod_congr ?_ (fun _ _ => rfl)
@@ -955,7 +955,7 @@ private lemma phiRatioY_eq_phiRatioNoQ_of_not_dvd {y q n : ℕ} (hqn : ¬ q ∣ 
   · rintro ⟨⟨_, hp⟩, hdvd⟩
     exact ⟨hp, hdvd⟩
 
-private lemma phiRatioY_eq_mul_phiRatioNoQ_of_dvd {y q n : ℕ} (hq : q ∈ primesLe y)
+lemma phiRatioY_eq_mul_phiRatioNoQ_of_dvd {y q n : ℕ} (hq : q ∈ primesLe y)
     (hqn : q ∣ n) :
     phiRatioY y n = (1 - 1 / (q : ℝ)) * phiRatioNoQ y q n := by
   have hq_flt : q ∈ (primesLe y).filter (· ∣ n) := Finset.mem_filter.mpr ⟨hq, hqn⟩
@@ -974,7 +974,7 @@ private lemma phiRatioY_eq_mul_phiRatioNoQ_of_dvd {y q n : ℕ} (hq : q ∈ prim
           ∏ p ∈ ((primesLe y).erase q).filter (· ∣ n), (1 - 1 / (p : ℝ)) := by
         rw [hset]
 
-private lemma phiRatioNoQ_modEq {y q a b : ℕ}
+lemma phiRatioNoQ_modEq {y q a b : ℕ}
     (hab : a ≡ b [MOD ∏ p ∈ (primesLe y).erase q, p]) :
     phiRatioNoQ y q a = phiRatioNoQ y q b := by
   unfold phiRatioNoQ
@@ -1076,7 +1076,7 @@ lemma scaled_inv_buckets_pairwiseDisjoint {α : Type*} (s : Finset α) (g : α �
     linarith [hr₂.2.2, hr₁.2.1]
 
 /-- Right-continuity of `F` at every `c > 0`: `F` has no positive right jumps. -/
-private lemma F_right_continuous {c : ℝ} (hc : 0 < c) :
+lemma F_right_continuous {c : ℝ} (hc : 0 < c) :
     ∀ ε > 0, ∃ η > 0, F (c + η) ≤ F c + ε := by
   intro ε hε
   by_contra hno
@@ -1299,7 +1299,7 @@ private lemma F_right_continuous {c : ℝ} (hc : 0 < c) :
 
 /-! ### Part 7: Natural Density of `{n : ℕ | (φ n : ℝ) < c * n}` -/
 
-private lemma hasDensity_phiRatio_zero :
+lemma hasDensity_phiRatio_zero :
     {n : ℕ | (φ n : ℝ) < (0 : ℝ) * n}.HasDensity (F 0) := by
   rw [Set.HasDensity, F_zero]
   have hemp : {n : ℕ | (φ n : ℝ) < (0 : ℝ) * n} = ∅ := by
@@ -1313,7 +1313,7 @@ private lemma hasDensity_phiRatio_zero :
   rw [hzero]
   exact tendsto_const_nhds
 
-private lemma hasDensity_phiRatio_pos {c : ℝ} (hc : 0 < c) :
+lemma hasDensity_phiRatio_pos {c : ℝ} (hc : 0 < c) :
     {n : ℕ | (φ n : ℝ) < c * n}.HasDensity (F c) := by
   rw [Set.HasDensity, Metric.tendsto_atTop]
   intro ε hε
