@@ -231,6 +231,92 @@ lemma partialDensity_periodic_bounds {S : Set ℕ} {L : ℕ} (hL : 0 < L)
       ring
     linarith
 
+/-- Express the real cardinality of a filtered finite set as a sum of `0`/`1` indicators. -/
+lemma card_filter_eq_sum_ite {α : Type*} (s : Finset α) (P : α → Prop) [DecidablePred P] :
+    ((s.filter P).card : ℝ) = ∑ x ∈ s, if P x then (1 : ℝ) else 0 := by
+  rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
+
+/-- If a family `B : ι → Finset α` is pairwise disjoint on `Q` and every `B q ⊆ s`, then the
+    sum of cardinalities `∑ q ∈ Q, (B q).card` is at most `s.card`. -/
+lemma sum_card_le_card_of_pairwiseDisjoint {ι α : Type*} (Q : Finset ι) (s : Finset α)
+    (B : ι → Finset α) (hdisj : Set.PairwiseDisjoint (Q : Set ι) B)
+    (hsub : ∀ q ∈ Q, B q ⊆ s) :
+    ∑ q ∈ Q, ((B q).card : ℝ) ≤ (s.card : ℝ) := by
+  have hsub_u : Q.biUnion B ⊆ s := by
+    intro r hr
+    rcases Finset.mem_biUnion.mp hr with ⟨q, hq, hrq⟩
+    exact hsub q hq hrq
+  have hcard : ∑ q ∈ Q, (B q).card ≤ s.card := by
+    rw [← Finset.card_biUnion hdisj]
+    exact Finset.card_le_card hsub_u
+  exact_mod_cast hcard
+
+/-- Archimedean threshold bound: for `a : ℝ`, `b > 0`, and any natural `n ≥ ⌈a / b⌉ + 1`,
+    we have `a / n < b`. -/
+lemma div_nat_lt_of_ceil_div_add_one_le {a b : ℝ} {n : ℕ} (hb : 0 < b)
+    (hn : Nat.ceil (a / b) + 1 ≤ n) :
+    a / (n : ℝ) < b := by
+  have hn1 : 1 ≤ n := by omega
+  have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn1
+  have hceil : a / b ≤ (Nat.ceil (a / b) : ℝ) := Nat.le_ceil (a / b)
+  have hcast : ((Nat.ceil (a / b) + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+  push_cast at hcast
+  have hn_gt : a / b < (n : ℝ) := by linarith
+  have hmul : a < (n : ℝ) * b := (div_lt_iff₀ hb).mp hn_gt
+  exact (div_lt_iff₀ hn_pos).mpr (by rw [mul_comm]; exact hmul)
+
+/-- If `A ⊆ B` on positive integers (`n ≥ 1`), then `partialDensity` of `A` exceeds that of
+    `B` by at most `1 / b` (accounting for `n = 0`). -/
+lemma partialDensity_le_inv_add_of_subset_pos {A B : Set ℕ}
+    (hsub : ∀ n : ℕ, 1 ≤ n → n ∈ A → n ∈ B) {b : ℕ} (hb : 1 ≤ b) :
+    A.partialDensity Set.univ b ≤ 1 / (b : ℝ) + B.partialDensity Set.univ b := by
+  have hb_pos : (0 : ℝ) < (b : ℝ) := by exact_mod_cast hb
+  have hsub_fin : (Finset.range b).filter (· ∈ A) ⊆
+      ({0} : Finset ℕ) ∪ (Finset.range b).filter (· ∈ B) := by
+    intro n hn
+    simp only [Finset.mem_filter] at hn
+    rw [Finset.mem_union]
+    by_cases hn0 : n = 0
+    · exact Or.inl (Finset.mem_singleton.mpr hn0)
+    · exact Or.inr (Finset.mem_filter.mpr ⟨hn.1, hsub n (Nat.pos_of_ne_zero hn0) hn.2⟩)
+  have hcard : ((Finset.range b).filter (· ∈ A)).card ≤
+      1 + ((Finset.range b).filter (· ∈ B)).card := by
+    calc ((Finset.range b).filter (· ∈ A)).card
+        ≤ (({0} : Finset ℕ) ∪ (Finset.range b).filter (· ∈ B)).card := Finset.card_le_card hsub_fin
+      _ ≤ ({0} : Finset ℕ).card + ((Finset.range b).filter (· ∈ B)).card := Finset.card_union_le _ _
+      _ = 1 + ((Finset.range b).filter (· ∈ B)).card := by rw [Finset.card_singleton]
+  rw [partialDensity_eq_filter_card, partialDensity_eq_filter_card, ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hb_pos.le
+  exact_mod_cast hcard
+
+/-- Finite-horizon upper bound on `partialDensity`: if `0 ∉ A` and every positive `n ∈ A`
+    either lies in `B` or satisfies an exceptional predicate `P n`, then
+    `A.partialDensity Set.univ b ≤ B.partialDensity Set.univ b + |{n ∈ [1, b) | P n}| / b`. -/
+lemma partialDensity_le_add_Ico_filter_div {A B : Set ℕ} {P : ℕ → Prop} [DecidablePred P]
+    (h0 : 0 ∉ A) (hcov : ∀ n : ℕ, 1 ≤ n → n ∈ A → n ∈ B ∨ P n) {b : ℕ} (hb : 1 ≤ b) :
+    A.partialDensity Set.univ b ≤
+      B.partialDensity Set.univ b +
+      (((Finset.Ico 1 b).filter P).card : ℝ) / (b : ℝ) := by
+  have hb_pos : (0 : ℝ) < (b : ℝ) := by exact_mod_cast hb
+  have hsub : (Finset.range b).filter (· ∈ A) ⊆
+      (Finset.range b).filter (· ∈ B) ∪ (Finset.Ico 1 b).filter P := by
+    intro n hn
+    simp only [Finset.mem_filter, Finset.mem_range] at hn
+    have hn1 : 1 ≤ n := by
+      by_contra hn0
+      have : n = 0 := by omega
+      subst this
+      exact h0 hn.2
+    rcases hcov n hn1 hn.2 with hB | hP
+    · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hn.1, hB⟩)
+    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨hn1, hn.1⟩, hP⟩)
+  have hcard : ((Finset.range b).filter (· ∈ A)).card ≤
+      ((Finset.range b).filter (· ∈ B)).card + ((Finset.Ico 1 b).filter P).card :=
+    (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
+  rw [partialDensity_eq_filter_card, partialDensity_eq_filter_card, ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hb_pos.le
+  exact_mod_cast hcard
+
 /-! ### Part 2: CRT Sum Splitting -/
 
 /-- If `Nat.Coprime p M` and `f₁`, `f₂` are periodic modulo `p` and `M` respectively, then
@@ -278,6 +364,32 @@ lemma sum_range_mul_of_coprime {p M : ℕ} (hp : 0 < p) (hM : 0 < M) (hcop : p.C
     rw [hcast, ← ZMod.natCast_zmod_val x, map_natCast, ZMod.natCast_zmod_val]
   change f₁ x.val * f₂ x.val = f₁ (e x).1.val * f₂ (e x).2.val
   rw [hf₁ _ _ hp_eq, hf₂ _ _ hM_eq]
+
+/-- Exactly one residue in `Finset.range q` (namely `0`) is divisible by `q > 0`. -/
+lemma sum_range_ite_dvd {q : ℕ} (hq : 0 < q) :
+    ∑ a ∈ Finset.range q, (if q ∣ a then (1 : ℝ) else 0) = 1 := by
+  rw [Finset.sum_eq_single 0]
+  · simp
+  · intro a ha ha0
+    have haq : a < q := Finset.mem_range.mp ha
+    simp [Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero ha0) haq]
+  · intro h0
+    exact absurd (Finset.mem_range.mpr hq) h0
+
+/-- Exactly `q - 1` residues in `Finset.range q` are not divisible by `q > 0`. -/
+lemma sum_range_ite_not_dvd {q : ℕ} (hq : 0 < q) :
+    ∑ a ∈ Finset.range q, (if ¬ q ∣ a then (1 : ℝ) else 0) = (q : ℝ) - 1 := by
+  have hdvd := sum_range_ite_dvd hq
+  have hadd : (∑ a ∈ Finset.range q, (if q ∣ a then (1 : ℝ) else 0)) +
+      ∑ a ∈ Finset.range q, (if ¬ q ∣ a then (1 : ℝ) else 0) = (q : ℝ) := by
+    rw [← Finset.sum_add_distrib]
+    calc ∑ a ∈ Finset.range q, ((if q ∣ a then (1 : ℝ) else 0) +
+           (if ¬ q ∣ a then (1 : ℝ) else 0))
+        = ∑ _a ∈ Finset.range q, (1 : ℝ) := by
+          refine Finset.sum_congr rfl fun a _ => ?_
+          by_cases h : q ∣ a <;> simp [h]
+      _ = (q : ℝ) := by simp
+  linarith
 
 /-! ### Part 3: Elementary Divergence of `∑_{p > M} 1 / p` -/
 
@@ -353,16 +465,108 @@ lemma exists_sqfree_mul_sq {P : Finset ℕ} :
           _ = q * m := by rw [hmk]
           _ = n := hqm
 
+/-- Every positive integer in `[1, N]` is either `M`-smooth (all prime factors `≤ M`) or has
+    a prime factor `> M`, so `N` is bounded by the sum of the two counts. -/
+lemma le_card_Icc_smooth_add_hasPrimeFactor_gt (M N : ℕ) :
+    N ≤ ((Finset.Icc 1 N).filter (fun n => ∀ q ∈ n.primeFactors, q ≤ M)).card +
+        ((Finset.Icc 1 N).filter (fun n => ∃ q ∈ n.primeFactors, M < q)).card := by
+  have hcover : Finset.Icc 1 N ⊆
+      (Finset.Icc 1 N).filter (fun n => ∀ q ∈ n.primeFactors, q ≤ M) ∪
+      (Finset.Icc 1 N).filter (fun n => ∃ q ∈ n.primeFactors, M < q) := by
+    intro n hn
+    rw [Finset.mem_union]
+    by_cases h : ∀ q ∈ n.primeFactors, q ≤ M
+    · exact Or.inl (Finset.mem_filter.mpr ⟨hn, h⟩)
+    · push Not at h
+      exact Or.inr (Finset.mem_filter.mpr ⟨hn, h⟩)
+  calc N = (Finset.Icc 1 N).card := by simp
+    _ ≤ ((Finset.Icc 1 N).filter (fun n => ∀ q ∈ n.primeFactors, q ≤ M) ∪
+         (Finset.Icc 1 N).filter (fun n => ∃ q ∈ n.primeFactors, M < q)).card :=
+        Finset.card_le_card hcover
+    _ ≤ _ := Finset.card_union_le _ _
+
+/-- Upper bound on the count of `M`-smooth integers in `[1, S^2]`: every such integer factors
+    as a squarefree product of primes `≤ M` times a square `k^2 ≤ S^2`, giving at most
+    `2^(π(M)) * S` such integers. -/
+lemma card_Icc_smooth_le (M S : ℕ) :
+    ((Finset.Icc 1 (S ^ 2)).filter (fun n => ∀ q ∈ n.primeFactors, q ≤ M)).card ≤
+      2 ^ ((Finset.range (M + 1)).filter Nat.Prime).card * S := by
+  let P : Finset ℕ := (Finset.range (M + 1)).filter Nat.Prime
+  have hsub : (Finset.Icc 1 (S ^ 2)).filter (fun n => ∀ q ∈ n.primeFactors, q ≤ M) ⊆
+      (P.powerset ×ˢ Finset.Icc 1 S).image (fun x => (∏ p ∈ x.1, p) * x.2 ^ 2) := by
+    intro n hn
+    simp only [Finset.mem_filter, Finset.mem_Icc] at hn
+    have hpfP : ∀ p ∈ n.primeFactors, p ∈ P := by
+      intro p hp
+      simp only [P, Finset.mem_filter, Finset.mem_range]
+      exact ⟨by have := hn.2 p hp; omega, Nat.prime_of_mem_primeFactors hp⟩
+    rcases exists_sqfree_mul_sq n hn.1.1 hpfP with ⟨T, hTP, k, hk1, hTk⟩
+    have hprod_pos : 1 ≤ ∏ p ∈ T, p :=
+      Finset.prod_pos fun p hp => (Finset.mem_filter.mp (Finset.mem_powerset.mp hTP hp)).2.pos
+    have hk_le : k ≤ S := by
+      have hsq : k ^ 2 ≤ S ^ 2 := by
+        calc k ^ 2 = 1 * k ^ 2 := (one_mul _).symm
+          _ ≤ (∏ p ∈ T, p) * k ^ 2 := Nat.mul_le_mul_right _ hprod_pos
+          _ = n := hTk
+          _ ≤ S ^ 2 := hn.1.2
+      nlinarith
+    exact Finset.mem_image.mpr
+      ⟨(T, k), Finset.mem_product.mpr ⟨hTP, Finset.mem_Icc.mpr ⟨hk1, hk_le⟩⟩, hTk⟩
+  calc ((Finset.Icc 1 (S ^ 2)).filter (fun n => ∀ q ∈ n.primeFactors, q ≤ M)).card
+      ≤ ((P.powerset ×ˢ Finset.Icc 1 S).image (fun x => (∏ p ∈ x.1, p) * x.2 ^ 2)).card :=
+        Finset.card_le_card hsub
+    _ ≤ (P.powerset ×ˢ Finset.Icc 1 S).card := Finset.card_image_le
+    _ = P.powerset.card * (Finset.Icc 1 S).card := Finset.card_product _ _
+    _ = 2 ^ P.card * S := by rw [Finset.card_powerset]; simp
+
+/-- Union bound for integers in `[1, N]` divisible by some prime `q > M`: the count is at
+    most `∑_{M < q ≤ N, q prime} ⌊N / q⌋`. -/
+lemma card_Icc_hasPrimeFactor_gt_le_sum_div (M N : ℕ) :
+    ((Finset.Icc 1 N).filter (fun n => ∃ q ∈ n.primeFactors, M < q)).card ≤
+      ∑ q ∈ (Finset.Ioc M N).filter Nat.Prime, N / q := by
+  have hsub : (Finset.Icc 1 N).filter (fun n => ∃ q ∈ n.primeFactors, M < q) ⊆
+      ((Finset.Ioc M N).filter Nat.Prime).biUnion
+        (fun q => (Finset.Icc 1 N).filter (fun n => q ∣ n)) := by
+    intro n hn
+    simp only [Finset.mem_filter, Finset.mem_Icc] at hn
+    rcases hn.2 with ⟨q, hq_pf, hqM⟩
+    have hq_pr : q.Prime := Nat.prime_of_mem_primeFactors hq_pf
+    have hq_dvd : q ∣ n := Nat.dvd_of_mem_primeFactors hq_pf
+    have hq_le : q ≤ N := (Nat.le_of_dvd (by omega) hq_dvd).trans hn.1.2
+    exact Finset.mem_biUnion.mpr
+      ⟨q, Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨hqM, hq_le⟩, hq_pr⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr hn.1, hq_dvd⟩⟩
+  calc ((Finset.Icc 1 N).filter (fun n => ∃ q ∈ n.primeFactors, M < q)).card
+      ≤ (((Finset.Ioc M N).filter Nat.Prime).biUnion
+          (fun q => (Finset.Icc 1 N).filter (fun n => q ∣ n))).card :=
+        Finset.card_le_card hsub
+    _ ≤ ∑ q ∈ (Finset.Ioc M N).filter Nat.Prime,
+          ((Finset.Icc 1 N).filter (fun n => q ∣ n)).card := Finset.card_biUnion_le
+    _ ≤ ∑ q ∈ (Finset.Ioc M N).filter Nat.Prime, N / q := by
+        refine Finset.sum_le_sum fun q hq => ?_
+        exact card_Icc_multiples_le N q (Finset.mem_filter.mp hq).2.one_le
+
+/-- Real upper bound replacing floor quotients `⌊N / q⌋` by `N * (1 / q)` over any finite
+    set `s` of positive integers. -/
+lemma sum_nat_div_le_mul_sum_inv (N : ℕ) (s : Finset ℕ) (hs : ∀ q ∈ s, 0 < q) :
+    ((∑ q ∈ s, N / q : ℕ) : ℝ) ≤ (N : ℝ) * ∑ q ∈ s, (1 : ℝ) / (q : ℝ) := by
+  rw [Nat.cast_sum]
+  calc ∑ q ∈ s, ((N / q : ℕ) : ℝ)
+      ≤ ∑ q ∈ s, (N : ℝ) * ((1 : ℝ) / (q : ℝ)) := by
+        refine Finset.sum_le_sum fun q hq => ?_
+        have hq_pos : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hs q hq
+        rw [mul_one_div, le_div_iff₀ hq_pos]
+        exact_mod_cast Nat.div_mul_le_self N q
+    _ = (N : ℝ) * ∑ q ∈ s, (1 : ℝ) / (q : ℝ) := by
+        rw [← Finset.mul_sum]
+
 /-- Erdős's elementary step: for every `M : ℕ`, there exists `N > M` with
     `1 / 2 ≤ ∑_{M < q ≤ N, q prime} 1 / q`. -/
 lemma exists_prime_block_sum_ge_half (M : ℕ) :
     ∃ N : ℕ, M < N ∧ (1 / 2 : ℝ) ≤ ∑ q ∈ (Finset.Ioc M N).filter Nat.Prime, (1 : ℝ) / (q : ℝ) := by
-  let P : Finset ℕ := (Finset.range (M + 1)).filter Nat.Prime
-  set K : ℕ := 2 ^ P.card
+  set K : ℕ := 2 ^ ((Finset.range (M + 1)).filter Nat.Prime).card
   set S_max : ℕ := max (M + 1) (2 * K)
   set N : ℕ := S_max ^ 2
-  have hK1 : 1 ≤ K := Nat.one_le_pow _ _ (by omega)
-  have hS1 : 1 ≤ S_max := le_trans (by omega : 1 ≤ M + 1) (le_max_left _ _)
   have hMN : M < N := by
     have hMS : M + 1 ≤ S_max := le_max_left _ _
     have hSN : S_max ≤ N := by dsimp only [N]; nlinarith
@@ -370,88 +574,26 @@ lemma exists_prime_block_sum_ge_half (M : ℕ) :
   refine ⟨N, hMN, ?_⟩
   let Small : Finset ℕ := (Finset.Icc 1 N).filter (fun n => ∀ q ∈ n.primeFactors, q ≤ M)
   let Big : Finset ℕ := (Finset.Icc 1 N).filter (fun n => ∃ q ∈ n.primeFactors, M < q)
-  have hcover : Finset.Icc 1 N ⊆ Small ∪ Big := by
-    intro n hn
-    rw [Finset.mem_union]
-    by_cases h : ∀ q ∈ n.primeFactors, q ≤ M
-    · exact Or.inl (Finset.mem_filter.mpr ⟨hn, h⟩)
-    · push Not at h
-      exact Or.inr (Finset.mem_filter.mpr ⟨hn, h⟩)
-  have hSmall_sub : Small ⊆
-      (P.powerset ×ˢ Finset.Icc 1 S_max).image (fun x => (∏ p ∈ x.1, p) * x.2 ^ 2) := by
-    intro n hn
-    simp only [Small, Finset.mem_filter, Finset.mem_Icc] at hn
-    have hpfP : ∀ p ∈ n.primeFactors, p ∈ P := by
-      intro p hp
-      simp only [P, Finset.mem_filter, Finset.mem_range]
-      exact ⟨by have := hn.2 p hp; omega, Nat.prime_of_mem_primeFactors hp⟩
-    rcases exists_sqfree_mul_sq n hn.1.1 hpfP with ⟨S, hSP, k, hk1, hSk⟩
-    have hprod_pos : 1 ≤ ∏ p ∈ S, p := by
-      have h0 : 0 < ∏ p ∈ S, p :=
-        Finset.prod_pos fun p hp => (Finset.mem_filter.mp (Finset.mem_powerset.mp hSP hp)).2.pos
-      exact h0
-    have hk_le : k ≤ S_max := by
-      have hsq : k ^ 2 ≤ S_max ^ 2 := by
-        calc k ^ 2 = 1 * k ^ 2 := (one_mul _).symm
-          _ ≤ (∏ p ∈ S, p) * k ^ 2 := Nat.mul_le_mul_right _ hprod_pos
-          _ = n := hSk
-          _ ≤ S_max ^ 2 := hn.1.2
-      nlinarith
-    exact Finset.mem_image.mpr ⟨(S, k), Finset.mem_product.mpr ⟨hSP, Finset.mem_Icc.mpr ⟨hk1, hk_le⟩⟩, hSk⟩
-  have hSmall_card : Small.card ≤ K * S_max := by
-    calc Small.card
-        ≤ ((P.powerset ×ˢ Finset.Icc 1 S_max).image (fun x => (∏ p ∈ x.1, p) * x.2 ^ 2)).card :=
-          Finset.card_le_card hSmall_sub
-      _ ≤ (P.powerset ×ˢ Finset.Icc 1 S_max).card := Finset.card_image_le
-      _ = P.powerset.card * (Finset.Icc 1 S_max).card := Finset.card_product _ _
-      _ = K * S_max := by rw [Finset.card_powerset]; simp [K]
-  have hBig_sub : Big ⊆
-      ((Finset.Ioc M N).filter Nat.Prime).biUnion (fun q => (Finset.Icc 1 N).filter (fun n => q ∣ n)) := by
-    intro n hn
-    simp only [Big, Finset.mem_filter, Finset.mem_Icc] at hn
-    rcases hn.2 with ⟨q, hq_pf, hqM⟩
-    have hq_pr : q.Prime := Nat.prime_of_mem_primeFactors hq_pf
-    have hq_dvd : q ∣ n := Nat.dvd_of_mem_primeFactors hq_pf
-    have hq_le : q ≤ N := (Nat.le_of_dvd (by omega) hq_dvd).trans hn.1.2
-    exact Finset.mem_biUnion.mpr ⟨q, Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨hqM, hq_le⟩, hq_pr⟩,
-      Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr hn.1, hq_dvd⟩⟩
+  have hSmall_card : Small.card ≤ K * S_max := card_Icc_smooth_le M S_max
   have hBig_card : (Big.card : ℝ) ≤
-      (N : ℝ) * ∑ q ∈ (Finset.Ioc M N).filter Nat.Prime, (1 : ℝ) / (q : ℝ) := by
-    have h1 : Big.card ≤ ∑ q ∈ (Finset.Ioc M N).filter Nat.Prime, N / q := by
-      calc Big.card
-          ≤ (((Finset.Ioc M N).filter Nat.Prime).biUnion
-              (fun q => (Finset.Icc 1 N).filter (fun n => q ∣ n))).card := Finset.card_le_card hBig_sub
-        _ ≤ ∑ q ∈ (Finset.Ioc M N).filter Nat.Prime,
-              ((Finset.Icc 1 N).filter (fun n => q ∣ n)).card := Finset.card_biUnion_le
-        _ ≤ ∑ q ∈ (Finset.Ioc M N).filter Nat.Prime, N / q := by
-            refine Finset.sum_le_sum fun q hq => ?_
-            exact card_Icc_multiples_le N q (Finset.mem_filter.mp hq).2.one_le
-    calc (Big.card : ℝ)
-        ≤ ∑ q ∈ (Finset.Ioc M N).filter Nat.Prime, ((N / q : ℕ) : ℝ) := by exact_mod_cast h1
-      _ ≤ ∑ q ∈ (Finset.Ioc M N).filter Nat.Prime, (N : ℝ) * ((1 : ℝ) / (q : ℝ)) := by
-          refine Finset.sum_le_sum fun q hq => ?_
-          have hq_pos : (0 : ℝ) < (q : ℝ) := by exact_mod_cast (Finset.mem_filter.mp hq).2.pos
-          rw [mul_one_div, le_div_iff₀ hq_pos]
-          exact_mod_cast Nat.div_mul_le_self N q
-      _ = (N : ℝ) * ∑ q ∈ (Finset.Ioc M N).filter Nat.Prime, (1 : ℝ) / (q : ℝ) := by
-          rw [← Finset.mul_sum]
-  have hN_le : N ≤ Small.card + Big.card := by
-    calc N = (Finset.Icc 1 N).card := by simp
-      _ ≤ (Small ∪ Big).card := Finset.card_le_card hcover
-      _ ≤ Small.card + Big.card := Finset.card_union_le _ _
+      (N : ℝ) * ∑ q ∈ (Finset.Ioc M N).filter Nat.Prime, (1 : ℝ) / (q : ℝ) :=
+    (Nat.cast_le (α := ℝ).mpr (card_Icc_hasPrimeFactor_gt_le_sum_div M N)).trans
+      (sum_nat_div_le_mul_sum_inv N _ fun _ hq => (Finset.mem_filter.mp hq).2.pos)
+  have hN_le : N ≤ Small.card + Big.card := le_card_Icc_smooth_add_hasPrimeFactor_gt M N
   have hKS_le : 2 * (K * S_max) ≤ N := by
     have h2K : 2 * K ≤ S_max := le_max_right _ _
     dsimp only [N]
     nlinarith
   have hN_pos : (0 : ℝ) < (N : ℝ) := by
-    have : 1 ≤ N := by dsimp only [N]; nlinarith
+    have : 1 ≤ N := by omega
     exact_mod_cast this
   have hN_le_R : (N : ℝ) ≤ (Small.card : ℝ) + (Big.card : ℝ) := by exact_mod_cast hN_le
   have hSmall_R : (Small.card : ℝ) ≤ (N : ℝ) / 2 := by
     have h1 : (Small.card : ℝ) ≤ (K * S_max : ℕ) := by exact_mod_cast hSmall_card
     have h2 : (2 : ℝ) * ((K * S_max : ℕ) : ℝ) ≤ (N : ℝ) := by exact_mod_cast hKS_le
     linarith
-  have hprod_ge : (N : ℝ) / 2 ≤ (N : ℝ) * ∑ q ∈ (Finset.Ioc M N).filter Nat.Prime, (1 : ℝ) / (q : ℝ) := by
+  have hprod_ge : (N : ℝ) / 2 ≤
+      (N : ℝ) * ∑ q ∈ (Finset.Ioc M N).filter Nat.Prime, (1 : ℝ) / (q : ℝ) := by
     linarith
   nlinarith
 
@@ -1075,6 +1217,202 @@ lemma scaled_inv_buckets_pairwiseDisjoint {α : Type*} (s : Finset α) (g : α �
   · have := one_sub_inv_mul_gap_le (hQ_pos q₂ hq₂) hgt (hQ_le q₁ hq₁) hc
     linarith [hr₂.2.2, hr₁.2.1]
 
+/-- Removing one prime `q` from `primesLe y` leaves a strictly positive product. -/
+lemma prod_erase_primesLe_pos (y q : ℕ) : 0 < ∏ p ∈ (primesLe y).erase q, p :=
+  Finset.prod_pos fun _ hp => (mem_primesLe.mp (Finset.erase_subset q _ hp)).2.pos
+
+/-- Factoring a member prime `q ∈ primesLe y` out of `primorial y`. -/
+lemma primorial_eq_mul_prod_erase {y q : ℕ} (hq : q ∈ primesLe y) :
+    primorial y = q * ∏ p ∈ (primesLe y).erase q, p := by
+  calc primorial y = ∏ p ∈ insert q ((primesLe y).erase q), p := by
+        dsimp only [primorial]
+        rw [Finset.insert_erase hq]
+    _ = q * ∏ p ∈ (primesLe y).erase q, p := Finset.prod_insert (Finset.notMem_erase q _)
+
+/-- A prime `q ∈ primesLe y` is coprime to the product of all other primes `≤ y`. -/
+lemma coprime_prod_erase_primesLe {y q : ℕ} (hq : q ∈ primesLe y) :
+    q.Coprime (∏ p ∈ (primesLe y).erase q, p) := by
+  have hq_pr : q.Prime := (mem_primesLe.mp hq).2
+  refine Nat.Coprime.prod_right fun p hp => ?_
+  have hp_ne : p ≠ q := (Finset.mem_erase.mp hp).1
+  have hp_pr : p.Prime := (mem_primesLe.mp (Finset.mem_erase.mp hp).2).2
+  exact hq_pr.coprime_iff_not_dvd.mpr fun hdvd =>
+    hp_ne ((Nat.prime_dvd_prime_iff_eq hq_pr hp_pr).mp hdvd).symm
+
+/-- Number of residues `r < primorial y` with `phiRatioY y r ∈ [c, d)` equals
+    `(F_y y d - F_y y c) * primorial y`. -/
+lemma card_filter_phiRatioY_halfOpen (y : ℕ) {c d : ℝ} (hcd : c ≤ d) :
+    (((Finset.range (primorial y)).filter
+        (fun r => c ≤ phiRatioY y r ∧ phiRatioY y r < d)).card : ℝ) =
+      (F_y y d - F_y y c) * (primorial y : ℝ) := by
+  have hL_pos : (0 : ℝ) < (primorial y : ℝ) := by exact_mod_cast primorial_pos y
+  have hcard_add : ((Finset.range (primorial y)).filter (fun r => phiRatioY y r < d)).card =
+      ((Finset.range (primorial y)).filter (fun r => phiRatioY y r < c)).card +
+      ((Finset.range (primorial y)).filter
+        (fun r => c ≤ phiRatioY y r ∧ phiRatioY y r < d)).card :=
+    card_filter_halfOpen_add_lt (Finset.range (primorial y)) (phiRatioY y) hcd
+  have hcast : (((Finset.range (primorial y)).filter (fun r => phiRatioY y r < d)).card : ℝ) =
+      (((Finset.range (primorial y)).filter (fun r => phiRatioY y r < c)).card : ℝ) +
+      (((Finset.range (primorial y)).filter
+        (fun r => c ≤ phiRatioY y r ∧ phiRatioY y r < d)).card : ℝ) := by
+    exact_mod_cast hcard_add
+  have hFy_hi : F_y y d * (primorial y : ℝ) =
+      (((Finset.range (primorial y)).filter (fun r => phiRatioY y r < d)).card : ℝ) := by
+    unfold F_y; exact div_mul_cancel₀ _ hL_pos.ne'
+  have hFy_lo : F_y y c * (primorial y : ℝ) =
+      (((Finset.range (primorial y)).filter (fun r => phiRatioY y r < c)).card : ℝ) := by
+    unfold F_y; exact div_mul_cancel₀ _ hL_pos.ne'
+  rw [sub_mul, hFy_hi, hFy_lo]
+  linarith
+
+/-- CRT lifting into a scaled bucket: for `q ∈ primesLe y` and `M_q = primorial y / q`,
+    every residue `b < M_q` with `phiRatioNoQ y q b ∈ [c, d)` lifts via `r ≡ 0 (mod q)` and
+    `r ≡ b (mod M_q)` to a residue `r < primorial y` with
+    `phiRatioY y r ∈ [(1 - 1/q) c, (1 - 1/q) d)`. -/
+lemma card_phiRatioNoQ_halfOpen_le_scaled_bucket {y q : ℕ} (hq : q ∈ primesLe y) (c d : ℝ) :
+    (((Finset.range (∏ p ∈ (primesLe y).erase q, p)).filter
+        (fun b => c ≤ phiRatioNoQ y q b ∧ phiRatioNoQ y q b < d)).card : ℝ) ≤
+      (((Finset.range (primorial y)).filter
+        (fun r => (1 - 1 / (q : ℝ)) * c ≤ phiRatioY y r ∧
+                  phiRatioY y r < (1 - 1 / (q : ℝ)) * d)).card : ℝ) := by
+  have hq_pr : q.Prime := (mem_primesLe.mp hq).2
+  set M_q : ℕ := ∏ p ∈ (primesLe y).erase q, p
+  have hMq_pos : 0 < M_q := prod_erase_primesLe_pos y q
+  have hcop : q.Coprime M_q := coprime_prod_erase_primesLe hq
+  have hL_eq : primorial y = q * M_q := primorial_eq_mul_prod_erase hq
+  let f_dvd : ℕ → ℝ := fun a => if q ∣ a then 1 else 0
+  let f_good : ℕ → ℝ := fun b =>
+    if c ≤ phiRatioNoQ y q b ∧ phiRatioNoQ y q b < d then 1 else 0
+  have hf_dvd_mod : ∀ a b : ℕ, a ≡ b [MOD q] → f_dvd a = f_dvd b := by
+    intro a b hab
+    simp only [f_dvd, Nat.ModEq.dvd_iff hab dvd_rfl]
+  have hf_good_mod : ∀ a b : ℕ, a ≡ b [MOD M_q] → f_good a = f_good b := by
+    intro a b hab
+    simp only [f_good, phiRatioNoQ_modEq hab]
+  have hcrt : ∑ r ∈ Finset.range (primorial y), f_dvd r * f_good r =
+      ∑ b ∈ Finset.range M_q, f_good b := by
+    rw [hL_eq, sum_range_mul_of_coprime hq_pr.pos hMq_pos hcop f_dvd f_good
+      hf_dvd_mod hf_good_mod]
+    dsimp only [f_dvd]
+    rw [sum_range_ite_dvd hq_pr.pos, one_mul]
+  rw [card_filter_eq_sum_ite, card_filter_eq_sum_ite]
+  change ∑ b ∈ Finset.range M_q, f_good b ≤ _
+  rw [← hcrt]
+  refine Finset.sum_le_sum fun r _ => ?_
+  by_cases hdvd : q ∣ r
+  · by_cases hgood : c ≤ phiRatioNoQ y q r ∧ phiRatioNoQ y q r < d
+    · have hscaled : (1 - 1 / (q : ℝ)) * c ≤ phiRatioY y r ∧
+          phiRatioY y r < (1 - 1 / (q : ℝ)) * d := by
+        rw [phiRatioY_eq_mul_phiRatioNoQ_of_dvd hq hdvd]
+        have hfac_pos := one_sub_inv_prime_pos hq_pr
+        exact ⟨mul_le_mul_of_nonneg_left hgood.1 hfac_pos.le,
+          mul_lt_mul_of_pos_left hgood.2 hfac_pos⟩
+      simp only [one_div] at hscaled
+      simp [f_dvd, f_good, hdvd, hgood, hscaled]
+    · simp [f_dvd, f_good, hdvd, hgood]
+      split_ifs <;> norm_num
+  · simp [f_dvd, hdvd]
+    split_ifs <;> norm_num
+
+/-- CRT splitting upper bound for `phiRatioY y r ∈ [c, d)`: among residues modulo
+    `primorial y = q * M_q`, at most `M_q` are divisible by `q`, and the remaining `q - 1`
+    residue classes modulo `q` contribute `(q - 1)` copies of the `phiRatioNoQ` count. -/
+lemma card_phiRatioY_halfOpen_le_split {y q : ℕ} (hq : q ∈ primesLe y) (c d : ℝ) :
+    (((Finset.range (primorial y)).filter
+        (fun r => c ≤ phiRatioY y r ∧ phiRatioY y r < d)).card : ℝ) ≤
+      ((∏ p ∈ (primesLe y).erase q, p : ℕ) : ℝ) +
+      ((q : ℝ) - 1) *
+        (((Finset.range (∏ p ∈ (primesLe y).erase q, p)).filter
+          (fun b => c ≤ phiRatioNoQ y q b ∧ phiRatioNoQ y q b < d)).card : ℝ) := by
+  have hq_pr : q.Prime := (mem_primesLe.mp hq).2
+  set M_q : ℕ := ∏ p ∈ (primesLe y).erase q, p
+  have hMq_pos : 0 < M_q := prod_erase_primesLe_pos y q
+  have hcop : q.Coprime M_q := coprime_prod_erase_primesLe hq
+  have hL_eq : primorial y = q * M_q := primorial_eq_mul_prod_erase hq
+  let f_dvd : ℕ → ℝ := fun a => if q ∣ a then 1 else 0
+  let f_ndvd : ℕ → ℝ := fun a => if ¬ q ∣ a then 1 else 0
+  let f_good : ℕ → ℝ := fun b =>
+    if c ≤ phiRatioNoQ y q b ∧ phiRatioNoQ y q b < d then 1 else 0
+  have hf_dvd_mod : ∀ a b : ℕ, a ≡ b [MOD q] → f_dvd a = f_dvd b := by
+    intro a b hab
+    simp only [f_dvd, Nat.ModEq.dvd_iff hab dvd_rfl]
+  have hf_ndvd_mod : ∀ a b : ℕ, a ≡ b [MOD q] → f_ndvd a = f_ndvd b := by
+    intro a b hab
+    simp only [f_ndvd, Nat.ModEq.dvd_iff hab dvd_rfl]
+  have hf_good_mod : ∀ a b : ℕ, a ≡ b [MOD M_q] → f_good a = f_good b := by
+    intro a b hab
+    simp only [f_good, phiRatioNoQ_modEq hab]
+  have hcrt1 : ∑ r ∈ Finset.range (primorial y), f_dvd r * (1 : ℝ) = (M_q : ℝ) := by
+    rw [hL_eq, sum_range_mul_of_coprime hq_pr.pos hMq_pos hcop f_dvd (fun _ => 1)
+      hf_dvd_mod (fun _ _ _ => rfl)]
+    dsimp only [f_dvd]
+    rw [sum_range_ite_dvd hq_pr.pos, one_mul]
+    simp
+  have hcrt2 : ∑ r ∈ Finset.range (primorial y), f_ndvd r * f_good r =
+      ((q : ℝ) - 1) * ∑ b ∈ Finset.range M_q, f_good b := by
+    rw [hL_eq, sum_range_mul_of_coprime hq_pr.pos hMq_pos hcop f_ndvd f_good
+      hf_ndvd_mod hf_good_mod]
+    dsimp only [f_ndvd]
+    rw [sum_range_ite_not_dvd hq_pr.pos]
+  rw [card_filter_eq_sum_ite, card_filter_eq_sum_ite]
+  change _ ≤ (M_q : ℝ) + ((q : ℝ) - 1) * ∑ b ∈ Finset.range M_q, f_good b
+  rw [← hcrt1, ← hcrt2, ← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun r _ => ?_
+  by_cases hmem : c ≤ phiRatioY y r ∧ phiRatioY y r < d
+  · by_cases hdvd : q ∣ r
+    · simp [hmem, f_dvd, f_ndvd, hdvd]
+    · have hgood : c ≤ phiRatioNoQ y q r ∧ phiRatioNoQ y q r < d := by
+        rwa [phiRatioY_eq_phiRatioNoQ_of_not_dvd hdvd] at hmem
+      simp [hmem, f_dvd, f_ndvd, f_good, hdvd, hgood]
+  · simp only [hmem, ↓reduceIte]
+    have h1 : 0 ≤ f_dvd r * 1 := by dsimp only [f_dvd]; split_ifs <;> norm_num
+    have h2 : 0 ≤ f_ndvd r * f_good r := by
+      dsimp only [f_ndvd, f_good]
+      split_ifs <;> norm_num
+    linarith
+
+/-- Combining CRT splitting and lifting: for `q ∈ primesLe y`, the count of residues modulo
+    `primorial y` with `phiRatioY y r ∈ [c, d)` is bounded by `primorial y / q` plus `q`
+    times the count in the `(1 - 1/q)`-scaled bucket. -/
+lemma card_phiRatioY_halfOpen_le_div_add_mul_scaled_bucket {y q : ℕ} (hq : q ∈ primesLe y)
+    (c d : ℝ) :
+    (((Finset.range (primorial y)).filter
+        (fun r => c ≤ phiRatioY y r ∧ phiRatioY y r < d)).card : ℝ) ≤
+      (primorial y : ℝ) / (q : ℝ) +
+      (q : ℝ) *
+        (((Finset.range (primorial y)).filter
+          (fun r => (1 - 1 / (q : ℝ)) * c ≤ phiRatioY y r ∧
+                    phiRatioY y r < (1 - 1 / (q : ℝ)) * d)).card : ℝ) := by
+  have hq_pr : q.Prime := (mem_primesLe.mp hq).2
+  have hq_posR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hq_pr.pos
+  have hL_R : (primorial y : ℝ) =
+      (q : ℝ) * ((∏ p ∈ (primesLe y).erase q, p : ℕ) : ℝ) := by
+    exact_mod_cast primorial_eq_mul_prod_erase hq
+  have hMq_eq : ((∏ p ∈ (primesLe y).erase q, p : ℕ) : ℝ) = (primorial y : ℝ) / (q : ℝ) := by
+    rw [hL_R, mul_div_cancel_left₀ _ hq_posR.ne']
+  have hsplit := card_phiRatioY_halfOpen_le_split hq c d
+  have hlift := card_phiRatioNoQ_halfOpen_le_scaled_bucket hq c d
+  have hG_nn : (0 : ℝ) ≤
+      (((Finset.range (∏ p ∈ (primesLe y).erase q, p)).filter
+        (fun b => c ≤ phiRatioNoQ y q b ∧ phiRatioNoQ y q b < d)).card : ℝ) :=
+    Nat.cast_nonneg _
+  have hstep : ((q : ℝ) - 1) *
+      (((Finset.range (∏ p ∈ (primesLe y).erase q, p)).filter
+        (fun b => c ≤ phiRatioNoQ y q b ∧ phiRatioNoQ y q b < d)).card : ℝ) ≤
+      (q : ℝ) *
+      (((Finset.range (∏ p ∈ (primesLe y).erase q, p)).filter
+        (fun b => c ≤ phiRatioNoQ y q b ∧ phiRatioNoQ y q b < d)).card : ℝ) :=
+    mul_le_mul_of_nonneg_right (by linarith) hG_nn
+  have hqB : (q : ℝ) *
+      (((Finset.range (∏ p ∈ (primesLe y).erase q, p)).filter
+        (fun b => c ≤ phiRatioNoQ y q b ∧ phiRatioNoQ y q b < d)).card : ℝ) ≤
+      (q : ℝ) *
+      (((Finset.range (primorial y)).filter
+        (fun r => (1 - 1 / (q : ℝ)) * c ≤ phiRatioY y r ∧
+                  phiRatioY y r < (1 - 1 / (q : ℝ)) * d)).card : ℝ) :=
+    mul_le_mul_of_nonneg_left hlift hq_posR.le
+  linarith
+
 /-- Right-continuity of `F` at every `c > 0`: `F` has no positive right jumps. -/
 lemma F_right_continuous {c : ℝ} (hc : 0 < c) :
     ∀ ε > 0, ∃ η > 0, F (c + η) ≤ F c + ε := by
@@ -1082,7 +1420,7 @@ lemma F_right_continuous {c : ℝ} (hc : 0 < c) :
   by_contra hno
   push Not at hno
   -- Now `hno : ∀ η > 0, F c + ε < F (c + η)`.
-  set M : ℕ := Nat.ceil (4 / ε) + 1
+  set M : ℕ := Nat.ceil ((1 : ℝ) / (ε / 4)) + 1
   rcases exists_primes_gt_sum_inv_gt M (4 / ε) with ⟨Q, hQ_prop, hQ_sum⟩
   set Qmax : ℕ := Q.sup id + 1
   have hQmax_pos : (0 : ℝ) < (Qmax : ℝ) := by
@@ -1090,7 +1428,6 @@ lemma F_right_continuous {c : ℝ} (hc : 0 < c) :
     exact_mod_cast this
   set η : ℝ := c / (Qmax : ℝ) ^ 2
   have hη : 0 < η := div_pos hc (pow_pos hQmax_pos 2)
-  -- Pick `y ≥ Qmax` large enough that `F_y y (c + η) > F (c + η) - ε / 4 > F c + 3 * ε / 4`.
   rcases exists_F_y_gt (c + η) (show 0 < ε / 4 by linarith) with ⟨y₀, hy₀⟩
   set y : ℕ := max y₀ Qmax
   set L : ℕ := primorial y
@@ -1100,32 +1437,14 @@ lemma F_right_continuous {c : ℝ} (hc : 0 < c) :
     have h2 : F c + ε < F (c + η) := hno η hη
     have h3 : F_y y c ≤ F c := F_y_le_F y c
     linarith
-  -- Count residues in `[c, c + η)`.
-  let InInterval : Finset ℕ :=
-    (Finset.range L).filter (fun r => c ≤ phiRatioY y r ∧ phiRatioY y r < c + η)
-  have hInInterval_card : (3 * ε / 4) * (L : ℝ) ≤ (InInterval.card : ℝ) := by
-    have hcard_add : ((Finset.range L).filter (fun r => phiRatioY y r < c + η)).card =
-        ((Finset.range L).filter (fun r => phiRatioY y r < c)).card + InInterval.card :=
-      card_filter_halfOpen_add_lt (Finset.range L) (phiRatioY y) (by linarith)
-    have hcard_R : (InInterval.card : ℝ) = (F_y y (c + η) - F_y y c) * (L : ℝ) := by
-      have hcast : (((Finset.range L).filter (fun r => phiRatioY y r < c + η)).card : ℝ) =
-          (((Finset.range L).filter (fun r => phiRatioY y r < c)).card : ℝ) +
-          (InInterval.card : ℝ) := by exact_mod_cast hcard_add
-      have hFy_hi : F_y y (c + η) * (L : ℝ) =
-          (((Finset.range L).filter (fun r => phiRatioY y r < c + η)).card : ℝ) := by
-        unfold F_y; exact div_mul_cancel₀ _ hL_pos.ne'
-      have hFy_lo : F_y y c * (L : ℝ) =
-          (((Finset.range L).filter (fun r => phiRatioY y r < c)).card : ℝ) := by
-        unfold F_y; exact div_mul_cancel₀ _ hL_pos.ne'
-      rw [sub_mul, hFy_hi, hFy_lo]
-      linarith
-    rw [hcard_R]
+  have hInInterval_card : (3 * ε / 4) * (L : ℝ) ≤
+      (((Finset.range L).filter (fun r => c ≤ phiRatioY y r ∧ phiRatioY y r < c + η)).card : ℝ) := by
+    dsimp only [L]
+    rw [card_filter_phiRatioY_halfOpen y (by linarith)]
     exact mul_le_mul_of_nonneg_right hFy_diff hL_pos.le
-  -- Define pairwise disjoint scaled-interval buckets `B q` for `q ∈ Q`.
   let B : ℕ → Finset ℕ := fun q =>
     (Finset.range L).filter (fun r =>
       (1 - 1 / (q : ℝ)) * c ≤ phiRatioY y r ∧ phiRatioY y r < (1 - 1 / (q : ℝ)) * (c + η))
-  -- Lower bound each `(B q).card` via CRT splitting `L = q * M_q`.
   have hB_lower : ∀ q ∈ Q, ((ε / 2) * (L : ℝ)) * ((1 : ℝ) / (q : ℝ)) ≤ ((B q).card : ℝ) := by
     intro q hqQ
     have hq_pr : q.Prime := (hQ_prop q hqQ).1
@@ -1133,161 +1452,32 @@ lemma F_right_continuous {c : ℝ} (hc : 0 < c) :
     have hq_le_Qmax : q ≤ Qmax := by
       have : q ≤ Q.sup id := Finset.le_sup (f := id) hqQ
       omega
-    have hq_mem : q ∈ primesLe y := by
-      rw [mem_primesLe]
-      exact ⟨le_trans hq_le_Qmax (le_max_right _ _), hq_pr⟩
-    set M_q : ℕ := ∏ p ∈ (primesLe y).erase q, p
-    have hMq_pos : 0 < M_q :=
-      Finset.prod_pos fun p hp => (mem_primesLe.mp (Finset.erase_subset q _ hp)).2.pos
-    have hcop : q.Coprime M_q := by
-      refine Nat.Coprime.prod_right fun p hp => ?_
-      have hp_ne : p ≠ q := (Finset.mem_erase.mp hp).1
-      have hp_pr : p.Prime := (mem_primesLe.mp (Finset.mem_erase.mp hp).2).2
-      exact hq_pr.coprime_iff_not_dvd.mpr fun hdvd =>
-        hp_ne ((Nat.prime_dvd_prime_iff_eq hq_pr hp_pr).mp hdvd).symm
-    have hL_eq : L = q * M_q := by
-      calc L = ∏ p ∈ insert q ((primesLe y).erase q), p := by
-            dsimp only [L, primorial]
-            rw [Finset.insert_erase hq_mem]
-        _ = q * M_q := Finset.prod_insert (Finset.notMem_erase q _)
+    have hq_mem : q ∈ primesLe y :=
+      mem_primesLe.mpr ⟨le_trans hq_le_Qmax (le_max_right _ _), hq_pr⟩
     have hq_posR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hq_pr.pos
-    have hq_gt : 4 / ε < (q : ℝ) := by
-      have hceil : 4 / ε ≤ (Nat.ceil (4 / ε) : ℝ) := Nat.le_ceil (4 / ε)
-      have hMqR : (M : ℝ) < (q : ℝ) := by exact_mod_cast hqM
-      have hM_eq : (M : ℝ) = (Nat.ceil (4 / ε) : ℝ) + 1 := by dsimp only [M]; push_cast; rfl
-      linarith
-    have hinv_q_lt : 1 / (q : ℝ) < ε / 4 := by
-      rw [div_lt_div_iff₀ hq_posR (by norm_num : (0 : ℝ) < 4)]
-      have hmul := (div_lt_iff₀ hε).mp hq_gt
-      have hcomm : (q : ℝ) * ε = ε * (q : ℝ) := mul_comm _ _
-      linarith
-    -- Indicator functions for CRT splitting.
-    let f_dvd : ℕ → ℝ := fun a => if q ∣ a then 1 else 0
-    let f_ndvd : ℕ → ℝ := fun a => if ¬ q ∣ a then 1 else 0
-    let f_good : ℕ → ℝ := fun b =>
-      if c ≤ phiRatioNoQ y q b ∧ phiRatioNoQ y q b < c + η then 1 else 0
-    have hf_dvd_mod : ∀ a b : ℕ, a ≡ b [MOD q] → f_dvd a = f_dvd b := by
-      intro a b hab
-      simp only [f_dvd, Nat.ModEq.dvd_iff hab dvd_rfl]
-    have hf_ndvd_mod : ∀ a b : ℕ, a ≡ b [MOD q] → f_ndvd a = f_ndvd b := by
-      intro a b hab
-      simp only [f_ndvd, Nat.ModEq.dvd_iff hab dvd_rfl]
-    have hf_good_mod : ∀ a b : ℕ, a ≡ b [MOD M_q] → f_good a = f_good b := by
-      intro a b hab
-      simp only [f_good, phiRatioNoQ_modEq hab]
-    have hsum_dvd : ∑ a ∈ Finset.range q, f_dvd a = 1 := by
-      rw [Finset.sum_eq_single 0]
-      · simp [f_dvd]
-      · intro a ha ha0
-        have haq : a < q := Finset.mem_range.mp ha
-        simp [f_dvd, Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero ha0) haq]
-      · intro h0; exact absurd (Finset.mem_range.mpr hq_pr.pos) h0
-    have hsum_ndvd : ∑ a ∈ Finset.range q, f_ndvd a = (q : ℝ) - 1 := by
-      have hadd : (∑ a ∈ Finset.range q, f_dvd a) + ∑ a ∈ Finset.range q, f_ndvd a = (q : ℝ) := by
-        rw [← Finset.sum_add_distrib]
-        calc ∑ a ∈ Finset.range q, (f_dvd a + f_ndvd a)
-            = ∑ _a ∈ Finset.range q, (1 : ℝ) := by
-              refine Finset.sum_congr rfl fun a _ => ?_
-              by_cases h : q ∣ a <;> simp [f_dvd, f_ndvd, h]
-          _ = (q : ℝ) := by simp
-      linarith
-    set G : ℝ := ∑ b ∈ Finset.range M_q, f_good b
-    -- CRT application 1: `G ≤ (B q).card`.
-    have hG_le_Bq : G ≤ ((B q).card : ℝ) := by
-      have hcrt : ∑ r ∈ Finset.range L, f_dvd r * f_good r = G := by
-        rw [hL_eq, sum_range_mul_of_coprime hq_pr.pos hMq_pos hcop f_dvd f_good hf_dvd_mod hf_good_mod,
-          hsum_dvd, one_mul]
-      rw [← hcrt]
-      have hBq_sum : ((B q).card : ℝ) = ∑ r ∈ Finset.range L, if r ∈ B q then (1 : ℝ) else 0 := by
-        rw [← Finset.sum_filter]
-        have hflt : (Finset.range L).filter (· ∈ B q) = B q := by
-          ext r
-          simp only [B, Finset.mem_filter]
-          tauto
-        rw [hflt, Finset.sum_const, nsmul_eq_mul, mul_one]
-      rw [hBq_sum]
-      refine Finset.sum_le_sum fun r hr => ?_
-      by_cases hdvd : q ∣ r
-      · by_cases hgood : c ≤ phiRatioNoQ y q r ∧ phiRatioNoQ y q r < c + η
-        · have hrB : r ∈ B q := by
-            simp only [B, Finset.mem_filter]
-            refine ⟨hr, ?_⟩
-            rw [phiRatioY_eq_mul_phiRatioNoQ_of_dvd hq_mem hdvd]
-            have hfac_pos := one_sub_inv_prime_pos hq_pr
-            exact ⟨mul_le_mul_of_nonneg_left hgood.1 hfac_pos.le,
-              mul_lt_mul_of_pos_left hgood.2 hfac_pos⟩
-          simp [f_dvd, f_good, hdvd, hgood, hrB]
-        · simp [f_dvd, f_good, hdvd, hgood]
-          split_ifs <;> norm_num
-      · simp [f_dvd, hdvd]
-        split_ifs <;> norm_num
-    -- CRT application 2: `InInterval.card ≤ M_q + (q - 1) * G`.
-    have hInInterval_le : (InInterval.card : ℝ) ≤ (M_q : ℝ) + ((q : ℝ) - 1) * G := by
-      have hcrt1 : ∑ r ∈ Finset.range L, f_dvd r * (1 : ℝ) = (M_q : ℝ) := by
-        rw [hL_eq, sum_range_mul_of_coprime hq_pr.pos hMq_pos hcop f_dvd (fun _ => 1)
-          hf_dvd_mod (fun _ _ _ => rfl), hsum_dvd, one_mul]
-        simp
-      have hcrt2 : ∑ r ∈ Finset.range L, f_ndvd r * f_good r = ((q : ℝ) - 1) * G := by
-        rw [hL_eq, sum_range_mul_of_coprime hq_pr.pos hMq_pos hcop f_ndvd f_good
-          hf_ndvd_mod hf_good_mod, hsum_ndvd]
-      rw [← hcrt1, ← hcrt2, ← Finset.sum_add_distrib]
-      have hIn_sum : (InInterval.card : ℝ) =
-          ∑ r ∈ Finset.range L, if r ∈ InInterval then (1 : ℝ) else 0 := by
-        rw [← Finset.sum_filter]
-        have hflt : (Finset.range L).filter (· ∈ InInterval) = InInterval := by
-          ext r
-          simp only [InInterval, Finset.mem_filter]
-          tauto
-        rw [hflt, Finset.sum_const, nsmul_eq_mul, mul_one]
-      rw [hIn_sum]
-      refine Finset.sum_le_sum fun r hr => ?_
-      by_cases hmem : r ∈ InInterval
-      · simp only [hmem, ↓reduceIte]
-        by_cases hdvd : q ∣ r
-        · simp [f_dvd, f_ndvd, hdvd]
-        · have hgood : c ≤ phiRatioNoQ y q r ∧ phiRatioNoQ y q r < c + η := by
-            have hmem' := (Finset.mem_filter.mp hmem).2
-            rwa [phiRatioY_eq_phiRatioNoQ_of_not_dvd hdvd] at hmem'
-          simp [f_dvd, f_ndvd, f_good, hdvd, hgood]
-      · simp only [hmem, ↓reduceIte]
-        have h1 : 0 ≤ f_dvd r * 1 := by dsimp only [f_dvd]; split_ifs <;> norm_num
-        have h2 : 0 ≤ f_ndvd r * f_good r := by
-          dsimp only [f_ndvd, f_good]
-          split_ifs <;> norm_num
-        linarith
-    have hG_nn : 0 ≤ G := Finset.sum_nonneg fun b _ => by
-      dsimp only [f_good]; split_ifs <;> norm_num
-    have hL_R : (L : ℝ) = (q : ℝ) * (M_q : ℝ) := by exact_mod_cast hL_eq
-    have hMq_le : (M_q : ℝ) ≤ (ε / 4) * (L : ℝ) := by
-      have h1 : (M_q : ℝ) = (L : ℝ) * (1 / (q : ℝ)) := by
-        rw [hL_R]; field_simp [hq_posR.ne']
-      rw [h1]
-      nlinarith
-    have hqG_step : ((q : ℝ) - 1) * G ≤ (q : ℝ) * G := by nlinarith
+    have hinv_q_lt : (1 : ℝ) / (q : ℝ) < ε / 4 :=
+      div_nat_lt_of_ceil_div_add_one_le (by linarith) hqM.le
+    have hsplit : (((Finset.range L).filter
+        (fun r => c ≤ phiRatioY y r ∧ phiRatioY y r < c + η)).card : ℝ) ≤
+        (L : ℝ) / (q : ℝ) + (q : ℝ) * ((B q).card : ℝ) :=
+      card_phiRatioY_halfOpen_le_div_add_mul_scaled_bucket hq_mem c (c + η)
+    have hdiv_le : (L : ℝ) / (q : ℝ) ≤ (ε / 4) * (L : ℝ) := by
+      rw [(mul_one_div (L : ℝ) (q : ℝ)).symm, mul_comm (ε / 4)]
+      exact mul_le_mul_of_nonneg_left hinv_q_lt.le hL_pos.le
     have hlin : (3 * ε / 4) * (L : ℝ) - (ε / 4) * (L : ℝ) = (ε / 2) * (L : ℝ) := by ring
-    have hqG : (ε / 2) * (L : ℝ) ≤ (q : ℝ) * G := by linarith
-    have hqB : (ε / 2) * (L : ℝ) ≤ (q : ℝ) * ((B q).card : ℝ) :=
-      hqG.trans (mul_le_mul_of_nonneg_left hG_le_Bq hq_posR.le)
+    have hqB : (ε / 2) * (L : ℝ) ≤ (q : ℝ) * ((B q).card : ℝ) := by linarith
     rw [mul_one_div, div_le_iff₀ hq_posR]
-    linarith [hqB]
-  -- Show the buckets `B q` (`q ∈ Q`) are pairwise disjoint via `scaled_inv_buckets_pairwiseDisjoint`.
+    linarith
   have hB_disj : Set.PairwiseDisjoint (Q : Set ℕ) B :=
     scaled_inv_buckets_pairwiseDisjoint (Finset.range L) (phiRatioY y) Q Qmax hc
       (fun q hq => (hQ_prop q hq).1.pos)
       (fun q hq => by
         have : q ≤ Q.sup id := Finset.le_sup (f := id) hq
         omega)
-  -- Sum cardinalities over `Q` for the contradiction `2 * L < L`.
   have hsum_le_L : ∑ q ∈ Q, ((B q).card : ℝ) ≤ (L : ℝ) := by
-    have hsub_L : Q.biUnion B ⊆ Finset.range L := by
-      intro r hr
-      rcases Finset.mem_biUnion.mp hr with ⟨q, _, hrq⟩
-      exact (Finset.mem_filter.mp hrq).1
-    have hcard : ∑ q ∈ Q, (B q).card ≤ L := by
-      rw [← Finset.card_biUnion hB_disj]
-      calc (Q.biUnion B).card ≤ (Finset.range L).card := Finset.card_le_card hsub_L
-        _ = L := Finset.card_range L
-    exact_mod_cast hcard
+    have h := sum_card_le_card_of_pairwiseDisjoint Q (Finset.range L) B hB_disj
+      (fun q _ => Finset.filter_subset _ _)
+    rwa [Finset.card_range] at h
   have hsum_gt : 2 * (L : ℝ) < ∑ q ∈ Q, ((B q).card : ℝ) := by
     calc 2 * (L : ℝ)
         = ((ε / 2) * (L : ℝ)) * (4 / ε) := by field_simp [hε.ne']; ring
@@ -1313,143 +1503,99 @@ lemma hasDensity_phiRatio_zero :
   rw [hzero]
   exact tendsto_const_nhds
 
-lemma hasDensity_phiRatio_pos {c : ℝ} (hc : 0 < c) :
-    {n : ℕ | (φ n : ℝ) < c * n}.HasDensity (F c) := by
-  rw [Set.HasDensity, Metric.tendsto_atTop]
-  intro ε hε
-  -- Lower bound parameters.
-  rcases exists_F_y_gt c (show 0 < ε / 2 by linarith) with ⟨y₁, hy₁⟩
-  set L₁ : ℕ := primorial y₁
-  -- Upper bound parameters.
-  rcases F_right_continuous hc (ε / 4) (by linarith) with ⟨η, hη, hFη⟩
+/-- Explicit finite-horizon partial density bounds for the `primorial y`-periodic level set
+    `{n : ℕ | phiRatioY y n < c}` around its exact periodic density `F_y y c`. -/
+lemma partialDensity_phiRatioY_lt_bounds (y : ℕ) (c : ℝ) {b : ℕ} (hb : 1 ≤ b) :
+    F_y y c - (primorial y : ℝ) / (b : ℝ) ≤
+      {n : ℕ | phiRatioY y n < c}.partialDensity Set.univ b ∧
+    {n : ℕ | phiRatioY y n < c}.partialDensity Set.univ b ≤
+      F_y y c + (primorial y : ℝ) / (b : ℝ) := by
+  have hper : ∀ n : ℕ, n + primorial y ∈ {n : ℕ | phiRatioY y n < c} ↔
+      n ∈ {n : ℕ | phiRatioY y n < c} := by
+    intro n
+    simp only [Set.mem_ofPred_eq, phiRatioY_add_primorial]
+  have hbd := partialDensity_periodic_bounds (primorial_pos y) hper hb
+  have hflt : (Finset.range (primorial y)).filter (· ∈ {n : ℕ | phiRatioY y n < c}) =
+      (Finset.range (primorial y)).filter (fun r => phiRatioY y r < c) := by
+    ext r; simp
+  have hd_eq : (((Finset.range (primorial y)).filter
+      (· ∈ {n : ℕ | phiRatioY y n < c})).card : ℝ) / (primorial y : ℝ) = F_y y c := by
+    unfold F_y; rw [hflt]
+  rwa [hd_eq] at hbd
+
+/-- Finite-horizon lower bound on the partial density of `{n | (φ n : ℝ) < c * n}` in terms
+    of the truncated periodic density `F_y y c`. -/
+lemma F_y_sub_le_partialDensity_phiRatio (y : ℕ) (c : ℝ) {b : ℕ} (hb : 1 ≤ b) :
+    F_y y c - ((primorial y : ℝ) + 1) / (b : ℝ) ≤
+      {n : ℕ | (φ n : ℝ) < c * n}.partialDensity Set.univ b := by
+  have hbd := (partialDensity_phiRatioY_lt_bounds y c hb).1
+  have hdens : {n : ℕ | phiRatioY y n < c}.partialDensity Set.univ b ≤
+      1 / (b : ℝ) + {n : ℕ | (φ n : ℝ) < c * n}.partialDensity Set.univ b := by
+    refine partialDensity_le_inv_add_of_subset_pos (fun n hn hmem => ?_) hb
+    simp only [Set.mem_ofPred_eq] at hmem ⊢
+    have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
+    exact (div_lt_iff₀ hn_pos).mp (lt_of_le_of_lt (totient_div_le_phiRatioY hn y) hmem)
+  have hadd : ((primorial y : ℝ) + 1) / (b : ℝ) = (primorial y : ℝ) / (b : ℝ) + 1 / (b : ℝ) :=
+    add_div _ _ _
+  linarith
+
+/-- Finite-horizon upper bound on the partial density of `{n | (φ n : ℝ) < c * n}` combining
+    the periodic approximation `{n | phiRatioY y n < c + η}` with the Markov tail bound. -/
+lemma partialDensity_phiRatio_le_F_y_add {y b : ℕ} (hy : 1 ≤ y) (hb : 1 ≤ b)
+    {c η : ℝ} (hc : 0 < c) (hη : 0 < η) :
+    {n : ℕ | (φ n : ℝ) < c * n}.partialDensity Set.univ b ≤
+      F_y y (c + η) + (primorial y : ℝ) / (b : ℝ) +
+      2 / ((y : ℝ) * Real.log (1 + η / c)) := by
   set δ : ℝ := Real.log (1 + η / c)
   have hδ_pos : 0 < δ := Real.log_pos (by have : 0 < η / c := div_pos hη hc; linarith)
   have hcexp : c * Real.exp δ = c + η := by
     dsimp only [δ]
     rw [Real.exp_log (by have : 0 < η / c := div_pos hη hc; linarith)]
     field_simp [hc.ne']
-  set y₂ : ℕ := Nat.ceil (8 / (ε * δ)) + 1
+  have hbd := (partialDensity_phiRatioY_lt_bounds y (c + η) hb).2
+  have h0 : 0 ∉ {n : ℕ | (φ n : ℝ) < c * n} := by simp
+  have hdens : {n : ℕ | (φ n : ℝ) < c * n}.partialDensity Set.univ b ≤
+      {n : ℕ | phiRatioY y n < c + η}.partialDensity Set.univ b +
+      (((Finset.Ico 1 b).filter (fun n => δ < R_y y n)).card : ℝ) / (b : ℝ) := by
+    refine partialDensity_le_add_Ico_filter_div h0 (fun n hn1 hmem => ?_) hb
+    simp only [Set.mem_ofPred_eq] at hmem ⊢
+    rcases totient_lt_imp_phiRatioY_lt_or_R_y_gt hn1 (y := y) (δ := δ) hmem with hleft | hright
+    · rw [hcexp] at hleft
+      exact Or.inl hleft
+    · exact Or.inr hright
+  have hmark := card_R_y_gt_div_le hy hb hδ_pos
+  dsimp only [δ] at hdens hmark
+  linarith
+
+lemma hasDensity_phiRatio_pos {c : ℝ} (hc : 0 < c) :
+    {n : ℕ | (φ n : ℝ) < c * n}.HasDensity (F c) := by
+  rw [Set.HasDensity, Metric.tendsto_atTop]
+  intro ε hε
+  rcases exists_F_y_gt c (show 0 < ε / 2 by linarith) with ⟨y₁, hy₁⟩
+  rcases F_right_continuous hc (ε / 4) (by linarith) with ⟨η, hη, hFη⟩
+  set δ : ℝ := Real.log (1 + η / c)
+  set y₂ : ℕ := Nat.ceil ((2 / δ) / (ε / 4)) + 1
   have hy₂1 : 1 ≤ y₂ := by omega
-  have htail_lt : 2 / ((y₂ : ℝ) * δ) < ε / 4 := by
-    have hceil : 8 / (ε * δ) ≤ (Nat.ceil (8 / (ε * δ)) : ℝ) := Nat.le_ceil _
-    have hy₂_gt : 8 / (ε * δ) < (y₂ : ℝ) := by
-      dsimp only [y₂]; push_cast; linarith
-    have hεd_pos : 0 < ε * δ := mul_pos hε hδ_pos
-    have hprod_gt : 8 < (y₂ : ℝ) * (ε * δ) := (div_lt_iff₀ hεd_pos).mp hy₂_gt
-    have hy₂_pos : (0 : ℝ) < (y₂ : ℝ) := by exact_mod_cast hy₂1
-    rw [div_lt_div_iff₀ (mul_pos hy₂_pos hδ_pos) (by norm_num : (0 : ℝ) < 4)]
-    have heq : (y₂ : ℝ) * (ε * δ) = ε * ((y₂ : ℝ) * δ) := by ring
-    linarith
-  set L₂ : ℕ := primorial y₂
-  set N₁ : ℕ := Nat.ceil (4 * ((L₁ : ℝ) + 1) / ε) + 1
-  set N₂ : ℕ := Nat.ceil (4 * (L₂ : ℝ) / ε) + 1
+  have htail_lt : 2 / ((y₂ : ℝ) * Real.log (1 + η / c)) < ε / 4 := by
+    have h : (2 / δ) / (y₂ : ℝ) < ε / 4 :=
+      div_nat_lt_of_ceil_div_add_one_le (by linarith) le_rfl
+    rw [div_div, mul_comm δ] at h
+    exact h
+  set N₁ : ℕ := Nat.ceil (((primorial y₁ : ℝ) + 1) / (ε / 4)) + 1
+  set N₂ : ℕ := Nat.ceil ((primorial y₂ : ℝ) / (ε / 4)) + 1
   refine ⟨max 1 (max N₁ N₂), fun b hb => ?_⟩
   have hb1 : 1 ≤ b := le_trans (le_max_left _ _) hb
-  have hb_pos : (0 : ℝ) < (b : ℝ) := by exact_mod_cast hb1
   have hbN₁ : N₁ ≤ b := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hb
   have hbN₂ : N₂ ≤ b := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hb
-  have hL₁_err : ((L₁ : ℝ) + 1) / (b : ℝ) < ε / 4 := by
-    have hceil : 4 * ((L₁ : ℝ) + 1) / ε ≤ (Nat.ceil (4 * ((L₁ : ℝ) + 1) / ε) : ℝ) := Nat.le_ceil _
-    have hb_gt : 4 * ((L₁ : ℝ) + 1) / ε < (b : ℝ) := by
-      have : (N₁ : ℝ) ≤ (b : ℝ) := by exact_mod_cast hbN₁
-      have hN₁_eq : (N₁ : ℝ) = (Nat.ceil (4 * ((L₁ : ℝ) + 1) / ε) : ℝ) + 1 := by
-        dsimp only [N₁]; push_cast; rfl
-      linarith
-    have hmul := (div_lt_iff₀ hε).mp hb_gt
-    rw [div_lt_div_iff₀ hb_pos (by norm_num : (0 : ℝ) < 4)]
-    have heq1 : ((L₁ : ℝ) + 1) * 4 = 4 * ((L₁ : ℝ) + 1) := by ring
-    have heq2 : (b : ℝ) * ε = ε * (b : ℝ) := by ring
-    linarith
-  have hL₂_err : (L₂ : ℝ) / (b : ℝ) < ε / 4 := by
-    have hceil : 4 * (L₂ : ℝ) / ε ≤ (Nat.ceil (4 * (L₂ : ℝ) / ε) : ℝ) := Nat.le_ceil _
-    have hb_gt : 4 * (L₂ : ℝ) / ε < (b : ℝ) := by
-      have : (N₂ : ℝ) ≤ (b : ℝ) := by exact_mod_cast hbN₂
-      have hN₂_eq : (N₂ : ℝ) = (Nat.ceil (4 * (L₂ : ℝ) / ε) : ℝ) + 1 := by
-        dsimp only [N₂]; push_cast; rfl
-      linarith
-    have hmul := (div_lt_iff₀ hε).mp hb_gt
-    rw [div_lt_div_iff₀ hb_pos (by norm_num : (0 : ℝ) < 4)]
-    have heq1 : (L₂ : ℝ) * 4 = 4 * (L₂ : ℝ) := by ring
-    have heq2 : (b : ℝ) * ε = ε * (b : ℝ) := by ring
-    linarith
-  let Sc : Set ℕ := {n : ℕ | (φ n : ℝ) < c * n}
+  have hL₁_err : ((primorial y₁ : ℝ) + 1) / (b : ℝ) < ε / 4 :=
+    div_nat_lt_of_ceil_div_add_one_le (by linarith) hbN₁
+  have hL₂_err : (primorial y₂ : ℝ) / (b : ℝ) < ε / 4 :=
+    div_nat_lt_of_ceil_div_add_one_le (by linarith) hbN₂
   rw [Real.dist_eq, abs_lt]
   constructor
-  · -- Lower bound: `F c - ε < Sc.partialDensity Set.univ b`.
-    let S₁ : Set ℕ := {n : ℕ | phiRatioY y₁ n < c}
-    have hper₁ : ∀ n : ℕ, n + L₁ ∈ S₁ ↔ n ∈ S₁ := by
-      intro n
-      simp only [S₁, Set.mem_ofPred_eq, L₁, phiRatioY_add_primorial]
-    have hbd₁ := (partialDensity_periodic_bounds (show 0 < L₁ from primorial_pos y₁) hper₁ hb1).1
-    have hflt₁ : (Finset.range L₁).filter (· ∈ S₁) =
-        (Finset.range (primorial y₁)).filter (fun r => phiRatioY y₁ r < c) := by
-      ext r; simp [L₁, S₁]
-    have hd₁_eq : (((Finset.range L₁).filter (· ∈ S₁)).card : ℝ) / (L₁ : ℝ) = F_y y₁ c := by
-      unfold F_y; rw [hflt₁]
-    rw [hd₁_eq] at hbd₁
-    have hsub₁ : (Finset.range b).filter (· ∈ S₁) ⊆
-        ({0} : Finset ℕ) ∪ (Finset.range b).filter (· ∈ Sc) := by
-      intro n hn
-      simp only [Finset.mem_filter, S₁, Set.mem_ofPred_eq] at hn
-      rw [Finset.mem_union]
-      by_cases hn0 : n = 0
-      · exact Or.inl (Finset.mem_singleton.mpr hn0)
-      · right
-        simp only [Finset.mem_filter, Sc, Set.mem_ofPred_eq]
-        refine ⟨hn.1, ?_⟩
-        have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hn0
-        exact (div_lt_iff₀ hn_pos).mp (lt_of_le_of_lt (totient_div_le_phiRatioY (Nat.pos_of_ne_zero hn0) y₁) hn.2)
-    have hcard₁ : ((Finset.range b).filter (· ∈ S₁)).card ≤
-        1 + ((Finset.range b).filter (· ∈ Sc)).card := by
-      calc ((Finset.range b).filter (· ∈ S₁)).card
-          ≤ (({0} : Finset ℕ) ∪ (Finset.range b).filter (· ∈ Sc)).card := Finset.card_le_card hsub₁
-        _ ≤ ({0} : Finset ℕ).card + ((Finset.range b).filter (· ∈ Sc)).card := Finset.card_union_le _ _
-        _ = 1 + ((Finset.range b).filter (· ∈ Sc)).card := by rw [Finset.card_singleton]
-    have hdens₁ : S₁.partialDensity Set.univ b ≤
-        1 / (b : ℝ) + Sc.partialDensity Set.univ b := by
-      rw [partialDensity_eq_filter_card, partialDensity_eq_filter_card, ← add_div]
-      refine div_le_div_of_nonneg_right ?_ hb_pos.le
-      exact_mod_cast hcard₁
-    have hcombine : F_y y₁ c - ((L₁ : ℝ) + 1) / (b : ℝ) ≤ Sc.partialDensity Set.univ b := by
-      have : ((L₁ : ℝ) + 1) / (b : ℝ) = (L₁ : ℝ) / (b : ℝ) + 1 / (b : ℝ) := add_div _ _ _
-      linarith
+  · have hlow := F_y_sub_le_partialDensity_phiRatio y₁ c hb1
     linarith
-  · -- Upper bound: `Sc.partialDensity Set.univ b < F c + ε`.
-    let S₂ : Set ℕ := {n : ℕ | phiRatioY y₂ n < c + η}
-    have hper₂ : ∀ n : ℕ, n + L₂ ∈ S₂ ↔ n ∈ S₂ := by
-      intro n
-      simp only [S₂, Set.mem_ofPred_eq, L₂, phiRatioY_add_primorial]
-    have hbd₂ := (partialDensity_periodic_bounds (show 0 < L₂ from primorial_pos y₂) hper₂ hb1).2
-    have hflt₂ : (Finset.range L₂).filter (· ∈ S₂) =
-        (Finset.range (primorial y₂)).filter (fun r => phiRatioY y₂ r < c + η) := by
-      ext r; simp [L₂, S₂]
-    have hd₂_eq : (((Finset.range L₂).filter (· ∈ S₂)).card : ℝ) / (L₂ : ℝ) = F_y y₂ (c + η) := by
-      unfold F_y; rw [hflt₂]
-    rw [hd₂_eq] at hbd₂
-    have hsub₂ : (Finset.range b).filter (· ∈ Sc) ⊆
-        (Finset.range b).filter (· ∈ S₂) ∪ (Finset.Ico 1 b).filter (fun n => δ < R_y y₂ n) := by
-      intro n hn
-      simp only [Finset.mem_filter, Finset.mem_range, Sc, Set.mem_ofPred_eq] at hn
-      have hn1 : 1 ≤ n := by
-        by_contra hn0
-        have : n = 0 := by omega
-        subst this
-        simp at hn
-      rcases totient_lt_imp_phiRatioY_lt_or_R_y_gt hn1 (y := y₂) (δ := δ) hn.2 with hleft | hright
-      · rw [hcexp] at hleft
-        exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hn.1, hleft⟩)
-      · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨hn1, hn.1⟩, hright⟩)
-    have hcard₂ : ((Finset.range b).filter (· ∈ Sc)).card ≤
-        ((Finset.range b).filter (· ∈ S₂)).card +
-        ((Finset.Ico 1 b).filter (fun n => δ < R_y y₂ n)).card :=
-      (Finset.card_le_card hsub₂).trans (Finset.card_union_le _ _)
-    have hdens₂ : Sc.partialDensity Set.univ b ≤
-        S₂.partialDensity Set.univ b +
-        (((Finset.Ico 1 b).filter (fun n => δ < R_y y₂ n)).card : ℝ) / (b : ℝ) := by
-      rw [partialDensity_eq_filter_card, partialDensity_eq_filter_card, ← add_div]
-      refine div_le_div_of_nonneg_right ?_ hb_pos.le
-      exact_mod_cast hcard₂
-    have hmark := card_R_y_gt_div_le hy₂1 hb1 hδ_pos
+  · have hhi := partialDensity_phiRatio_le_F_y_add hy₂1 hb1 hc hη
     have hFy₂_le : F_y y₂ (c + η) ≤ F (c + η) := F_y_le_F y₂ (c + η)
     linarith
 
