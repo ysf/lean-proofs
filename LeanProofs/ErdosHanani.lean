@@ -159,6 +159,20 @@ lemma one_sub_pow_sub_pow_le {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (a b : �
   rw [pow_add]
   nlinarith
 
+lemma one_sub_pow_sub_le_one {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (a b : ℕ) :
+    (1 - p) ^ a - (1 - p) ^ b ≤ 1 := by
+  have h0 : 0 ≤ 1 - p := by linarith
+  have h1 : 1 - p ≤ 1 := by linarith
+  have ha : (1 - p) ^ a ≤ 1 := pow_le_one₀ h0 h1
+  have hb : 0 ≤ (1 - p) ^ b := pow_nonneg h0 b
+  linarith
+
+lemma one_sub_pow_union_sub_add_le {α : Type*} [DecidableEq α]
+    {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (A B : Finset α) :
+    (1 - p) ^ (A ∪ B).card - (1 - p) ^ (A.card + B.card) ≤ ((A ∩ B).card : ℝ) * p := by
+  rw [← Finset.card_union_add_card_inter A B]
+  exact one_sub_pow_sub_pow_le hp0 hp1 (A ∪ B).card (A ∩ B).card
+
 lemma exp_neg_mul_one_sub_le_one_sub_pow {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (m : ℕ) :
     Real.exp (-(m : ℝ) * p) * (1 - (m : ℝ) * p ^ 2) ≤ (1 - p) ^ m := by
   have h0 : 0 ≤ 1 - p := by linarith
@@ -183,6 +197,108 @@ lemma exp_neg_mul_one_sub_le_one_sub_pow {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 
       mul_le_mul_of_nonneg_left hcomb hexp0
     _ = (1 - p) ^ m * (Real.exp (-(m : ℝ) * p) * Real.exp ((m : ℝ) * p)) := by ring
     _ = (1 - p) ^ m := by rw [← Real.exp_add, neg_mul, neg_add_cancel, Real.exp_zero, mul_one]
+
+/-- Lower bound comparing `(1 - ε / D) ^ m` against `exp(-K * ε)` whenever `m ≤ K * D`. -/
+lemma exp_neg_mul_le_one_sub_div_pow {K D ε : ℝ} {m : ℕ}
+    (hD : 1 ≤ D) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1)
+    (hm : (m : ℝ) ≤ K * D) (hfac0 : 0 ≤ 1 - K * ε ^ 2 / D) :
+    Real.exp (-K * ε) * (1 - K * ε ^ 2 / D) ≤ (1 - ε / D) ^ m := by
+  have hDne : D ≠ 0 := by linarith
+  have hp0 : 0 ≤ ε / D := div_nonneg hε0 (by linarith)
+  have hp1 : ε / D ≤ 1 := by rw [div_le_one (by linarith)]; linarith
+  have h1 := exp_neg_mul_one_sub_le_one_sub_pow hp0 hp1 m
+  have hexp_le : Real.exp (-K * ε) ≤ Real.exp (-(m : ℝ) * (ε / D)) := by
+    apply Real.exp_le_exp.mpr
+    have hmul : (m : ℝ) * (ε / D) ≤ K * ε := by
+      calc
+        (m : ℝ) * (ε / D) ≤ (K * D) * (ε / D) := mul_le_mul_of_nonneg_right hm hp0
+        _ = K * ε := by field_simp [hDne]
+    linarith
+  have hfac_le : 1 - K * ε ^ 2 / D ≤ 1 - (m : ℝ) * (ε / D) ^ 2 := by
+    have hmul : (m : ℝ) * (ε / D) ^ 2 ≤ K * ε ^ 2 / D := by
+      calc
+        (m : ℝ) * (ε / D) ^ 2 ≤ (K * D) * (ε / D) ^ 2 :=
+          mul_le_mul_of_nonneg_right hm (sq_nonneg _)
+        _ = K * ε ^ 2 / D := by field_simp [hDne]
+    linarith
+  calc
+    Real.exp (-K * ε) * (1 - K * ε ^ 2 / D)
+        ≤ Real.exp (-(m : ℝ) * (ε / D)) * (1 - K * ε ^ 2 / D) :=
+      mul_le_mul_of_nonneg_right hexp_le hfac0
+    _ ≤ Real.exp (-(m : ℝ) * (ε / D)) * (1 - (m : ℝ) * (ε / D) ^ 2) :=
+      mul_le_mul_of_nonneg_left hfac_le (Real.exp_pos _).le
+    _ ≤ (1 - ε / D) ^ m := h1
+
+/-- Upper bound on a double sum over `V × V` with diagonal value `1` and non-negative
+off-diagonal value `c`. -/
+lemma double_sum_ite_eq_le {α : Type*} [DecidableEq α] (V : Finset α) {c : ℝ} (hc : 0 ≤ c) :
+    ∑ u ∈ V, ∑ v ∈ V, (if u = v then (1 : ℝ) else c) ≤
+      (V.card : ℝ) + c * (V.card : ℝ) ^ 2 := by
+  have hpt : ∀ u ∈ V, ∀ v ∈ V, (if u = v then (1 : ℝ) else c) ≤
+      (if u = v then 1 else 0) + c := by
+    intro u _ v _
+    split_ifs <;> linarith
+  calc
+    ∑ u ∈ V, ∑ v ∈ V, (if u = v then (1 : ℝ) else c)
+        ≤ ∑ u ∈ V, ∑ v ∈ V, ((if u = v then (1 : ℝ) else 0) + c) :=
+      Finset.sum_le_sum fun u hu => Finset.sum_le_sum fun v hv => hpt u hu v hv
+    _ = (V.card : ℝ) + c * (V.card : ℝ) ^ 2 := by
+      simp_rw [Finset.sum_add_distrib]
+      have hdiag : ∑ u ∈ V, ∑ v ∈ V, (if u = v then (1 : ℝ) else 0) = (V.card : ℝ) := by
+        have : ∀ u ∈ V, (∑ v ∈ V, if u = v then (1 : ℝ) else 0) = 1 := fun u hu => by
+          simp [hu]
+        rw [Finset.sum_congr rfl this, Finset.sum_const, nsmul_eq_mul, mul_one]
+      rw [hdiag, Finset.sum_const, Finset.sum_const, nsmul_eq_mul, nsmul_eq_mul]
+      ring
+
+/-- Absorbs an error term `a` into `b * exp(-x)` whenever `0 ≤ x ≤ 1 / 8` and `2 * a ≤ b`. -/
+lemma mul_le_mul_exp_neg_of_two_mul_le {a b x y : ℝ}
+    (ha : 0 ≤ a) (hx0 : 0 ≤ x) (hx1 : x ≤ 1 / 8) (hy : 0 ≤ y) (hab : 2 * a ≤ b) :
+    a * y ≤ b * Real.exp (-x) * y := by
+  have hexp : Real.exp x ≤ 2 := by
+    have := exp_le_one_add_two_mul hx0 (by linarith)
+    linarith
+  have h1 : a * Real.exp x ≤ b := by
+    calc
+      a * Real.exp x ≤ a * 2 := mul_le_mul_of_nonneg_left hexp ha
+      _ = 2 * a := by ring
+      _ ≤ b := hab
+  have hmul := mul_le_mul_of_nonneg_right h1 (mul_nonneg (Real.exp_pos (-x)).le hy)
+  have hecancel : Real.exp x * Real.exp (-x) = 1 := by
+    rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+  have hlhs : a * Real.exp x * (Real.exp (-x) * y) = a * y := by
+    calc
+      a * Real.exp x * (Real.exp (-x) * y) = a * y * (Real.exp x * Real.exp (-x)) := by ring
+      _ = a * y := by rw [hecancel, mul_one]
+  have hrhs : b * (Real.exp (-x) * y) = b * Real.exp (-x) * y := by ring
+  linarith
+
+/-- Converts a strict normalized square bound `(x - μ) ^ 2 / a ^ 2 < 1` (with `0 < a`)
+into `|x - μ| ≤ a`. -/
+lemma abs_sub_le_of_sq_div_sq_lt_one {x μ a : ℝ} (ha : 0 < a)
+    (h : (x - μ) ^ 2 / a ^ 2 < 1) : |x - μ| ≤ a := by
+  rw [div_lt_one (sq_pos_of_pos ha)] at h
+  have hsq : (x - μ) ^ 2 ≤ a ^ 2 := h.le
+  rw [← sq_abs] at hsq
+  exact (sq_le_sq₀ (abs_nonneg _) ha.le).mp hsq
+
+/-- Upper bound on a finite sum whose terms are bounded by `c ≥ 0` on a predicate `P` and by `1`
+on its complement `¬ P`. -/
+lemma sum_le_card_mul_add_filter_not {ι : Type*} (I : Finset ι) (P : ι → Prop) [DecidablePred P]
+    {g : ι → ℝ} {c : ℝ} (hc : 0 ≤ c) (hg : ∀ i ∈ I, g i ≤ if P i then c else 1) :
+    ∑ i ∈ I, g i ≤ (I.card : ℝ) * c + ((I.filter (fun i => ¬ P i)).card : ℝ) := by
+  have hpt : ∀ i ∈ I, g i ≤ c + if ¬ P i then (1 : ℝ) else 0 := by
+    intro i hi
+    have ht := hg i hi
+    by_cases h : P i
+    · simp only [h, ↓reduceIte, not_true_eq_false] at ht ⊢
+      linarith
+    · simp only [h, ↓reduceIte, not_false_eq_true] at ht ⊢
+      linarith
+  calc
+    ∑ i ∈ I, g i ≤ ∑ i ∈ I, (c + if ¬ P i then (1 : ℝ) else 0) := Finset.sum_le_sum hpt
+    _ = (I.card : ℝ) * c + ((I.filter (fun i => ¬ P i)).card : ℝ) := by
+      rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, Finset.sum_boole]
 
 lemma card_biUnion_ge_sum_sub_sum_inter {ι α : Type*} [DecidableEq ι] [DecidableEq α]
     (s : Finset ι) (f : ι → Finset α) :
@@ -449,27 +565,160 @@ lemma sum_bernWeight_var_disjoint {ι β : Type*} [DecidableEq β]
   rw [hsub, hμ2]
   simp_rw [← Finset.sum_sub_distrib]
 
+/-- Pulls a constant denominator out of a `bernWeight` expectation sum. -/
+lemma sum_bernWeight_div {β : Type*} [DecidableEq β]
+    (U : Finset β) (p d : ℝ) (g : Finset β → ℝ) :
+    ∑ S ∈ U.powerset, bernWeight U p S * (g S / d) =
+      (∑ S ∈ U.powerset, bernWeight U p S * g S) / d := by
+  rw [Finset.sum_div]
+  refine Finset.sum_congr rfl fun S _ => by ring
+
+/-- Scales an upper bound on a `bernWeight` expectation by a positive constant denominator `d`. -/
+lemma sum_bernWeight_div_le {β : Type*} [DecidableEq β]
+    {U : Finset β} {p d b : ℝ} {g : Finset β → ℝ}
+    (hd : 0 < d) (hE : ∑ S ∈ U.powerset, bernWeight U p S * g S ≤ b) :
+    ∑ S ∈ U.powerset, bernWeight U p S * (g S / d) ≤ b / d := by
+  rw [sum_bernWeight_div]
+  exact div_le_div_of_nonneg_right hE hd.le
+
+/-- Linear expectation monotonicity under `bernWeight`: if `g S - c * h S ≤ k S` for every
+`S ⊆ U`, then `E[g] - c * E[h] ≤ E[k]`. -/
+lemma sum_bernWeight_sub_mul_le {β : Type*} [DecidableEq β]
+    (U : Finset β) (p c : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (g h k : Finset β → ℝ) (hpt : ∀ S ∈ U.powerset, g S - c * h S ≤ k S) :
+    (∑ S ∈ U.powerset, bernWeight U p S * g S) -
+      c * (∑ S ∈ U.powerset, bernWeight U p S * h S) ≤
+    ∑ S ∈ U.powerset, bernWeight U p S * k S := by
+  rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+  refine Finset.sum_le_sum fun S hS => ?_
+  have hw : 0 ≤ bernWeight U p S := bernWeight_nonneg hp0 hp1
+  have hmul := mul_le_mul_of_nonneg_left (hpt S hS) hw
+  have hring : bernWeight U p S * (g S - c * h S) =
+      bernWeight U p S * g S - c * (bernWeight U p S * h S) := by ring
+  linarith
+
+/-- Expected cardinality of a `Bernoulli(p)` random subset `S ⊆ U`. -/
+lemma sum_bernWeight_card {β : Type*} [DecidableEq β] (U : Finset β) (p : ℝ) :
+    ∑ S ∈ U.powerset, bernWeight U p S * (S.card : ℝ) = (U.card : ℝ) * p := by
+  have hcard : ∀ S ∈ U.powerset, (S.card : ℝ) = ∑ e ∈ U, if e ∈ S then (1 : ℝ) else 0 := by
+    intro S hS
+    rw [Finset.sum_boole]
+    have hset : U.filter (fun e => e ∈ S) = S := by
+      ext e
+      simp only [Finset.mem_filter]
+      exact ⟨fun h => h.2, fun h => ⟨Finset.mem_powerset.mp hS h, h⟩⟩
+    rw [hset]
+  calc
+    ∑ S ∈ U.powerset, bernWeight U p S * (S.card : ℝ)
+        = ∑ S ∈ U.powerset, bernWeight U p S * ∑ e ∈ U, if e ∈ S then (1 : ℝ) else 0 :=
+      Finset.sum_congr rfl fun S hS => by rw [hcard S hS]
+    _ = ∑ e ∈ U, ∑ S ∈ U.powerset, bernWeight U p S * (if e ∈ S then (1 : ℝ) else 0) := by
+      simp_rw [Finset.mul_sum]; rw [Finset.sum_comm]
+    _ = ∑ e ∈ U, p := by
+      refine Finset.sum_congr rfl fun e he => ?_
+      have h1 : ∑ S ∈ U.powerset, bernWeight U p S * (if e ∈ S then (1 : ℝ) else 0) =
+          ∑ S ∈ U.powerset.filter (fun S => e ∈ S), bernWeight U p S := by
+        rw [Finset.sum_filter]
+        refine Finset.sum_congr rfl fun S _ => by split_ifs <;> ring
+      rw [h1, sum_bernWeight_mem U e p he]
+    _ = (U.card : ℝ) * p := by rw [Finset.sum_const, nsmul_eq_mul]
+
+/-- Expected number of elements `e ∈ S` whose forbidden neighborhood `F e ⊆ U \ {e}`
+is disjoint from a `Bernoulli(p)` random subset `S ⊆ U`. -/
+lemma sum_bernWeight_card_mem_disjoint {β : Type*} [DecidableEq β]
+    (U : Finset β) (F : β → Finset β) (p : ℝ)
+    (hFsub : ∀ e ∈ U, F e ⊆ U) (hFnot : ∀ e ∈ U, e ∉ F e) :
+    ∑ S ∈ U.powerset, bernWeight U p S * ((S.filter (fun e => Disjoint (F e) S)).card : ℝ) =
+      ∑ e ∈ U, p * (1 - p) ^ (F e).card := by
+  have hcard : ∀ S ∈ U.powerset,
+      ((S.filter (fun e => Disjoint (F e) S)).card : ℝ) =
+        ∑ e ∈ U, if e ∈ S ∧ Disjoint (F e) S then (1 : ℝ) else 0 := by
+    intro S hS
+    rw [Finset.sum_boole]
+    have hset : S.filter (fun e => Disjoint (F e) S) =
+        U.filter (fun e => e ∈ S ∧ Disjoint (F e) S) := by
+      ext e
+      simp only [Finset.mem_filter]
+      exact ⟨fun h => ⟨Finset.mem_powerset.mp hS h.1, h.1, h.2⟩, fun h => ⟨h.2.1, h.2.2⟩⟩
+    rw [hset]
+  calc
+    ∑ S ∈ U.powerset, bernWeight U p S * ((S.filter (fun e => Disjoint (F e) S)).card : ℝ)
+        = ∑ S ∈ U.powerset, bernWeight U p S *
+            ∑ e ∈ U, if e ∈ S ∧ Disjoint (F e) S then (1 : ℝ) else 0 :=
+      Finset.sum_congr rfl fun S hS => by rw [hcard S hS]
+    _ = ∑ e ∈ U, ∑ S ∈ U.powerset,
+          bernWeight U p S * (if e ∈ S ∧ Disjoint (F e) S then (1 : ℝ) else 0) := by
+      simp_rw [Finset.mul_sum]; rw [Finset.sum_comm]
+    _ = ∑ e ∈ U, p * (1 - p) ^ (F e).card := by
+      refine Finset.sum_congr rfl fun e he => ?_
+      have h1 : ∑ S ∈ U.powerset,
+            bernWeight U p S * (if e ∈ S ∧ Disjoint (F e) S then (1 : ℝ) else 0) =
+          ∑ S ∈ U.powerset.filter (fun S => e ∈ S ∧ Disjoint (F e) S),
+            bernWeight U p S := by
+        rw [Finset.sum_filter]
+        refine Finset.sum_congr rfl fun S _ => by split_ifs <;> ring
+      rw [h1]
+      exact sum_bernWeight_mem_disjoint U (F e) e p he (hFsub e he) (hFnot e he)
+
+/-- Four-event first-moment union bound over a `Bernoulli(p)` sample space:
+if four non-negative observables have expectations summing to less than `1`, then some
+sample `S ⊆ U` simultaneously makes all four observables strictly less than `1`. -/
+lemma exists_four_lt_one_of_sum_bernWeight_lt {β : Type*} [DecidableEq β]
+    (U : Finset β) (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (f₁ f₂ f₃ f₄ : Finset β → ℝ)
+    (hf₁ : ∀ S, 0 ≤ f₁ S) (hf₂ : ∀ S, 0 ≤ f₂ S)
+    (hf₃ : ∀ S, 0 ≤ f₃ S) (hf₄ : ∀ S, 0 ≤ f₄ S)
+    (hsum : (∑ S ∈ U.powerset, bernWeight U p S * f₁ S) +
+            (∑ S ∈ U.powerset, bernWeight U p S * f₂ S) +
+            (∑ S ∈ U.powerset, bernWeight U p S * f₃ S) +
+            (∑ S ∈ U.powerset, bernWeight U p S * f₄ S) < 1) :
+    ∃ S ∈ U.powerset, f₁ S < 1 ∧ f₂ S < 1 ∧ f₃ S < 1 ∧ f₄ S < 1 := by
+  have hEtotal :
+      ∑ S ∈ U.powerset, bernWeight U p S * (f₁ S + f₂ S + f₃ S + f₄ S) < 1 := by
+    have hsplit :
+        ∑ S ∈ U.powerset, bernWeight U p S * (f₁ S + f₂ S + f₃ S + f₄ S) =
+          (∑ S ∈ U.powerset, bernWeight U p S * f₁ S) +
+          (∑ S ∈ U.powerset, bernWeight U p S * f₂ S) +
+          (∑ S ∈ U.powerset, bernWeight U p S * f₃ S) +
+          (∑ S ∈ U.powerset, bernWeight U p S * f₄ S) := by
+      simp_rw [mul_add, Finset.sum_add_distrib]
+    linarith
+  rcases exists_lt_of_sum_bernWeight_lt U p hp0 hp1
+    (fun S => f₁ S + f₂ S + f₃ S + f₄ S) 1 hEtotal with ⟨S, hSpow, hΦ⟩
+  exact ⟨S, hSpow,
+    by linarith [hf₂ S, hf₃ S, hf₄ S],
+    by linarith [hf₁ S, hf₃ S, hf₄ S],
+    by linarith [hf₁ S, hf₂ S, hf₄ S],
+    by linarith [hf₁ S, hf₂ S, hf₃ S]⟩
+
 /-! ### Section 3: Abstract K-Uniform Hypergraphs & Rödl Nibble -/
 
-private def incV {α : Type*} [DecidableEq α] (E : Finset (Finset α)) (v : α) :
+/-- The set of hyperedges in `E` incident to a vertex `v`. -/
+def incV {α : Type*} [DecidableEq α] (E : Finset (Finset α)) (v : α) :
     Finset (Finset α) :=
   E.filter (fun e => v ∈ e)
 
-private def deg {α : Type*} [DecidableEq α] (E : Finset (Finset α)) (v : α) : ℕ :=
+/-- The degree of a vertex `v` in a hypergraph edge family `E`. -/
+def deg {α : Type*} [DecidableEq α] (E : Finset (Finset α)) (v : α) : ℕ :=
   (incV E v).card
 
-private def codeg {α : Type*} [DecidableEq α] (E : Finset (Finset α)) (u v : α) : ℕ :=
+/-- The codegree of two vertices `u, v` in a hypergraph edge family `E`. -/
+def codeg {α : Type*} [DecidableEq α] (E : Finset (Finset α)) (u v : α) : ℕ :=
   (E.filter (fun e => u ∈ e ∧ v ∈ e)).card
 
-private def incE {α : Type*} [DecidableEq α] (E : Finset (Finset α)) (e : Finset α) :
+/-- The set of hyperedges in `E` intersecting a given hyperedge `e`. -/
+def incE {α : Type*} [DecidableEq α] (E : Finset (Finset α)) (e : Finset α) :
     Finset (Finset α) :=
   E.filter (fun f => ¬ Disjoint e f)
 
-private def IsMatching {α : Type*} [DecidableEq α]
+/-- A matching `M` in a hypergraph edge family `E` is a sub-family of pairwise disjoint edges. -/
+def IsMatching {α : Type*} [DecidableEq α]
     (E M : Finset (Finset α)) : Prop :=
   M ⊆ E ∧ ∀ e₁ ∈ M, ∀ e₂ ∈ M, e₁ ≠ e₂ → Disjoint e₁ e₂
 
-private structure GoodHypergraph {α : Type*} [DecidableEq α]
+/-- A `K`-uniform hypergraph `(V, E)` that is nearly `D`-regular (average degree at least
+`(1 - γ) * D`, max degree at most `D`) with pairwise codegrees at most `β * D`. -/
+structure GoodHypergraph {α : Type*} [DecidableEq α]
     (V : Finset α) (E : Finset (Finset α)) (K : ℕ) (D γ β : ℝ) : Prop where
   sub : ∀ e ∈ E, e ⊆ V
   unif : ∀ e ∈ E, e.card = K
@@ -477,13 +726,154 @@ private structure GoodHypergraph {α : Type*} [DecidableEq α]
   codeg_le : ∀ u ∈ V, ∀ v ∈ V, u ≠ v → (codeg E u v : ℝ) ≤ β * D
   edge_ge : (1 - γ) * D * (V.card : ℝ) ≤ (K : ℝ) * (E.card : ℝ)
 
-private lemma incV_inter_eq {α : Type*} [DecidableEq α]
+lemma incV_inter_eq {α : Type*} [DecidableEq α]
     (E : Finset (Finset α)) (u v : α) :
     incV E u ∩ incV E v = E.filter (fun e => u ∈ e ∧ v ∈ e) := by
   ext e
   simp [incV, and_left_comm, and_assoc]
 
-private lemma sum_deg_eq {α : Type*} [DecidableEq α]
+/-- Reusable hypergraph uncovered-vertex equivalence:
+for any sub-family `N ⊆ E`, the uncovered vertices `V \ N.biUnion id` are precisely those
+vertices `v ∈ V` whose incident edge set `incV E v` is disjoint from `N`. -/
+lemma sdiff_biUnion_eq_filter_disjoint_incV {α : Type*} [DecidableEq α]
+    (V : Finset α) (E N : Finset (Finset α)) (hNE : N ⊆ E) :
+    V \ N.biUnion id = V.filter (fun v => Disjoint (incV E v) N) := by
+  ext v
+  rw [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_biUnion]
+  constructor
+  · rintro ⟨hv, hnot⟩
+    refine ⟨hv, Finset.disjoint_left.mpr ?_⟩
+    intro e he heN
+    exact hnot ⟨e, heN, (Finset.mem_filter.mp he).2⟩
+  · rintro ⟨hv, hdisj⟩
+    refine ⟨hv, ?_⟩
+    rintro ⟨e, heN, hve⟩
+    exact Finset.disjoint_left.mp hdisj (Finset.mem_filter.mpr ⟨hNE heN, hve⟩) heN
+
+/-- Reusable hypergraph surviving-edge equivalence:
+for any `E_clean ⊆ E` and sub-family `N ⊆ E` of a hypergraph on `V`, an edge `e ∈ E_clean`
+lies inside `V \ N.biUnion id` if and only if its incident edge set `incE E e` is disjoint
+from `N`. -/
+lemma filter_subset_sdiff_biUnion_eq_disjoint_incE {α : Type*} [DecidableEq α]
+    {V : Finset α} {E E_clean N : Finset (Finset α)}
+    (hsub : ∀ e ∈ E, e ⊆ V) (hclean : E_clean ⊆ E) (hNE : N ⊆ E) :
+    E_clean.filter (fun e => e ⊆ V \ N.biUnion id) =
+      E_clean.filter (fun e => Disjoint (incE E e) N) := by
+  ext e
+  simp only [Finset.mem_filter]
+  constructor
+  · rintro ⟨hec, hesub⟩
+    refine ⟨hec, ?_⟩
+    rw [Finset.disjoint_left]
+    intro f hf hfN
+    rcases not_disjoint_iff_exists.mp (Finset.mem_filter.mp hf).2 with ⟨u, hue, huf⟩
+    exact (Finset.mem_sdiff.mp (hesub hue)).2 (Finset.mem_biUnion.mpr ⟨f, hfN, huf⟩)
+  · rintro ⟨hec, hdisj⟩
+    refine ⟨hec, ?_⟩
+    have heE : e ∈ E := hclean hec
+    intro u hue
+    refine Finset.mem_sdiff.mpr ⟨hsub e heE hue, ?_⟩
+    intro hu_cov
+    rcases Finset.mem_biUnion.mp hu_cov with ⟨f, hfN, huf⟩
+    have hfinc : f ∈ incE E e := Finset.mem_filter.mpr
+      ⟨hNE hfN, not_disjoint_iff_exists.mpr ⟨u, hue, huf⟩⟩
+    exact Finset.disjoint_left.mp hdisj hfinc hfN
+
+/-- Edges incident to `e` but not containing `v` decompose as the union of
+`incV E u \ incV E v` over all `u ∈ e.erase v`. -/
+lemma incE_sdiff_incV_eq_biUnion {α : Type*} [DecidableEq α]
+    (E : Finset (Finset α)) (e : Finset α) (v : α) :
+    incE E e \ incV E v = (e.erase v).biUnion (fun u => incV E u \ incV E v) := by
+  ext f
+  simp only [Finset.mem_sdiff, incE, incV, Finset.mem_filter, Finset.mem_biUnion,
+    Finset.mem_erase, not_disjoint_iff_exists]
+  constructor
+  · rintro ⟨⟨hfE, u, hue, huf⟩, hnot⟩
+    have huv : u ≠ v := fun h => hnot ⟨hfE, h ▸ huf⟩
+    exact ⟨u, ⟨huv, hue⟩, ⟨hfE, huf⟩, hnot⟩
+  · rintro ⟨u, ⟨_, hue⟩, ⟨hfE, huf⟩, hnot⟩
+    exact ⟨⟨hfE, u, hue, huf⟩, hnot⟩
+
+/-- For an uncovered vertex `v ∈ V \ N.biUnion id` in a hypergraph `(V, E)`, the clean edges
+incident to `v` that stay inside `V \ N.biUnion id` are precisely those `e ∈ E_clean` with
+`v ∈ e` whose external neighborhood `incE E e \ incV E v` is disjoint from `N`. -/
+lemma filter_incV_subset_sdiff_biUnion_eq {α : Type*} [DecidableEq α]
+    {V : Finset α} {E E_clean N : Finset (Finset α)}
+    (hsub : ∀ e ∈ E, e ⊆ V) (hclean : E_clean ⊆ E) (hNE : N ⊆ E)
+    {v : α} (hv_uncov : v ∈ V \ N.biUnion id) :
+    E_clean.filter (fun e => v ∈ e ∧ e ⊆ V \ N.biUnion id) =
+      (E_clean.filter (fun e => v ∈ e)).filter (fun e => Disjoint (incE E e \ incV E v) N) := by
+  ext e
+  simp only [Finset.mem_filter]
+  constructor
+  · rintro ⟨hec, hve, hesub⟩
+    refine ⟨⟨hec, hve⟩, ?_⟩
+    rw [Finset.disjoint_left]
+    intro f hf hfN
+    have hfinc := (Finset.mem_sdiff.mp hf).1
+    rcases not_disjoint_iff_exists.mp (Finset.mem_filter.mp hfinc).2 with ⟨u, hue, huf⟩
+    exact (Finset.mem_sdiff.mp (hesub hue)).2 (Finset.mem_biUnion.mpr ⟨f, hfN, huf⟩)
+  · rintro ⟨⟨hec, hve⟩, hdisj⟩
+    refine ⟨hec, hve, ?_⟩
+    have heE : e ∈ E := hclean hec
+    intro u hue
+    refine Finset.mem_sdiff.mpr ⟨hsub e heE hue, ?_⟩
+    intro hu_cov
+    rcases Finset.mem_biUnion.mp hu_cov with ⟨f, hfN, huf⟩
+    by_cases hvf : v ∈ f
+    · exact (Finset.mem_sdiff.mp hv_uncov).2 (Finset.mem_biUnion.mpr ⟨f, hfN, hvf⟩)
+    · have hfF : f ∈ incE E e \ incV E v := by
+        rw [Finset.mem_sdiff, incE, incV, Finset.mem_filter, Finset.mem_filter]
+        exact ⟨⟨hNE hfN, not_disjoint_iff_exists.mpr ⟨u, hue, huf⟩⟩, fun h => hvf h.2⟩
+      exact Finset.disjoint_left.mp hdisj hfF hfN
+
+/-- Deleting a vertex subset `B ⊆ U` from a hypergraph `(V, E)` of maximum degree at most `D`
+removes at most `D * |B|` edges from any sub-family `E_clean ⊆ E` lying inside `U`. -/
+lemma card_filter_subset_sdiff_ge {α : Type*} [DecidableEq α]
+    {V U B : Finset α} {E E_clean : Finset (Finset α)} {D : ℝ}
+    (hclean : E_clean ⊆ E) (hU : U ⊆ V) (hB : B ⊆ U)
+    (hdeg : ∀ v ∈ V, (deg E v : ℝ) ≤ D) :
+    ((E_clean.filter (fun e => e ⊆ U)).card : ℝ) - D * (B.card : ℝ) ≤
+      ((E_clean.filter (fun e => e ⊆ U \ B)).card : ℝ) := by
+  have hsub : E_clean.filter (fun e => e ⊆ U \ B) ⊆ E_clean.filter (fun e => e ⊆ U) := by
+    intro e he
+    rw [Finset.mem_filter] at he
+    exact Finset.mem_filter.mpr ⟨he.1, he.2.trans Finset.sdiff_subset⟩
+  have hdiff_sub :
+      (E_clean.filter (fun e => e ⊆ U)) \ (E_clean.filter (fun e => e ⊆ U \ B)) ⊆
+        B.biUnion (fun v => incV E v) := by
+    intro e he
+    rw [Finset.mem_sdiff] at he
+    have hm := Finset.mem_filter.mp he.1
+    have hnot : ¬ e ⊆ U \ B := fun h => he.2 (Finset.mem_filter.mpr ⟨hm.1, h⟩)
+    rw [not_subset_iff_exists] at hnot
+    rcases hnot with ⟨v, hve, hvnot⟩
+    have hvU : v ∈ U := hm.2 hve
+    have hvB : v ∈ B := by
+      by_contra h
+      exact hvnot (Finset.mem_sdiff.mpr ⟨hvU, h⟩)
+    exact Finset.mem_biUnion.mpr ⟨v, hvB, Finset.mem_filter.mpr ⟨hclean hm.1, hve⟩⟩
+  have hdiff_le :
+      (((E_clean.filter (fun e => e ⊆ U)) \ (E_clean.filter (fun e => e ⊆ U \ B))).card : ℝ) ≤
+        D * (B.card : ℝ) := by
+    have h1 :
+        (((E_clean.filter (fun e => e ⊆ U)) \ (E_clean.filter (fun e => e ⊆ U \ B))).card : ℝ) ≤
+          ∑ v ∈ B, (deg E v : ℝ) := by
+      exact_mod_cast (Finset.card_le_card hdiff_sub).trans Finset.card_biUnion_le
+    calc
+      (((E_clean.filter (fun e => e ⊆ U)) \ (E_clean.filter (fun e => e ⊆ U \ B))).card : ℝ)
+          ≤ ∑ _v ∈ B, D :=
+        h1.trans (Finset.sum_le_sum fun v hv => hdeg v (hU (hB hv)))
+      _ = D * (B.card : ℝ) := by rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+  have hsplit :
+      (((E_clean.filter (fun e => e ⊆ U)) \ (E_clean.filter (fun e => e ⊆ U \ B))).card : ℝ) +
+        ((E_clean.filter (fun e => e ⊆ U \ B)).card : ℝ) =
+        ((E_clean.filter (fun e => e ⊆ U)).card : ℝ) := by
+    exact_mod_cast card_sdiff_add_card_of_subset hsub
+  linarith
+
+/-- Handshaking lemma for a `K`-uniform hypergraph: the sum of vertex degrees equals `K * |E|`. -/
+lemma sum_deg_eq {α : Type*} [DecidableEq α]
     {V : Finset α} {E : Finset (Finset α)} {K : ℕ}
     (hsub : ∀ e ∈ E, e ⊆ V) (hunif : ∀ e ∈ E, e.card = K) :
     ∑ v ∈ V, deg E v = K * E.card := by
@@ -501,7 +891,21 @@ private lemma sum_deg_eq {α : Type*} [DecidableEq α]
     rw [this, hunif e he]
   rw [Finset.sum_congr rfl h2, Finset.sum_const, smul_eq_mul, mul_comm]
 
-private lemma card_incE_le {α : Type*} [DecidableEq α]
+/-- Incidence upper bound `K * |E| ≤ D * |V|` for a `K`-uniform hypergraph of max degree `≤ D`. -/
+lemma uniform_edge_card_le_of_deg_le {α : Type*} [DecidableEq α]
+    {V : Finset α} {E : Finset (Finset α)} {K : ℕ} {D : ℝ}
+    (hsub : ∀ e ∈ E, e ⊆ V) (hunif : ∀ e ∈ E, e.card = K)
+    (hdeg : ∀ v ∈ V, (deg E v : ℝ) ≤ D) :
+    (K : ℝ) * (E.card : ℝ) ≤ D * (V.card : ℝ) := by
+  have h1 : (∑ v ∈ V, (deg E v : ℝ)) = (K : ℝ) * (E.card : ℝ) := by
+    exact_mod_cast sum_deg_eq hsub hunif
+  have h2 : ∑ v ∈ V, (deg E v : ℝ) ≤ ∑ _v ∈ V, D :=
+    Finset.sum_le_sum fun v hv => hdeg v hv
+  rw [Finset.sum_const, nsmul_eq_mul, mul_comm] at h2
+  linarith
+
+/-- In a `GoodHypergraph`, every edge `e ∈ E` intersects at most `K * D` edges of `E`. -/
+lemma card_incE_le {α : Type*} [DecidableEq α]
     {V : Finset α} {E : Finset (Finset α)} {K : ℕ} {D γ β : ℝ}
     (hH : GoodHypergraph V E K D γ β) {e : Finset α} (he : e ∈ E) :
     ((incE E e).card : ℝ) ≤ (K : ℝ) * D := by
@@ -519,7 +923,9 @@ private lemma card_incE_le {α : Type*} [DecidableEq α]
     _ ≤ ∑ _v ∈ e, D := Finset.sum_le_sum fun v hv => hH.deg_le v (hH.sub e he hv)
     _ = (K : ℝ) * D := by rw [Finset.sum_const, hH.unif e he, nsmul_eq_mul]
 
-private lemma card_V_le_two_mul_beta_sq {α : Type*} [DecidableEq α]
+/-- Lower bound on the vertex count of a non-empty `GoodHypergraph` in terms of the codegree
+ratio `β`, written in the quadratic form `|V| ≤ 2 * β * |V| ^ 2`. -/
+lemma card_V_le_two_mul_beta_sq {α : Type*} [DecidableEq α]
     {V : Finset α} {E : Finset (Finset α)} {K : ℕ} {D γ β : ℝ}
     (hH : GoodHypergraph V E K D γ β) (hK : 2 ≤ K) (hV : V.Nonempty)
     (hD : 0 < D) (hγ : γ ≤ 1 / 2) (hβ : 0 ≤ β) :
@@ -589,7 +995,9 @@ private lemma card_V_le_two_mul_beta_sq {α : Type*} [DecidableEq α]
 
 /-! #### 1-Step Rödl Nibble Sub-lemmas -/
 
-private lemma nibble_expect_uncov_bounds {α : Type*} [DecidableEq α]
+/-- Two-sided expectation bounds for the number of uncovered vertices after a `Bernoulli(ε / D)`
+nibble step in a `GoodHypergraph`. -/
+lemma nibble_expect_uncov_bounds {α : Type*} [DecidableEq α]
     {V : Finset α} {E : Finset (Finset α)} {K : ℕ} {D γ β ε : ℝ}
     (hH : GoodHypergraph V E K D γ β)
     (hD : 1 ≤ D) (hε0 : 0 < ε) (hε1 : ε ≤ 1 / 2) :
@@ -663,7 +1071,9 @@ private lemma nibble_expect_uncov_bounds {α : Type*} [DecidableEq α]
         rw [htmp]
         ring
 
-private lemma nibble_var_uncov_le {α : Type*} [DecidableEq α]
+/-- Second-moment (variance) bound on the number of uncovered vertices after a `Bernoulli(ε / D)`
+nibble step in a `GoodHypergraph`. -/
+lemma nibble_var_uncov_le {α : Type*} [DecidableEq α]
     {V : Finset α} {E : Finset (Finset α)} {K : ℕ} {D γ β ε : ℝ}
     (hH : GoodHypergraph V E K D γ β) (hK : 2 ≤ K) (hV : V.Nonempty)
     (hD : 1 ≤ D) (hγ : γ ≤ 1 / 2) (hβ : 0 ≤ β) (hε0 : 0 < ε) (hε1 : ε ≤ 1) :
@@ -678,26 +1088,12 @@ private lemma nibble_var_uncov_le {α : Type*} [DecidableEq α]
   have hp1 : p ≤ 1 := by
     rw [div_le_one (by linarith)]
     linarith
-  have huncov_eq : ∀ N ∈ E.powerset,
-      V \ N.biUnion id = V.filter (fun v => Disjoint (incV E v) N) := by
-    intro N hN
-    have hNE : N ⊆ E := Finset.mem_powerset.mp hN
-    ext v
-    rw [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_biUnion]
-    constructor
-    · rintro ⟨hv, hnot⟩
-      refine ⟨hv, Finset.disjoint_left.mpr ?_⟩
-      intro e he heN
-      exact hnot ⟨e, heN, (Finset.mem_filter.mp he).2⟩
-    · rintro ⟨hv, hdisj⟩
-      refine ⟨hv, ?_⟩
-      rintro ⟨e, heN, hve⟩
-      exact Finset.disjoint_left.mp hdisj (Finset.mem_filter.mpr ⟨hNE heN, hve⟩) heN
   have hrew :
       ∑ N ∈ E.powerset, bernWeight E p N * (((V \ N.biUnion id).card : ℝ) - μV) ^ 2 =
         ∑ N ∈ E.powerset,
-          bernWeight E p N * (((V.filter (fun v => Disjoint (incV E v) N)).card : ℝ) - μV) ^ 2 := by
-    refine Finset.sum_congr rfl fun N hN => by rw [huncov_eq N hN]
+          bernWeight E p N * (((V.filter (fun v => Disjoint (incV E v) N)).card : ℝ) - μV) ^ 2 :=
+    Finset.sum_congr rfl fun N hN => by
+      rw [sdiff_biUnion_eq_filter_disjoint_incV V E N (Finset.mem_powerset.mp hN)]
   rw [hrew]
   dsimp only [μV, deg]
   rw [sum_bernWeight_var_disjoint E V (incV E) p (fun v _ => Finset.filter_subset _ E)]
@@ -706,17 +1102,8 @@ private lemma nibble_var_uncov_le {α : Type*} [DecidableEq α]
         if u = v then 1 else β * ε := by
     intro u hu v hv
     split_ifs with huv
-    · have h0 : 0 ≤ 1 - p := by linarith
-      have h1 : 1 - p ≤ 1 := by linarith
-      have ha : (1 - p) ^ (incV E u ∪ incV E v).card ≤ 1 := pow_le_one₀ h0 h1
-      have hb : 0 ≤ (1 - p) ^ ((incV E u).card + (incV E v).card) := pow_nonneg h0 _
-      linarith
-    · have hcard := Finset.card_union_add_card_inter (incV E u) (incV E v)
-      have hsub : (1 - p) ^ (incV E u ∪ incV E v).card -
-            (1 - p) ^ ((incV E u).card + (incV E v).card) ≤
-          ((incV E u ∩ incV E v).card : ℝ) * p := by
-        rw [← hcard]
-        exact one_sub_pow_sub_pow_le hp0 hp1 _ _
+    · exact one_sub_pow_sub_le_one hp0 hp1 _ _
+    · have hsub := one_sub_pow_union_sub_add_le hp0 hp1 (incV E u) (incV E v)
       rw [incV_inter_eq] at hsub
       have hcd : (codeg E u v : ℝ) ≤ β * D := hH.codeg_le u hu v hv huv
       calc
@@ -729,25 +1116,7 @@ private lemma nibble_var_uncov_le {α : Type*} [DecidableEq α]
         ((1 - p) ^ (incV E u ∪ incV E v).card - (1 - p) ^ ((incV E u).card + (incV E v).card)) ≤
       ∑ u ∈ V, ∑ v ∈ V, (if u = v then (1 : ℝ) else β * ε) :=
     Finset.sum_le_sum fun u hu => Finset.sum_le_sum fun v hv => hterm u hu v hv
-  have hsum_eval :
-      ∑ u ∈ V, ∑ v ∈ V, (if u = v then (1 : ℝ) else β * ε) ≤
-        (V.card : ℝ) + β * ε * (V.card : ℝ) ^ 2 := by
-    have hpt : ∀ u ∈ V, ∀ v ∈ V, (if u = v then (1 : ℝ) else β * ε) ≤
-        (if u = v then 1 else 0) + β * ε := by
-      intro u _ v _
-      split_ifs <;> linarith [show 0 ≤ β * ε by positivity]
-    calc
-      ∑ u ∈ V, ∑ v ∈ V, (if u = v then (1 : ℝ) else β * ε)
-          ≤ ∑ u ∈ V, ∑ v ∈ V, ((if u = v then (1 : ℝ) else 0) + β * ε) :=
-        Finset.sum_le_sum fun u hu => Finset.sum_le_sum fun v hv => hpt u hu v hv
-      _ = (V.card : ℝ) + β * ε * (V.card : ℝ) ^ 2 := by
-        simp_rw [Finset.sum_add_distrib]
-        have hdiag : ∑ u ∈ V, ∑ v ∈ V, (if u = v then (1 : ℝ) else 0) = (V.card : ℝ) := by
-          have : ∀ u ∈ V, (∑ v ∈ V, if u = v then (1 : ℝ) else 0) = 1 := fun u hu => by
-            simp [hu]
-          rw [Finset.sum_congr rfl this, Finset.sum_const, nsmul_eq_mul, mul_one]
-        rw [hdiag, Finset.sum_const, Finset.sum_const, nsmul_eq_mul, nsmul_eq_mul]
-        ring
+  have hsum_eval := double_sum_ite_eq_le V (show 0 ≤ β * ε by positivity)
   have hVsq : (V.card : ℝ) ≤ 2 * β * (V.card : ℝ) ^ 2 :=
     card_V_le_two_mul_beta_sq hH hK hV (by linarith) hγ hβ
   have hβsq : β * ε * (V.card : ℝ) ^ 2 ≤ β * (V.card : ℝ) ^ 2 := by
@@ -756,11 +1125,14 @@ private lemma nibble_var_uncov_le {α : Type*} [DecidableEq α]
     linarith
   linarith
 
-private def isoMatching {α : Type*} [DecidableEq α]
+/-- The isolated matching extracted from a sampled sub-family `N ⊆ E`: edges in `N` that are
+disjoint from every other edge in `N`. -/
+def isoMatching {α : Type*} [DecidableEq α]
     (E N : Finset (Finset α)) : Finset (Finset α) :=
   N.filter (fun e => Disjoint (incE E e \ {e}) N)
 
-private lemma isoMatching_isMatching {α : Type*} [DecidableEq α]
+/-- For any sub-family `N ⊆ E`, `isoMatching E N` is a valid matching in `E`. -/
+lemma isoMatching_isMatching {α : Type*} [DecidableEq α]
     {E N : Finset (Finset α)} (hN : N ⊆ E) :
     IsMatching E (isoMatching E N) := by
   refine ⟨(Finset.filter_subset _ N).trans hN, ?_⟩
@@ -772,7 +1144,9 @@ private lemma isoMatching_isMatching {α : Type*} [DecidableEq α]
     exact ⟨⟨hN he₂.1, hndisj⟩, hne.symm⟩
   exact Finset.disjoint_left.mp he₁.2 he₂_inc he₂.1
 
-private lemma nibble_expect_waste_matching {α : Type*} [DecidableEq α]
+/-- Expected vertex-waste upper bound for discarding intersecting edges in a `Bernoulli(ε / D)`
+nibble sample `N ⊆ E`. -/
+lemma nibble_expect_waste_matching {α : Type*} [DecidableEq α]
     {V : Finset α} {E : Finset (Finset α)} {K : ℕ} {D γ β ε : ℝ}
     (hH : GoodHypergraph V E K D γ β)
     (hD : 1 ≤ D) (hε0 : 0 < ε) (hε1 : ε ≤ 1) :
@@ -786,61 +1160,20 @@ private lemma nibble_expect_waste_matching {α : Type*} [DecidableEq α]
   have hp1 : p ≤ 1 := by
     rw [div_le_one (by linarith)]
     linarith
-  have hEN : ∑ N ∈ E.powerset, bernWeight E p N * (N.card : ℝ) = (E.card : ℝ) * p := by
-    have hcard : ∀ N ∈ E.powerset, (N.card : ℝ) = ∑ e ∈ E, if e ∈ N then (1 : ℝ) else 0 := by
-      intro N hN
-      rw [Finset.sum_boole]
-      have hset : E.filter (fun e => e ∈ N) = N := by
-        ext e
-        simp only [Finset.mem_filter]
-        exact ⟨fun h => h.2, fun h => ⟨Finset.mem_powerset.mp hN h, h⟩⟩
-      rw [hset]
-    calc
-      ∑ N ∈ E.powerset, bernWeight E p N * (N.card : ℝ)
-          = ∑ N ∈ E.powerset, bernWeight E p N * ∑ e ∈ E, if e ∈ N then (1 : ℝ) else 0 :=
-        Finset.sum_congr rfl fun N hN => by rw [hcard N hN]
-      _ = ∑ e ∈ E, ∑ N ∈ E.powerset, bernWeight E p N * (if e ∈ N then (1 : ℝ) else 0) := by
-        simp_rw [Finset.mul_sum]; rw [Finset.sum_comm]
-      _ = ∑ e ∈ E, p := by
-        refine Finset.sum_congr rfl fun e he => ?_
-        have h1 : ∑ N ∈ E.powerset, bernWeight E p N * (if e ∈ N then (1 : ℝ) else 0) =
-            ∑ N ∈ E.powerset.filter (fun N => e ∈ N), bernWeight E p N := by
-          rw [Finset.sum_filter]
-          refine Finset.sum_congr rfl fun N _ => by split_ifs <;> ring
-        rw [h1, sum_bernWeight_mem E e p he]
-      _ = (E.card : ℝ) * p := by rw [Finset.sum_const, nsmul_eq_mul]
+  have hEN : ∑ N ∈ E.powerset, bernWeight E p N * (N.card : ℝ) = (E.card : ℝ) * p :=
+    sum_bernWeight_card E p
+  have hEM_eq :
+      ∑ N ∈ E.powerset, bernWeight E p N * ((isoMatching E N).card : ℝ) =
+        ∑ e ∈ E, p * (1 - p) ^ (incE E e \ {e}).card :=
+    sum_bernWeight_card_mem_disjoint E (fun e => incE E e \ {e}) p
+      (fun _ _ => Finset.sdiff_subset.trans (Finset.filter_subset _ E)) (fun _ _ => by simp)
   have hEM : (E.card : ℝ) * p * (1 - (K : ℝ) * ε) ≤
       ∑ N ∈ E.powerset, bernWeight E p N * ((isoMatching E N).card : ℝ) := by
-    have hcard : ∀ N ∈ E.powerset,
-        ((isoMatching E N).card : ℝ) =
-          ∑ e ∈ E, if e ∈ N ∧ Disjoint (incE E e \ {e}) N then (1 : ℝ) else 0 := by
-      intro N hN
-      rw [Finset.sum_boole]
-      have hset : isoMatching E N = E.filter (fun e => e ∈ N ∧ Disjoint (incE E e \ {e}) N) := by
-        ext e
-        simp only [isoMatching, Finset.mem_filter]
-        exact ⟨fun h => ⟨Finset.mem_powerset.mp hN h.1, h.1, h.2⟩, fun h => ⟨h.2.1, h.2.2⟩⟩
-      rw [hset]
+    rw [hEM_eq]
     calc
-      ∑ N ∈ E.powerset, bernWeight E p N * ((isoMatching E N).card : ℝ)
-          = ∑ N ∈ E.powerset, bernWeight E p N *
-              ∑ e ∈ E, if e ∈ N ∧ Disjoint (incE E e \ {e}) N then (1 : ℝ) else 0 :=
-        Finset.sum_congr rfl fun N hN => by rw [hcard N hN]
-      _ = ∑ e ∈ E, ∑ N ∈ E.powerset,
-            bernWeight E p N * (if e ∈ N ∧ Disjoint (incE E e \ {e}) N then (1 : ℝ) else 0) := by
-        simp_rw [Finset.mul_sum]; rw [Finset.sum_comm]
-      _ = ∑ e ∈ E, p * (1 - p) ^ (incE E e \ {e}).card := by
-        refine Finset.sum_congr rfl fun e he => ?_
-        have h1 : ∑ N ∈ E.powerset,
-              bernWeight E p N * (if e ∈ N ∧ Disjoint (incE E e \ {e}) N then (1 : ℝ) else 0) =
-            ∑ N ∈ E.powerset.filter (fun N => e ∈ N ∧ Disjoint (incE E e \ {e}) N),
-              bernWeight E p N := by
-          rw [Finset.sum_filter]
-          refine Finset.sum_congr rfl fun N _ => by split_ifs <;> ring
-        rw [h1]
-        exact sum_bernWeight_mem_disjoint E (incE E e \ {e}) e p he
-          (Finset.sdiff_subset.trans (Finset.filter_subset _ E)) (by simp)
-      _ ≥ ∑ _e ∈ E, p * (1 - (K : ℝ) * ε) := by
+      (E.card : ℝ) * p * (1 - (K : ℝ) * ε) = ∑ _e ∈ E, p * (1 - (K : ℝ) * ε) := by
+        rw [Finset.sum_const, nsmul_eq_mul]; ring
+      _ ≤ ∑ e ∈ E, p * (1 - p) ^ (incE E e \ {e}).card := by
         refine Finset.sum_le_sum fun e he => ?_
         apply mul_le_mul_of_nonneg_left _ hp0
         have hb := bernoulli_sub hp0 hp1 (incE E e \ {e}).card
@@ -853,23 +1186,14 @@ private lemma nibble_expect_waste_matching {α : Type*} [DecidableEq α]
               mul_le_mul_of_nonneg_right (hle1.trans hle2) hp0
             _ = (K : ℝ) * ε := by field_simp [hDne]
         linarith
-      _ = (E.card : ℝ) * p * (1 - (K : ℝ) * ε) := by
-        rw [Finset.sum_const, nsmul_eq_mul]; ring
   have hdiff : ∀ N : Finset (Finset α),
       ((N \ isoMatching E N).card : ℝ) = (N.card : ℝ) - ((isoMatching E N).card : ℝ) := by
     intro N
-    have hsub : isoMatching E N ⊆ N := Finset.filter_subset _ N
-    have hnat := card_sdiff_add_card_of_subset hsub
     have hreal : ((N \ isoMatching E N).card : ℝ) + ((isoMatching E N).card : ℝ) = (N.card : ℝ) := by
-      exact_mod_cast hnat
+      exact_mod_cast card_sdiff_add_card_of_subset (Finset.filter_subset _ N)
     linarith
-  have hKE_le : (K : ℝ) * (E.card : ℝ) ≤ D * (V.card : ℝ) := by
-    have h1 : (∑ v ∈ V, (deg E v : ℝ)) = (K : ℝ) * (E.card : ℝ) := by
-      exact_mod_cast sum_deg_eq hH.sub hH.unif
-    have h2 : ∑ v ∈ V, (deg E v : ℝ) ≤ ∑ _v ∈ V, D :=
-      Finset.sum_le_sum fun v hv => hH.deg_le v hv
-    rw [Finset.sum_const, nsmul_eq_mul, mul_comm] at h2
-    linarith
+  have hKE_le : (K : ℝ) * (E.card : ℝ) ≤ D * (V.card : ℝ) :=
+    uniform_edge_card_le_of_deg_le hH.sub hH.unif hH.deg_le
   calc
     ∑ N ∈ E.powerset, bernWeight E p N * ((K : ℝ) * ((N \ isoMatching E N).card : ℝ))
         = (K : ℝ) * ((∑ N ∈ E.powerset, bernWeight E p N * (N.card : ℝ)) -
@@ -887,24 +1211,58 @@ private lemma nibble_expect_waste_matching {α : Type*} [DecidableEq α]
       dsimp only [p]
       field_simp [hDne]
 
-private lemma nibble_card_F_ge {α : Type*} [DecidableEq α]
+/-- Upper bound on the pairwise overlap sum of `(incV E u \ incV E v)` over distinct vertices
+`u, w ∈ e.erase v` in a `GoodHypergraph`. -/
+lemma nibble_sum_inter_incV_sdiff_le {α : Type*} [DecidableEq α]
+    {V : Finset α} {E : Finset (Finset α)} {K : ℕ} {D γ β : ℝ}
+    (hH : GoodHypergraph V E K D γ β) (hK : 2 ≤ K)
+    {v : α} {e : Finset α} (he : e ∈ E) (hve : v ∈ e) :
+    ∑ u ∈ e.erase v, ∑ w ∈ (e.erase v).erase u,
+        (((incV E u \ incV E v) ∩ (incV E w \ incV E v)).card : ℝ) ≤
+      ((K : ℝ) - 1) * ((K : ℝ) - 2) * (β * D) := by
+  have hpt : ∀ u ∈ e.erase v, ∀ w ∈ (e.erase v).erase u,
+      (((incV E u \ incV E v) ∩ (incV E w \ incV E v)).card : ℝ) ≤ β * D := by
+    intro u hu w hw
+    have hwu : w ≠ u := Finset.ne_of_mem_erase hw
+    have hue : u ∈ e := Finset.mem_of_mem_erase hu
+    have hwe : w ∈ e := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hw)
+    have hsub_int : (incV E u \ incV E v) ∩ (incV E w \ incV E v) ⊆ incV E u ∩ incV E w :=
+      Finset.inter_subset_inter Finset.sdiff_subset Finset.sdiff_subset
+    have hcard : (((incV E u \ incV E v) ∩ (incV E w \ incV E v)).card : ℝ) ≤
+        (codeg E u w : ℝ) := by
+      rw [codeg, ← incV_inter_eq]
+      exact_mod_cast Finset.card_le_card hsub_int
+    exact hcard.trans (hH.codeg_le u (hH.sub e he hue) w (hH.sub e he hwe) hwu.symm)
+  calc
+    ∑ u ∈ e.erase v, ∑ w ∈ (e.erase v).erase u,
+          (((incV E u \ incV E v) ∩ (incV E w \ incV E v)).card : ℝ)
+        ≤ ∑ u ∈ e.erase v, ∑ _w ∈ (e.erase v).erase u, (β * D) :=
+      Finset.sum_le_sum fun u hu => Finset.sum_le_sum fun w hw => hpt u hu w hw
+    _ = ∑ u ∈ e.erase v, (((e.erase v).erase u).card : ℝ) * (β * D) := by
+      refine Finset.sum_congr rfl fun u _ => by rw [Finset.sum_const, nsmul_eq_mul]
+    _ = ∑ _u ∈ e.erase v, ((K : ℝ) - 2) * (β * D) := by
+      refine Finset.sum_congr rfl fun u hu => ?_
+      rw [Finset.card_erase_of_mem hu, Finset.card_erase_of_mem hve, hH.unif e he]
+      have hcast : ((K - 1 - 1 : ℕ) : ℝ) = (K : ℝ) - 2 := by
+        have : K - 1 - 1 = K - 2 := by omega
+        rw [this, Nat.cast_sub hK]
+        norm_num
+      rw [hcast]
+    _ = ((K : ℝ) - 1) * ((K : ℝ) - 2) * (β * D) := by
+      rw [Finset.sum_const, nsmul_eq_mul, Finset.card_erase_of_mem hve, hH.unif e he,
+        Nat.cast_sub (by omega), Nat.cast_one]
+      ring
+
+/-- Lower bound on the external neighborhood size `|incE E e \ incV E v|` of a clean hyperedge
+`e ∈ E` containing `v`. -/
+lemma nibble_card_F_ge {α : Type*} [DecidableEq α]
     {V : Finset α} {E : Finset (Finset α)} {K : ℕ} {D γ β α_def : ℝ}
     (hH : GoodHypergraph V E K D γ β) (hK : 2 ≤ K) (hD : 0 ≤ D) (hβ : 0 ≤ β)
     {v : α} {e : Finset α} (he : e ∈ E) (hve : v ∈ e)
     (hclean : ∀ u ∈ e, (1 - α_def) * D ≤ (deg E u : ℝ)) :
     (((K : ℝ) - 1) * (1 - α_def) - (K : ℝ) ^ 2 * β) * D ≤
       ((incE E e \ incV E v).card : ℝ) := by
-  have heq : incE E e \ incV E v = (e.erase v).biUnion (fun u => incV E u \ incV E v) := by
-    ext f
-    simp only [Finset.mem_sdiff, incE, incV, Finset.mem_filter, Finset.mem_biUnion,
-      Finset.mem_erase, not_disjoint_iff_exists]
-    constructor
-    · rintro ⟨⟨hfE, u, hue, huf⟩, hnot⟩
-      have huv : u ≠ v := fun h => hnot ⟨hfE, h ▸ huf⟩
-      exact ⟨u, ⟨huv, hue⟩, ⟨hfE, huf⟩, hnot⟩
-    · rintro ⟨u, ⟨_, hue⟩, ⟨hfE, huf⟩, hnot⟩
-      exact ⟨⟨hfE, u, hue, huf⟩, hnot⟩
-  rw [heq]
+  rw [incE_sdiff_incV_eq_biUnion E e v]
   have hie := card_biUnion_ge_sum_sub_sum_inter (e.erase v) (fun u => incV E u \ incV E v)
   have hie_r :
       (∑ u ∈ e.erase v, ((incV E u \ incV E v).card : ℝ)) -
@@ -944,42 +1302,7 @@ private lemma nibble_card_F_ge {α : Type*} [DecidableEq α]
       _ = ∑ _u ∈ e.erase v, ((1 - α_def) * D - β * D) := by
         rw [Finset.sum_const, nsmul_eq_mul]
       _ ≤ ∑ u ∈ e.erase v, ((incV E u \ incV E v).card : ℝ) := Finset.sum_le_sum hpt
-  have hsum2 :
-      ∑ u ∈ e.erase v, ∑ w ∈ (e.erase v).erase u,
-          (((incV E u \ incV E v) ∩ (incV E w \ incV E v)).card : ℝ) ≤
-        ((K : ℝ) - 1) * ((K : ℝ) - 2) * (β * D) := by
-    have hpt : ∀ u ∈ e.erase v, ∀ w ∈ (e.erase v).erase u,
-        (((incV E u \ incV E v) ∩ (incV E w \ incV E v)).card : ℝ) ≤ β * D := by
-      intro u hu w hw
-      have hwu : w ≠ u := Finset.ne_of_mem_erase hw
-      have hue : u ∈ e := Finset.mem_of_mem_erase hu
-      have hwe : w ∈ e := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hw)
-      have hsub_int : (incV E u \ incV E v) ∩ (incV E w \ incV E v) ⊆ incV E u ∩ incV E w :=
-        Finset.inter_subset_inter Finset.sdiff_subset Finset.sdiff_subset
-      have hcard : (((incV E u \ incV E v) ∩ (incV E w \ incV E v)).card : ℝ) ≤
-          (codeg E u w : ℝ) := by
-        rw [codeg, ← incV_inter_eq]
-        exact_mod_cast Finset.card_le_card hsub_int
-      exact hcard.trans (hH.codeg_le u (hH.sub e he hue) w (hH.sub e he hwe) hwu.symm)
-    calc
-      ∑ u ∈ e.erase v, ∑ w ∈ (e.erase v).erase u,
-            (((incV E u \ incV E v) ∩ (incV E w \ incV E v)).card : ℝ)
-          ≤ ∑ u ∈ e.erase v, ∑ _w ∈ (e.erase v).erase u, (β * D) :=
-        Finset.sum_le_sum fun u hu => Finset.sum_le_sum fun w hw => hpt u hu w hw
-      _ = ∑ u ∈ e.erase v, (((e.erase v).erase u).card : ℝ) * (β * D) := by
-        refine Finset.sum_congr rfl fun u _ => by rw [Finset.sum_const, nsmul_eq_mul]
-      _ = ∑ _u ∈ e.erase v, ((K : ℝ) - 2) * (β * D) := by
-        refine Finset.sum_congr rfl fun u hu => ?_
-        rw [Finset.card_erase_of_mem hu, Finset.card_erase_of_mem hve, hH.unif e he]
-        have hcast : ((K - 1 - 1 : ℕ) : ℝ) = (K : ℝ) - 2 := by
-          have : K - 1 - 1 = K - 2 := by omega
-          rw [this, Nat.cast_sub hK]
-          norm_num
-        rw [hcast]
-      _ = ((K : ℝ) - 1) * ((K : ℝ) - 2) * (β * D) := by
-        rw [Finset.sum_const, nsmul_eq_mul, Finset.card_erase_of_mem hve, hH.unif e he,
-          Nat.cast_sub (by omega), Nat.cast_one]
-        ring
+  have hsum2 := nibble_sum_inter_incV_sdiff_le hH hK he hve
   have hK2 : (2 : ℝ) ≤ (K : ℝ) := by exact_mod_cast hK
   have hβD : 0 ≤ β * D := mul_nonneg hβ hD
   have halg : (((K : ℝ) - 1) * (1 - α_def) - (K : ℝ) ^ 2 * β) * D ≤
@@ -992,7 +1315,98 @@ private lemma nibble_card_F_ge {α : Type*} [DecidableEq α]
     linarith
   linarith
 
-private lemma nibble_var_Xv_le {α : Type*} [DecidableEq α]
+/-- For two edges `e₁, e₂ ∈ E` that only possibly share `v`, the number of hyperedges avoiding `v`
+that meet both `e₁` and `e₂` is at most `K ^ 2 * β * D`. -/
+lemma card_inter_incE_sdiff_incV_le {α : Type*} [DecidableEq α]
+    {V : Finset α} {E : Finset (Finset α)} {K : ℕ} {D γ β : ℝ}
+    (hH : GoodHypergraph V E K D γ β) (hD : 0 ≤ D) (hβ : 0 ≤ β)
+    {v : α} {e₁ e₂ : Finset α} (he₁ : e₁ ∈ E) (he₂ : e₂ ∈ E)
+    (hdisj : Disjoint (e₁.erase v) (e₂.erase v)) :
+    (((incE E e₁ \ incV E v) ∩ (incE E e₂ \ incV E v)).card : ℝ) ≤
+      (K : ℝ) ^ 2 * β * D := by
+  have hinter_sub : (incE E e₁ \ incV E v) ∩ (incE E e₂ \ incV E v) ⊆
+      (e₁.erase v).biUnion (fun u₁ => (e₂.erase v).biUnion (fun u₂ => incV E u₁ ∩ incV E u₂)) := by
+    intro f hf
+    rw [Finset.mem_inter] at hf
+    have hf1 := Finset.mem_sdiff.mp hf.1
+    have hf2 := Finset.mem_sdiff.mp hf.2
+    have hfE : f ∈ E := (Finset.mem_filter.mp hf1.1).1
+    have hvf : v ∉ f := fun h => hf1.2 (Finset.mem_filter.mpr ⟨hfE, h⟩)
+    rcases not_disjoint_iff_exists.mp (Finset.mem_filter.mp hf1.1).2 with ⟨u₁, hu₁e, hu₁f⟩
+    rcases not_disjoint_iff_exists.mp (Finset.mem_filter.mp hf2.1).2 with ⟨u₂, hu₂e, hu₂f⟩
+    refine Finset.mem_biUnion.mpr ⟨u₁, Finset.mem_erase.mpr ⟨fun h => hvf (h ▸ hu₁f), hu₁e⟩, ?_⟩
+    refine Finset.mem_biUnion.mpr ⟨u₂, Finset.mem_erase.mpr ⟨fun h => hvf (h ▸ hu₂f), hu₂e⟩, ?_⟩
+    exact Finset.mem_inter.mpr ⟨Finset.mem_filter.mpr ⟨hfE, hu₁f⟩,
+      Finset.mem_filter.mpr ⟨hfE, hu₂f⟩⟩
+  have h1 : ((incE E e₁ \ incV E v) ∩ (incE E e₂ \ incV E v)).card ≤
+      ∑ u₁ ∈ e₁.erase v, ∑ u₂ ∈ e₂.erase v, (incV E u₁ ∩ incV E u₂).card := by
+    refine (Finset.card_le_card hinter_sub).trans ?_
+    refine Finset.card_biUnion_le.trans ?_
+    exact Finset.sum_le_sum fun _ _ => Finset.card_biUnion_le
+  have h1r : (((incE E e₁ \ incV E v) ∩ (incE E e₂ \ incV E v)).card : ℝ) ≤
+      ∑ u₁ ∈ e₁.erase v, ∑ u₂ ∈ e₂.erase v, ((incV E u₁ ∩ incV E u₂).card : ℝ) := by
+    exact_mod_cast h1
+  calc
+    (((incE E e₁ \ incV E v) ∩ (incE E e₂ \ incV E v)).card : ℝ)
+        ≤ ∑ u₁ ∈ e₁.erase v, ∑ _u₂ ∈ e₂.erase v, (β * D) := by
+          refine h1r.trans (Finset.sum_le_sum fun u₁ hu₁ => Finset.sum_le_sum fun u₂ hu₂ => ?_)
+          rw [incV_inter_eq]
+          have hne : u₁ ≠ u₂ := fun h => Finset.disjoint_left.mp hdisj hu₁ (h ▸ hu₂)
+          exact hH.codeg_le u₁ (hH.sub e₁ he₁ (Finset.mem_of_mem_erase hu₁))
+            u₂ (hH.sub e₂ he₂ (Finset.mem_of_mem_erase hu₂)) hne
+    _ = ((e₁.erase v).card : ℝ) * ((e₂.erase v).card : ℝ) * (β * D) := by
+      simp_rw [Finset.sum_const, nsmul_eq_mul]
+      ring
+    _ ≤ (K : ℝ) * (K : ℝ) * (β * D) := by
+      have hle1 : ((e₁.erase v).card : ℝ) ≤ (K : ℝ) := by
+        rw [← hH.unif e₁ he₁]
+        exact_mod_cast Finset.card_le_card (Finset.erase_subset v e₁)
+      have hle2 : ((e₂.erase v).card : ℝ) ≤ (K : ℝ) := by
+        rw [← hH.unif e₂ he₂]
+        exact_mod_cast Finset.card_le_card (Finset.erase_subset v e₂)
+      have hprod : ((e₁.erase v).card : ℝ) * ((e₂.erase v).card : ℝ) ≤ (K : ℝ) * (K : ℝ) :=
+        mul_le_mul hle1 hle2 (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+      exact mul_le_mul_of_nonneg_right hprod (mul_nonneg hβ hD)
+    _ = (K : ℝ) ^ 2 * β * D := by ring
+
+/-- For any subset `I ⊆ incV E v` of edges incident to `v ∈ V` and any `e₁ ∈ E`, at most
+`K * β * D` edges `e₂ ∈ I` share another vertex besides `v` with `e₁`. -/
+lemma card_filter_not_disjoint_erase_le {α : Type*} [DecidableEq α]
+    {V : Finset α} {E I : Finset (Finset α)} {K : ℕ} {D γ β : ℝ}
+    (hH : GoodHypergraph V E K D γ β) (hD : 0 ≤ D) (hβ : 0 ≤ β)
+    {v : α} (hv : v ∈ V) (hI : I ⊆ incV E v) {e₁ : Finset α} (he₁ : e₁ ∈ E) :
+    ((I.filter (fun e₂ => ¬ Disjoint (e₁.erase v) (e₂.erase v))).card : ℝ) ≤
+      (K : ℝ) * β * D := by
+  have hsub : I.filter (fun e₂ => ¬ Disjoint (e₁.erase v) (e₂.erase v)) ⊆
+      (e₁.erase v).biUnion (fun u => incV E u ∩ incV E v) := by
+    intro e₂ he₂
+    rw [Finset.mem_filter] at he₂
+    rcases not_disjoint_iff_exists.mp he₂.2 with ⟨u, hu₁, hu₂⟩
+    have he₂inc := Finset.mem_filter.mp (hI he₂.1)
+    refine Finset.mem_biUnion.mpr ⟨u, hu₁, ?_⟩
+    exact Finset.mem_inter.mpr
+      ⟨Finset.mem_filter.mpr ⟨he₂inc.1, Finset.mem_of_mem_erase hu₂⟩,
+       Finset.mem_filter.mpr ⟨he₂inc.1, he₂inc.2⟩⟩
+  have h1 : ((I.filter (fun e₂ => ¬ Disjoint (e₁.erase v) (e₂.erase v))).card : ℝ) ≤
+      ∑ u ∈ e₁.erase v, ((incV E u ∩ incV E v).card : ℝ) := by
+    exact_mod_cast (Finset.card_le_card hsub).trans Finset.card_biUnion_le
+  calc
+    ((I.filter (fun e₂ => ¬ Disjoint (e₁.erase v) (e₂.erase v))).card : ℝ)
+        ≤ ∑ _u ∈ e₁.erase v, (β * D) := by
+          refine h1.trans (Finset.sum_le_sum fun u hu => ?_)
+          rw [incV_inter_eq]
+          exact hH.codeg_le u (hH.sub e₁ he₁ (Finset.mem_of_mem_erase hu)) v hv
+            (Finset.ne_of_mem_erase hu)
+    _ = ((e₁.erase v).card : ℝ) * (β * D) := by rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (K : ℝ) * (β * D) := by
+      apply mul_le_mul_of_nonneg_right _ (mul_nonneg hβ hD)
+      rw [← hH.unif e₁ he₁]
+      exact_mod_cast Finset.card_le_card (Finset.erase_subset v e₁)
+    _ = (K : ℝ) * β * D := by ring
+
+/-- Variance upper bound for the surviving clean degree of a vertex `v ∈ V` after a
+`Bernoulli(ε / D)` nibble step. -/
+lemma nibble_var_Xv_le {α : Type*} [DecidableEq α]
     {V : Finset α} {E E_clean : Finset (Finset α)} {K : ℕ} {D γ β ε : ℝ}
     (hH : GoodHypergraph V E K D γ β) (hclean_sub : E_clean ⊆ E)
     (hD : 1 ≤ D) (hβ : 0 ≤ β) (hε0 : 0 < ε) (hε1 : ε ≤ 1)
@@ -1012,12 +1426,10 @@ private lemma nibble_var_Xv_le {α : Type*} [DecidableEq α]
     linarith
   have hFsub : ∀ e ∈ I, F e ⊆ E := fun e _ => Finset.sdiff_subset.trans (Finset.filter_subset _ E)
   rw [sum_bernWeight_var_disjoint E I F p hFsub]
-  have hI_le : (I.card : ℝ) ≤ D := by
-    have hsubI : I ⊆ incV E v := by
-      intro e he
-      rw [Finset.mem_filter] at he
-      exact Finset.mem_filter.mpr ⟨hclean_sub he.1, he.2⟩
-    exact (by exact_mod_cast Finset.card_le_card hsubI : (I.card : ℝ) ≤ (deg E v : ℝ)).trans
+  have hsubI : I ⊆ incV E v := fun e he =>
+    Finset.mem_filter.mpr ⟨hclean_sub (Finset.mem_filter.mp he).1, (Finset.mem_filter.mp he).2⟩
+  have hI_le : (I.card : ℝ) ≤ D :=
+    (by exact_mod_cast Finset.card_le_card hsubI : (I.card : ℝ) ≤ (deg E v : ℝ)).trans
       (hH.deg_le v hv)
   have hterm : ∀ e₁ ∈ I, ∀ e₂ ∈ I,
       (1 - p) ^ (F e₁ ∪ F e₂).card - (1 - p) ^ ((F e₁).card + (F e₂).card) ≤
@@ -1026,119 +1438,23 @@ private lemma nibble_var_Xv_le {α : Type*} [DecidableEq α]
     have he₁E : e₁ ∈ E := hclean_sub (Finset.mem_filter.mp he₁).1
     have he₂E : e₂ ∈ E := hclean_sub (Finset.mem_filter.mp he₂).1
     split_ifs with hdisj
-    · have hcard := Finset.card_union_add_card_inter (F e₁) (F e₂)
-      have hsub := one_sub_pow_sub_pow_le hp0 hp1 (F e₁ ∪ F e₂).card (F e₁ ∩ F e₂).card
-      rw [hcard] at hsub
-      have hinter_sub : F e₁ ∩ F e₂ ⊆
-          (e₁.erase v).biUnion (fun u₁ => (e₂.erase v).biUnion (fun u₂ => incV E u₁ ∩ incV E u₂)) := by
-        intro f hf
-        rw [Finset.mem_inter] at hf
-        have hf1 := Finset.mem_sdiff.mp hf.1
-        have hf2 := Finset.mem_sdiff.mp hf.2
-        have hfE : f ∈ E := (Finset.mem_filter.mp hf1.1).1
-        have hvf : v ∉ f := fun h => hf1.2 (Finset.mem_filter.mpr ⟨hfE, h⟩)
-        rcases not_disjoint_iff_exists.mp (Finset.mem_filter.mp hf1.1).2 with ⟨u₁, hu₁e, hu₁f⟩
-        rcases not_disjoint_iff_exists.mp (Finset.mem_filter.mp hf2.1).2 with ⟨u₂, hu₂e, hu₂f⟩
-        refine Finset.mem_biUnion.mpr ⟨u₁, Finset.mem_erase.mpr ⟨fun h => hvf (h ▸ hu₁f), hu₁e⟩, ?_⟩
-        refine Finset.mem_biUnion.mpr ⟨u₂, Finset.mem_erase.mpr ⟨fun h => hvf (h ▸ hu₂f), hu₂e⟩, ?_⟩
-        exact Finset.mem_inter.mpr ⟨Finset.mem_filter.mpr ⟨hfE, hu₁f⟩,
-          Finset.mem_filter.mpr ⟨hfE, hu₂f⟩⟩
-      have hinter_card : ((F e₁ ∩ F e₂).card : ℝ) ≤ (K : ℝ) ^ 2 * β * D := by
-        have h1 : (F e₁ ∩ F e₂).card ≤
-            ∑ u₁ ∈ e₁.erase v, ∑ u₂ ∈ e₂.erase v, (incV E u₁ ∩ incV E u₂).card := by
-          refine (Finset.card_le_card hinter_sub).trans ?_
-          refine Finset.card_biUnion_le.trans ?_
-          exact Finset.sum_le_sum fun _ _ => Finset.card_biUnion_le
-        have h1r : ((F e₁ ∩ F e₂).card : ℝ) ≤
-            ∑ u₁ ∈ e₁.erase v, ∑ u₂ ∈ e₂.erase v, ((incV E u₁ ∩ incV E u₂).card : ℝ) := by
-          exact_mod_cast h1
-        calc
-          ((F e₁ ∩ F e₂).card : ℝ)
-              ≤ ∑ u₁ ∈ e₁.erase v, ∑ _u₂ ∈ e₂.erase v, (β * D) := by
-                refine h1r.trans (Finset.sum_le_sum fun u₁ hu₁ => Finset.sum_le_sum fun u₂ hu₂ => ?_)
-                rw [incV_inter_eq]
-                have hne : u₁ ≠ u₂ := fun h => Finset.disjoint_left.mp hdisj hu₁ (h ▸ hu₂)
-                exact hH.codeg_le u₁ (hH.sub e₁ he₁E (Finset.mem_of_mem_erase hu₁))
-                  u₂ (hH.sub e₂ he₂E (Finset.mem_of_mem_erase hu₂)) hne
-          _ = ((e₁.erase v).card : ℝ) * ((e₂.erase v).card : ℝ) * (β * D) := by
-            simp_rw [Finset.sum_const, nsmul_eq_mul]
-            ring
-          _ ≤ (K : ℝ) * (K : ℝ) * (β * D) := by
-            have hle1 : ((e₁.erase v).card : ℝ) ≤ (K : ℝ) := by
-              rw [← hH.unif e₁ he₁E]
-              exact_mod_cast Finset.card_le_card (Finset.erase_subset v e₁)
-            have hle2 : ((e₂.erase v).card : ℝ) ≤ (K : ℝ) := by
-              rw [← hH.unif e₂ he₂E]
-              exact_mod_cast Finset.card_le_card (Finset.erase_subset v e₂)
-            have hprod : ((e₁.erase v).card : ℝ) * ((e₂.erase v).card : ℝ) ≤ (K : ℝ) * (K : ℝ) :=
-              mul_le_mul hle1 hle2 (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-            exact mul_le_mul_of_nonneg_right hprod (by positivity)
-          _ = (K : ℝ) ^ 2 * β * D := by ring
+    · have hsub := one_sub_pow_union_sub_add_le hp0 hp1 (F e₁) (F e₂)
+      have hinter_card : ((F e₁ ∩ F e₂).card : ℝ) ≤ (K : ℝ) ^ 2 * β * D :=
+        card_inter_incE_sdiff_incV_le hH (by linarith) hβ he₁E he₂E hdisj
       calc
         (1 - p) ^ (F e₁ ∪ F e₂).card - (1 - p) ^ ((F e₁).card + (F e₂).card)
             ≤ ((F e₁ ∩ F e₂).card : ℝ) * p := hsub
         _ ≤ ((K : ℝ) ^ 2 * β * D) * (ε / D) := mul_le_mul_of_nonneg_right hinter_card hp0
         _ = (K : ℝ) ^ 2 * β * ε := by field_simp [hDne]
-    · have h0 : 0 ≤ 1 - p := by linarith
-      have h1 : 1 - p ≤ 1 := by linarith
-      have ha : (1 - p) ^ (F e₁ ∪ F e₂).card ≤ 1 := pow_le_one₀ h0 h1
-      have hb : 0 ≤ (1 - p) ^ ((F e₁).card + (F e₂).card) := pow_nonneg h0 _
-      linarith
-  have hbad_count : ∀ e₁ ∈ I,
-      ((I.filter (fun e₂ => ¬ Disjoint (e₁.erase v) (e₂.erase v))).card : ℝ) ≤
-        (K : ℝ) * β * D := by
-    intro e₁ he₁
-    have he₁E : e₁ ∈ E := hclean_sub (Finset.mem_filter.mp he₁).1
-    have hsub : I.filter (fun e₂ => ¬ Disjoint (e₁.erase v) (e₂.erase v)) ⊆
-        (e₁.erase v).biUnion (fun u => incV E u ∩ incV E v) := by
-      intro e₂ he₂
-      rw [Finset.mem_filter] at he₂
-      rcases not_disjoint_iff_exists.mp he₂.2 with ⟨u, hu₁, hu₂⟩
-      have he₂m := Finset.mem_filter.mp he₂.1
-      refine Finset.mem_biUnion.mpr ⟨u, hu₁, ?_⟩
-      exact Finset.mem_inter.mpr
-        ⟨Finset.mem_filter.mpr ⟨hclean_sub he₂m.1, Finset.mem_of_mem_erase hu₂⟩,
-         Finset.mem_filter.mpr ⟨hclean_sub he₂m.1, he₂m.2⟩⟩
-    have h1 : ((I.filter (fun e₂ => ¬ Disjoint (e₁.erase v) (e₂.erase v))).card : ℝ) ≤
-        ∑ u ∈ e₁.erase v, ((incV E u ∩ incV E v).card : ℝ) := by
-      exact_mod_cast (Finset.card_le_card hsub).trans Finset.card_biUnion_le
-    calc
-      ((I.filter (fun e₂ => ¬ Disjoint (e₁.erase v) (e₂.erase v))).card : ℝ)
-          ≤ ∑ _u ∈ e₁.erase v, (β * D) := by
-            refine h1.trans (Finset.sum_le_sum fun u hu => ?_)
-            rw [incV_inter_eq]
-            exact hH.codeg_le u (hH.sub e₁ he₁E (Finset.mem_of_mem_erase hu)) v hv
-              (Finset.ne_of_mem_erase hu)
-      _ = ((e₁.erase v).card : ℝ) * (β * D) := by rw [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ (K : ℝ) * (β * D) := by
-        apply mul_le_mul_of_nonneg_right _ (by positivity)
-        rw [← hH.unif e₁ he₁E]
-        exact_mod_cast Finset.card_le_card (Finset.erase_subset v e₁)
-      _ = (K : ℝ) * β * D := by ring
+    · exact one_sub_pow_sub_le_one hp0 hp1 _ _
   have hsum_le :
       ∑ e₁ ∈ I, ∑ e₂ ∈ I,
         ((1 - p) ^ (F e₁ ∪ F e₂).card - (1 - p) ^ ((F e₁).card + (F e₂).card)) ≤
       ∑ e₁ ∈ I, ((I.card : ℝ) * ((K : ℝ) ^ 2 * β * ε) +
-        ((I.filter (fun e₂ => ¬ Disjoint (e₁.erase v) (e₂.erase v))).card : ℝ)) := by
-    refine Finset.sum_le_sum fun e₁ he₁ => ?_
-    have hpt : ∀ e₂ ∈ I,
-        (1 - p) ^ (F e₁ ∪ F e₂).card - (1 - p) ^ ((F e₁).card + (F e₂).card) ≤
-          (K : ℝ) ^ 2 * β * ε + if ¬ Disjoint (e₁.erase v) (e₂.erase v) then 1 else 0 := by
-      intro e₂ he₂
-      have ht := hterm e₁ he₁ e₂ he₂
-      by_cases h : Disjoint (e₁.erase v) (e₂.erase v)
-      · simp only [h, ↓reduceIte, not_true_eq_false] at ht ⊢
-        linarith
-      · simp only [h, ↓reduceIte, not_false_eq_true] at ht ⊢
-        linarith [show (0 : ℝ) ≤ (K : ℝ) ^ 2 * β * ε by positivity]
-    calc
-      ∑ e₂ ∈ I, ((1 - p) ^ (F e₁ ∪ F e₂).card - (1 - p) ^ ((F e₁).card + (F e₂).card))
-          ≤ ∑ e₂ ∈ I, ((K : ℝ) ^ 2 * β * ε +
-              if ¬ Disjoint (e₁.erase v) (e₂.erase v) then (1 : ℝ) else 0) :=
-        Finset.sum_le_sum hpt
-      _ = (I.card : ℝ) * ((K : ℝ) ^ 2 * β * ε) +
-            ((I.filter (fun e₂ => ¬ Disjoint (e₁.erase v) (e₂.erase v))).card : ℝ) := by
-        rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, Finset.sum_boole]
+        ((I.filter (fun e₂ => ¬ Disjoint (e₁.erase v) (e₂.erase v))).card : ℝ)) :=
+    Finset.sum_le_sum fun e₁ he₁ =>
+      sum_le_card_mul_add_filter_not I (fun e₂ => Disjoint (e₁.erase v) (e₂.erase v))
+        (by positivity) (fun e₂ he₂ => hterm e₁ he₁ e₂ he₂)
   calc
     ∑ e₁ ∈ I, ∑ e₂ ∈ I,
         ((1 - p) ^ (F e₁ ∪ F e₂).card - (1 - p) ^ ((F e₁).card + (F e₂).card))
@@ -1146,7 +1462,9 @@ private lemma nibble_var_Xv_le {α : Type*} [DecidableEq α]
           refine hsum_le.trans (Finset.sum_le_sum fun e₁ he₁ => ?_)
           have h1 : (I.card : ℝ) * ((K : ℝ) ^ 2 * β * ε) ≤ D * ((K : ℝ) ^ 2 * β * ε) :=
             mul_le_mul_of_nonneg_right hI_le (by positivity)
-          linarith [hbad_count e₁ he₁]
+          have hbad := card_filter_not_disjoint_erase_le hH (by linarith) hβ hv hsubI
+            (hclean_sub (Finset.mem_filter.mp he₁).1)
+          linarith
     _ = (I.card : ℝ) * (D * ((K : ℝ) ^ 2 * β * ε) + (K : ℝ) * β * D) := by
       rw [Finset.sum_const, nsmul_eq_mul]
     _ ≤ D * (D * ((K : ℝ) ^ 2 * β * ε) + (K : ℝ) * β * D) := by
@@ -1166,7 +1484,161 @@ private lemma nibble_var_Xv_le {α : Type*} [DecidableEq α]
       have h4 : 2 * (K : ℝ) ^ 2 * (β * D ^ 2) = 2 * (K : ℝ) ^ 2 * β * D ^ 2 := by ring
       linarith
 
-private lemma nibble_expect_bad_le {α : Type*} [DecidableEq α]
+/-- Expected surviving clean degree upper bound for a vertex `v ∈ V` after a `Bernoulli(ε / D)`
+nibble step. -/
+lemma nibble_expect_deg_surviving_le {α : Type*} [DecidableEq α]
+    {V : Finset α} {E : Finset (Finset α)} {K : ℕ} {D γ β ε α_def σ : ℝ}
+    (hH : GoodHypergraph V E K D γ β) (hK : 2 ≤ K)
+    (hD : 1 ≤ D) (hβ : 0 ≤ β) (hε0 : 0 < ε) (hε1 : ε ≤ 1)
+    (hα : 0 < α_def) (hσ1 : σ ≤ 1 / 4)
+    (hξ : (((K : ℝ) - 1) * α_def + (K : ℝ) ^ 2 * β) * ε ≤ σ / 4)
+    {v : α} (hv : v ∈ V) :
+    let p := ε / D
+    let E_clean := E.filter (fun e => ∀ u ∈ e, (1 - α_def) * D ≤ (deg E u : ℝ))
+    let I := E_clean.filter (fun e => v ∈ e)
+    let D' := (1 + σ) * D * Real.exp (-((K : ℝ) - 1) * ε)
+    let Δ := (σ / 2) * D * Real.exp (-((K : ℝ) - 1) * ε)
+    ∑ e ∈ I, (1 - p) ^ (incE E e \ incV E v).card ≤ D' - Δ := by
+  intro p E_clean I D' Δ
+  have hDne : D ≠ 0 := by linarith
+  have hK1 : (1 : ℝ) ≤ (K : ℝ) := by exact_mod_cast (by omega : 1 ≤ K)
+  have hp0 : 0 ≤ p := by positivity
+  have hp1 : p ≤ 1 := by
+    rw [div_le_one (by linarith)]
+    linarith
+  let cF := ((K : ℝ) - 1) * (1 - α_def) - (K : ℝ) ^ 2 * β
+  let ξ := (((K : ℝ) - 1) * α_def + (K : ℝ) ^ 2 * β) * ε
+  have hξ0 : 0 ≤ ξ :=
+    mul_nonneg (add_nonneg (mul_nonneg (by linarith) hα.le) (mul_nonneg (sq_nonneg _) hβ)) hε0.le
+  have hξ_le : ξ ≤ σ / 4 := hξ
+  have hξ_half : ξ ≤ 1 / 2 := by linarith
+  have hexp_ξ : Real.exp ξ ≤ 1 + σ / 2 := by
+    have := exp_le_one_add_two_mul hξ0 hξ_half
+    linarith
+  have hterm_μ : ∀ e ∈ I, (1 - p) ^ (incE E e \ incV E v).card ≤ Real.exp (-cF * ε) := by
+    intro e he
+    have hem := Finset.mem_filter.mp he
+    have hec := Finset.mem_filter.mp hem.1
+    have hFge := nibble_card_F_ge hH hK (by linarith) hβ hec.1 hem.2 hec.2
+    have hpow := one_sub_pow_le_exp hp1 (incE E e \ incV E v).card
+    refine hpow.trans (Real.exp_le_exp.mpr ?_)
+    have hmul : cF * ε ≤ ((incE E e \ incV E v).card : ℝ) * p := by
+      calc
+        cF * ε = (cF * D) * (ε / D) := by field_simp [hDne]
+        _ ≤ ((incE E e \ incV E v).card : ℝ) * p := mul_le_mul_of_nonneg_right hFge hp0
+    linarith
+  have hI_le : (I.card : ℝ) ≤ D := by
+    have hsub : I ⊆ incV E v := fun e he =>
+      Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp (Finset.mem_filter.mp he).1).1,
+        (Finset.mem_filter.mp he).2⟩
+    exact (by exact_mod_cast Finset.card_le_card hsub : (I.card : ℝ) ≤ (deg E v : ℝ)).trans
+      (hH.deg_le v hv)
+  have hμ1 : ∑ e ∈ I, (1 - p) ^ (incE E e \ incV E v).card ≤ D * Real.exp (-cF * ε) := by
+    calc
+      ∑ e ∈ I, (1 - p) ^ (incE E e \ incV E v).card
+          ≤ ∑ _e ∈ I, Real.exp (-cF * ε) := Finset.sum_le_sum hterm_μ
+      _ = (I.card : ℝ) * Real.exp (-cF * ε) := by rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ D * Real.exp (-cF * ε) :=
+        mul_le_mul_of_nonneg_right hI_le (Real.exp_pos _).le
+  have hsplit : -cF * ε = -((K : ℝ) - 1) * ε + ξ := by dsimp only [cF, ξ]; ring
+  rw [hsplit, Real.exp_add] at hμ1
+  have hμ2 : D * (Real.exp (-((K : ℝ) - 1) * ε) * Real.exp ξ) ≤
+      D * (Real.exp (-((K : ℝ) - 1) * ε) * (1 + σ / 2)) := by
+    apply mul_le_mul_of_nonneg_left _ (by linarith)
+    exact mul_le_mul_of_nonneg_left hexp_ξ (Real.exp_pos _).le
+  have hEq : D * (Real.exp (-((K : ℝ) - 1) * ε) * (1 + σ / 2)) = D' - Δ := by
+    dsimp only [D', Δ]; ring
+  linarith
+
+/-- Per-vertex Chebyshev upper bound on the probability that an uncovered vertex `v ∈ V`
+has surviving clean degree strictly exceeding `D'` after a `Bernoulli(ε / D)` nibble step. -/
+lemma nibble_prob_bad_vertex_le {α : Type*} [DecidableEq α]
+    {V : Finset α} {E : Finset (Finset α)} {K : ℕ} {D γ β ε α_def σ : ℝ}
+    (hH : GoodHypergraph V E K D γ β) (hK : 2 ≤ K)
+    (hD : 1 ≤ D) (hβ : 0 ≤ β) (hε0 : 0 < ε) (hε1 : (K : ℝ) * ε ≤ 1 / 8)
+    (hα : 0 < α_def) (hσ0 : 0 < σ) (hσ1 : σ ≤ 1 / 4)
+    (hξ : (((K : ℝ) - 1) * α_def + (K : ℝ) ^ 2 * β) * ε ≤ σ / 4)
+    {v : α} (hv : v ∈ V) :
+    let p := ε / D
+    let E_clean := E.filter (fun e => ∀ u ∈ e, (1 - α_def) * D ≤ (deg E u : ℝ))
+    let D' := (1 + σ) * D * Real.exp (-((K : ℝ) - 1) * ε)
+    let B : Finset (Finset α) → Finset α := fun N =>
+      (V \ N.biUnion id).filter (fun u =>
+        D' < ((E_clean.filter (fun e => u ∈ e ∧ e ⊆ V \ N.biUnion id)).card : ℝ))
+    ∑ N ∈ E.powerset, bernWeight E p N * (if v ∈ B N then (1 : ℝ) else 0) ≤
+      16 * (K : ℝ) ^ 2 * β / σ ^ 2 := by
+  intro p E_clean D' B
+  have hDne : D ≠ 0 := by linarith
+  have hK1 : (1 : ℝ) ≤ (K : ℝ) := by exact_mod_cast (by omega : 1 ≤ K)
+  have hε_le1 : ε ≤ 1 := by nlinarith
+  have hp0 : 0 ≤ p := by positivity
+  have hp1 : p ≤ 1 := by
+    rw [div_le_one (by linarith)]
+    linarith
+  let I := E_clean.filter (fun e => v ∈ e)
+  let F : Finset α → Finset (Finset α) := fun e => incE E e \ incV E v
+  let μ := ∑ e ∈ I, (1 - p) ^ (F e).card
+  let Δ := (σ / 2) * D * Real.exp (-((K : ℝ) - 1) * ε)
+  have hΔpos : 0 < Δ := by positivity
+  have hμ_le : μ ≤ D' - Δ :=
+    nibble_expect_deg_surviving_le hH hK hD hβ hε0 hε_le1 hα hσ1 hξ hv
+  have hEclean : E_clean ⊆ E := Finset.filter_subset _ E
+  have hpt : ∀ N ∈ E.powerset,
+      (if v ∈ B N then (1 : ℝ) else 0) ≤
+        (((I.filter (fun e => Disjoint (F e) N)).card : ℝ) - μ) ^ 2 / Δ ^ 2 := by
+    intro N hN
+    have hNE : N ⊆ E := Finset.mem_powerset.mp hN
+    split_ifs with hvB
+    · have hvBm := Finset.mem_filter.mp hvB
+      have hdeg_gt : D' < ((E_clean.filter (fun e => v ∈ e ∧ e ⊆ V \ N.biUnion id)).card : ℝ) :=
+        hvBm.2
+      have hfilt_eq : E_clean.filter (fun e => v ∈ e ∧ e ⊆ V \ N.biUnion id) =
+          I.filter (fun e => Disjoint (F e) N) :=
+        filter_incV_subset_sdiff_biUnion_eq hH.sub hEclean hNE hvBm.1
+      rw [hfilt_eq] at hdeg_gt
+      have hgap : Δ ≤ ((I.filter (fun e => Disjoint (F e) N)).card : ℝ) - μ := by linarith
+      rw [le_div_iff₀ (sq_pos_of_pos hΔpos), one_mul]
+      nlinarith
+    · positivity
+  have hvar := nibble_var_Xv_le hH hEclean hD hβ hε0 hε_le1 hv
+  have hE_le :
+      ∑ N ∈ E.powerset, bernWeight E p N * (if v ∈ B N then (1 : ℝ) else 0) ≤
+        (2 * (K : ℝ) ^ 2 * β * D ^ 2) / Δ ^ 2 := by
+    calc
+      ∑ N ∈ E.powerset, bernWeight E p N * (if v ∈ B N then (1 : ℝ) else 0)
+          ≤ ∑ N ∈ E.powerset, bernWeight E p N *
+              ((((I.filter (fun e => Disjoint (F e) N)).card : ℝ) - μ) ^ 2 / Δ ^ 2) :=
+        Finset.sum_le_sum fun N hN =>
+          mul_le_mul_of_nonneg_left (hpt N hN) (bernWeight_nonneg hp0 hp1)
+      _ = (∑ N ∈ E.powerset, bernWeight E p N *
+            (((I.filter (fun e => Disjoint (F e) N)).card : ℝ) - μ) ^ 2) / Δ ^ 2 :=
+        sum_bernWeight_div E p _ _
+      _ ≤ (2 * (K : ℝ) ^ 2 * β * D ^ 2) / Δ ^ 2 :=
+        div_le_div_of_nonneg_right hvar (sq_nonneg Δ)
+  have hexp_bound : Real.exp (2 * ((K : ℝ) - 1) * ε) ≤ 2 := by
+    have hx0 : 0 ≤ 2 * ((K : ℝ) - 1) * ε := by nlinarith
+    have hx1 : 2 * ((K : ℝ) - 1) * ε ≤ 1 / 2 := by nlinarith
+    linarith [exp_le_one_add_two_mul hx0 hx1]
+  have hΔeq :
+      (2 * (K : ℝ) ^ 2 * β * D ^ 2) / Δ ^ 2 =
+        (8 * (K : ℝ) ^ 2 * β / σ ^ 2) * Real.exp (2 * ((K : ℝ) - 1) * ε) := by
+    dsimp only [Δ]
+    have hσne : σ ≠ 0 := by linarith
+    have hesq : (Real.exp (-((K : ℝ) - 1) * ε)) ^ 2 = Real.exp (-(2 * ((K : ℝ) - 1) * ε)) := by
+      rw [sq, ← Real.exp_add]; ring_nf
+    rw [mul_pow, mul_pow, hesq, Real.exp_neg]
+    field_simp [hDne, hσne]
+    ring
+  calc
+    ∑ N ∈ E.powerset, bernWeight E p N * (if v ∈ B N then (1 : ℝ) else 0)
+        ≤ (2 * (K : ℝ) ^ 2 * β * D ^ 2) / Δ ^ 2 := hE_le
+    _ = (8 * (K : ℝ) ^ 2 * β / σ ^ 2) * Real.exp (2 * ((K : ℝ) - 1) * ε) := hΔeq
+    _ ≤ (8 * (K : ℝ) ^ 2 * β / σ ^ 2) * 2 :=
+      mul_le_mul_of_nonneg_left hexp_bound (by positivity)
+    _ = 16 * (K : ℝ) ^ 2 * β / σ ^ 2 := by ring
+
+/-- Expected number of over-degree bad vertices `B(N)` after a `Bernoulli(ε / D)` nibble step. -/
+lemma nibble_expect_bad_le {α : Type*} [DecidableEq α]
     {V : Finset α} {E : Finset (Finset α)} {K : ℕ} {D γ β ε α_def σ : ℝ}
     (hH : GoodHypergraph V E K D γ β) (hK : 2 ≤ K)
     (hD : 1 ≤ D) (hβ : 0 ≤ β) (hε0 : 0 < ε) (hε1 : (K : ℝ) * ε ≤ 1 / 8)
@@ -1181,13 +1653,6 @@ private lemma nibble_expect_bad_le {α : Type*} [DecidableEq α]
     ∑ N ∈ E.powerset, bernWeight E p N * ((B N).card : ℝ) ≤
       (16 * (K : ℝ) ^ 2 * β / σ ^ 2) * (V.card : ℝ) := by
   intro p E_clean D' B
-  have hDne : D ≠ 0 := by linarith
-  have hK1 : (1 : ℝ) ≤ (K : ℝ) := by exact_mod_cast (by omega : 1 ≤ K)
-  have hε_le1 : ε ≤ 1 := by nlinarith
-  have hp0 : 0 ≤ p := by positivity
-  have hp1 : p ≤ 1 := by
-    rw [div_le_one (by linarith)]
-    linarith
   have hB_card : ∀ N, ((B N).card : ℝ) = ∑ v ∈ V, if v ∈ B N then (1 : ℝ) else 0 := by
     intro N
     rw [Finset.sum_boole]
@@ -1202,192 +1667,18 @@ private lemma nibble_expect_bad_le {α : Type*} [DecidableEq α]
     exact congrArg (fun s : Finset α => (s.card : ℝ)) hset
   simp_rw [hB_card, Finset.mul_sum]
   rw [Finset.sum_comm]
-  have hper_v : ∀ v ∈ V,
-      ∑ N ∈ E.powerset, bernWeight E p N * (if v ∈ B N then (1 : ℝ) else 0) ≤
-        16 * (K : ℝ) ^ 2 * β / σ ^ 2 := by
-    intro v hv
-    let I := E_clean.filter (fun e => v ∈ e)
-    let F : Finset α → Finset (Finset α) := fun e => incE E e \ incV E v
-    let μ := ∑ e ∈ I, (1 - p) ^ (F e).card
-    let Δ := (σ / 2) * D * Real.exp (-((K : ℝ) - 1) * ε)
-    have hΔpos : 0 < Δ := by positivity
-    have hμ_le : μ ≤ D' - Δ := by
-      let cF := ((K : ℝ) - 1) * (1 - α_def) - (K : ℝ) ^ 2 * β
-      let ξ := (((K : ℝ) - 1) * α_def + (K : ℝ) ^ 2 * β) * ε
-      have hξ0 : 0 ≤ ξ := by positivity
-      have hξ_half : ξ ≤ 1 / 2 := by linarith
-      have hexp_ξ : Real.exp ξ ≤ 1 + σ / 2 := by
-        have := exp_le_one_add_two_mul hξ0 hξ_half
-        linarith
-      have hterm_μ : ∀ e ∈ I, (1 - p) ^ (F e).card ≤ Real.exp (-cF * ε) := by
-        intro e he
-        have hem := Finset.mem_filter.mp he
-        have hec := Finset.mem_filter.mp hem.1
-        have hFge := nibble_card_F_ge hH hK (by linarith) hβ hec.1 hem.2 hec.2
-        have hpow := one_sub_pow_le_exp hp1 (F e).card
-        refine hpow.trans (Real.exp_le_exp.mpr ?_)
-        have hmul : cF * ε ≤ ((F e).card : ℝ) * p := by
-          calc
-            cF * ε = (cF * D) * (ε / D) := by field_simp [hDne]
-            _ ≤ ((F e).card : ℝ) * p := mul_le_mul_of_nonneg_right hFge hp0
-        linarith
-      have hI_le : (I.card : ℝ) ≤ D := by
-        have hsub : I ⊆ incV E v := fun e he =>
-          Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp (Finset.mem_filter.mp he).1).1,
-            (Finset.mem_filter.mp he).2⟩
-        exact (by exact_mod_cast Finset.card_le_card hsub : (I.card : ℝ) ≤ (deg E v : ℝ)).trans
-          (hH.deg_le v hv)
-      have hμ1 : μ ≤ D * Real.exp (-cF * ε) := by
-        calc
-          μ ≤ ∑ _e ∈ I, Real.exp (-cF * ε) := Finset.sum_le_sum hterm_μ
-          _ = (I.card : ℝ) * Real.exp (-cF * ε) := by rw [Finset.sum_const, nsmul_eq_mul]
-          _ ≤ D * Real.exp (-cF * ε) :=
-            mul_le_mul_of_nonneg_right hI_le (Real.exp_pos _).le
-      have hsplit : -cF * ε = -((K : ℝ) - 1) * ε + ξ := by dsimp only [cF, ξ]; ring
-      rw [hsplit, Real.exp_add] at hμ1
-      have hμ2 : D * (Real.exp (-((K : ℝ) - 1) * ε) * Real.exp ξ) ≤
-          D * (Real.exp (-((K : ℝ) - 1) * ε) * (1 + σ / 2)) := by
-        apply mul_le_mul_of_nonneg_left _ (by linarith)
-        exact mul_le_mul_of_nonneg_left hexp_ξ (Real.exp_pos _).le
-      have hEq : D * (Real.exp (-((K : ℝ) - 1) * ε) * (1 + σ / 2)) = D' - Δ := by
-        dsimp only [D', Δ]; ring
-      linarith
-    have hpt : ∀ N ∈ E.powerset,
-        (if v ∈ B N then (1 : ℝ) else 0) ≤
-          (((I.filter (fun e => Disjoint (F e) N)).card : ℝ) - μ) ^ 2 / Δ ^ 2 := by
-      intro N hN
-      have hNE : N ⊆ E := Finset.mem_powerset.mp hN
-      split_ifs with hvB
-      · have hvBm := Finset.mem_filter.mp hvB
-        have hv_uncov : v ∈ V \ N.biUnion id := hvBm.1
-        have hdeg_gt : D' < ((E_clean.filter (fun e => v ∈ e ∧ e ⊆ V \ N.biUnion id)).card : ℝ) :=
-          hvBm.2
-        have hfilt_eq : E_clean.filter (fun e => v ∈ e ∧ e ⊆ V \ N.biUnion id) =
-            I.filter (fun e => Disjoint (F e) N) := by
-          ext e
-          simp only [I, F, Finset.mem_filter]
-          constructor
-          · rintro ⟨hec, hve, hesub⟩
-            refine ⟨⟨hec, hve⟩, ?_⟩
-            rw [Finset.disjoint_left]
-            intro f hf hfN
-            have hfinc := (Finset.mem_sdiff.mp hf).1
-            rcases not_disjoint_iff_exists.mp (Finset.mem_filter.mp hfinc).2 with ⟨u, hue, huf⟩
-            have hu_uncov := hesub hue
-            exact (Finset.mem_sdiff.mp hu_uncov).2 (Finset.mem_biUnion.mpr ⟨f, hfN, huf⟩)
-          · rintro ⟨⟨hec, hve⟩, hdisj⟩
-            refine ⟨hec, hve, ?_⟩
-            have heE : e ∈ E := (Finset.mem_filter.mp hec).1
-            intro u hue
-            refine Finset.mem_sdiff.mpr ⟨hH.sub e heE hue, ?_⟩
-            intro hu_cov
-            rcases Finset.mem_biUnion.mp hu_cov with ⟨f, hfN, huf⟩
-            by_cases hvf : v ∈ f
-            · exact (Finset.mem_sdiff.mp hv_uncov).2 (Finset.mem_biUnion.mpr ⟨f, hfN, hvf⟩)
-            · have hfF : f ∈ incE E e \ incV E v := by
-                rw [Finset.mem_sdiff, incE, incV, Finset.mem_filter, Finset.mem_filter]
-                exact ⟨⟨hNE hfN, not_disjoint_iff_exists.mpr ⟨u, hue, huf⟩⟩, fun h => hvf h.2⟩
-              exact Finset.disjoint_left.mp hdisj hfF hfN
-        rw [hfilt_eq] at hdeg_gt
-        have hgap : Δ ≤ ((I.filter (fun e => Disjoint (F e) N)).card : ℝ) - μ := by linarith
-        rw [le_div_iff₀ (sq_pos_of_pos hΔpos), one_mul]
-        nlinarith
-      · positivity
-    have hEclean_sub : E_clean ⊆ E := Finset.filter_subset _ E
-    have hvar := nibble_var_Xv_le hH hEclean_sub hD hβ hε0 hε_le1 hv
-    have hE_le :
-        ∑ N ∈ E.powerset, bernWeight E p N * (if v ∈ B N then (1 : ℝ) else 0) ≤
-          (2 * (K : ℝ) ^ 2 * β * D ^ 2) / Δ ^ 2 := by
-      calc
-        ∑ N ∈ E.powerset, bernWeight E p N * (if v ∈ B N then (1 : ℝ) else 0)
-            ≤ ∑ N ∈ E.powerset, bernWeight E p N *
-                ((((I.filter (fun e => Disjoint (F e) N)).card : ℝ) - μ) ^ 2 / Δ ^ 2) :=
-          Finset.sum_le_sum fun N hN =>
-            mul_le_mul_of_nonneg_left (hpt N hN) (bernWeight_nonneg hp0 hp1)
-        _ = (∑ N ∈ E.powerset, bernWeight E p N *
-              (((I.filter (fun e => Disjoint (F e) N)).card : ℝ) - μ) ^ 2) / Δ ^ 2 := by
-          rw [Finset.sum_div]
-          refine Finset.sum_congr rfl fun N _ => by ring
-        _ ≤ (2 * (K : ℝ) ^ 2 * β * D ^ 2) / Δ ^ 2 :=
-          div_le_div_of_nonneg_right hvar (sq_nonneg Δ)
-    have hexp_bound : Real.exp (2 * ((K : ℝ) - 1) * ε) ≤ 2 := by
-      have hx0 : 0 ≤ 2 * ((K : ℝ) - 1) * ε := by nlinarith
-      have hx1 : 2 * ((K : ℝ) - 1) * ε ≤ 1 / 2 := by nlinarith
-      linarith [exp_le_one_add_two_mul hx0 hx1]
-    have hΔeq :
-        (2 * (K : ℝ) ^ 2 * β * D ^ 2) / Δ ^ 2 =
-          (8 * (K : ℝ) ^ 2 * β / σ ^ 2) * Real.exp (2 * ((K : ℝ) - 1) * ε) := by
-      dsimp only [Δ]
-      have hσne : σ ≠ 0 := by linarith
-      have hesq : (Real.exp (-((K : ℝ) - 1) * ε)) ^ 2 = Real.exp (-(2 * ((K : ℝ) - 1) * ε)) := by
-        rw [sq, ← Real.exp_add]; ring_nf
-      rw [mul_pow, mul_pow, hesq, Real.exp_neg]
-      field_simp [hDne, hσne]
-      ring
-    calc
-      ∑ N ∈ E.powerset, bernWeight E p N * (if v ∈ B N then (1 : ℝ) else 0)
-          ≤ (2 * (K : ℝ) ^ 2 * β * D ^ 2) / Δ ^ 2 := hE_le
-      _ = (8 * (K : ℝ) ^ 2 * β / σ ^ 2) * Real.exp (2 * ((K : ℝ) - 1) * ε) := hΔeq
-      _ ≤ (8 * (K : ℝ) ^ 2 * β / σ ^ 2) * 2 :=
-        mul_le_mul_of_nonneg_left hexp_bound (by positivity)
-      _ = 16 * (K : ℝ) ^ 2 * β / σ ^ 2 := by ring
   calc
     ∑ v ∈ V, ∑ N ∈ E.powerset, bernWeight E p N * (if v ∈ B N then (1 : ℝ) else 0)
-        ≤ ∑ _v ∈ V, (16 * (K : ℝ) ^ 2 * β / σ ^ 2) := Finset.sum_le_sum hper_v
+        ≤ ∑ _v ∈ V, (16 * (K : ℝ) ^ 2 * β / σ ^ 2) :=
+          Finset.sum_le_sum fun v hv =>
+            nibble_prob_bad_vertex_le hH hK hD hβ hε0 hε1 hα hσ0 hσ1 hξ hv
     _ = (16 * (K : ℝ) ^ 2 * β / σ ^ 2) * (V.card : ℝ) := by
       rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
-
-/-- Reusable hypergraph uncovered-vertex equivalence:
-for any sub-family `N ⊆ E`, the uncovered vertices `V \ N.biUnion id` are precisely those
-vertices `v ∈ V` whose incident edge set `incV E v` is disjoint from `N`. -/
-private lemma sdiff_biUnion_eq_filter_disjoint_incV {α : Type*} [DecidableEq α]
-    (V : Finset α) (E N : Finset (Finset α)) (hNE : N ⊆ E) :
-    V \ N.biUnion id = V.filter (fun v => Disjoint (incV E v) N) := by
-  ext v
-  rw [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_biUnion]
-  constructor
-  · rintro ⟨hv, hnot⟩
-    refine ⟨hv, Finset.disjoint_left.mpr ?_⟩
-    intro e he heN
-    exact hnot ⟨e, heN, (Finset.mem_filter.mp he).2⟩
-  · rintro ⟨hv, hdisj⟩
-    refine ⟨hv, ?_⟩
-    rintro ⟨e, heN, hve⟩
-    exact Finset.disjoint_left.mp hdisj (Finset.mem_filter.mpr ⟨hNE heN, hve⟩) heN
-
-/-- Reusable hypergraph surviving-edge equivalence:
-for any `E_clean ⊆ E` and sub-family `N ⊆ E` of a hypergraph on `V`, an edge `e ∈ E_clean`
-lies inside `V \ N.biUnion id` if and only if its incident edge set `incE E e` is disjoint
-from `N`. -/
-private lemma filter_subset_sdiff_biUnion_eq_disjoint_incE {α : Type*} [DecidableEq α]
-    {V : Finset α} {E E_clean N : Finset (Finset α)}
-    (hsub : ∀ e ∈ E, e ⊆ V) (hclean : E_clean ⊆ E) (hNE : N ⊆ E) :
-    E_clean.filter (fun e => e ⊆ V \ N.biUnion id) =
-      E_clean.filter (fun e => Disjoint (incE E e) N) := by
-  ext e
-  simp only [Finset.mem_filter]
-  constructor
-  · rintro ⟨hec, hesub⟩
-    refine ⟨hec, ?_⟩
-    rw [Finset.disjoint_left]
-    intro f hf hfN
-    rcases not_disjoint_iff_exists.mp (Finset.mem_filter.mp hf).2 with ⟨u, hue, huf⟩
-    exact (Finset.mem_sdiff.mp (hesub hue)).2 (Finset.mem_biUnion.mpr ⟨f, hfN, huf⟩)
-  · rintro ⟨hec, hdisj⟩
-    refine ⟨hec, ?_⟩
-    have heE : e ∈ E := hclean hec
-    intro u hue
-    refine Finset.mem_sdiff.mpr ⟨hsub e heE hue, ?_⟩
-    intro hu_cov
-    rcases Finset.mem_biUnion.mp hu_cov with ⟨f, hfN, huf⟩
-    have hfinc : f ∈ incE E e := Finset.mem_filter.mpr
-      ⟨hNE hfN, not_disjoint_iff_exists.mpr ⟨u, hue, huf⟩⟩
-    exact Finset.disjoint_left.mp hdisj hfinc hfN
 
 /-- Reusable hypergraph degree-defect cleanup bound:
 removing all edges incident to vertices with degree `< (1 - α_def) * D` from a `GoodHypergraph`
 preserves at least `(1 - γ * (1 + K / α_def)) * D * |V| / K` clean edges. -/
-private lemma nibble_clean_edges_lower_bound {α : Type*} [DecidableEq α]
+lemma nibble_clean_edges_lower_bound {α : Type*} [DecidableEq α]
     {V : Finset α} {E : Finset (Finset α)} {K : ℕ} {D γ β α_def : ℝ}
     (hH : GoodHypergraph V E K D γ β) (hD : 1 ≤ D) (hα : 0 < α_def) :
     let E_clean := E.filter (fun e => ∀ u ∈ e, (1 - α_def) * D ≤ (deg E u : ℝ))
@@ -1457,7 +1748,220 @@ private lemma nibble_clean_edges_lower_bound {α : Type*} [DecidableEq α]
     rw [← mul_add, hsplit]
   linarith [hH.edge_ge]
 
-private lemma nibble_expect_deficit_le {α : Type*} [DecidableEq α]
+/-- Lower bound on the expected surviving clean-edge incidence `E[K * |E_raw(N)|]`
+after a `Bernoulli(ε / D)` nibble step, before removing over-degree bad vertices. -/
+lemma nibble_expect_raw_edges_ge {α : Type*} [DecidableEq α]
+    {V : Finset α} {E : Finset (Finset α)} {K : ℕ} {D γ β ε α_def γ' : ℝ}
+    (hH : GoodHypergraph V E K D γ β)
+    (hD : 1 ≤ D) (hγ0 : 0 ≤ γ) (hε0 : 0 < ε) (hε1 : ε ≤ 1)
+    (hα : 0 < α_def) (hγ'1 : γ' ≤ 1 / 4)
+    (hγ_clean : γ * (1 + (K : ℝ) / α_def) ≤ γ' / 1000)
+    (hD_err : (K : ℝ) * ε ^ 2 / D ≤ γ' / 1000) :
+    let p := ε / D
+    let E_clean := E.filter (fun e => ∀ u ∈ e, (1 - α_def) * D ≤ (deg E u : ℝ))
+    let E_raw : Finset (Finset α) → Finset (Finset α) := fun N =>
+      E_clean.filter (fun e => e ⊆ V \ N.biUnion id)
+    (1 - 2 * γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ) ≤
+      ∑ N ∈ E.powerset, bernWeight E p N * ((K : ℝ) * ((E_raw N).card : ℝ)) := by
+  intro p E_clean E_raw
+  have hEclean : (1 - γ * (1 + (K : ℝ) / α_def)) * D * (V.card : ℝ) ≤
+      (K : ℝ) * (E_clean.card : ℝ) :=
+    nibble_clean_edges_lower_bound hH hD hα
+  have hraw_eq : ∀ N ∈ E.powerset,
+      E_raw N = E_clean.filter (fun e => Disjoint (incE E e) N) := fun N hN =>
+    filter_subset_sdiff_biUnion_eq_disjoint_incE hH.sub (Finset.filter_subset _ E)
+      (Finset.mem_powerset.mp hN)
+  have hsum_raw :
+      ∑ N ∈ E.powerset, bernWeight E p N * ((E_raw N).card : ℝ) =
+        ∑ e ∈ E_clean, (1 - p) ^ (incE E e).card := by
+    calc
+      ∑ N ∈ E.powerset, bernWeight E p N * ((E_raw N).card : ℝ)
+          = ∑ N ∈ E.powerset,
+              bernWeight E p N * ((E_clean.filter (fun e => Disjoint (incE E e) N)).card : ℝ) :=
+        Finset.sum_congr rfl fun N hN => by rw [hraw_eq N hN]
+      _ = ∑ e ∈ E_clean, (1 - p) ^ (incE E e).card :=
+        sum_bernWeight_card_disjoint E E_clean (incE E) p (fun e _ => Finset.filter_subset _ E)
+  have hfac0 : 0 ≤ 1 - (K : ℝ) * ε ^ 2 / D := by linarith
+  have hpt_raw : ∀ e ∈ E_clean,
+      Real.exp (-(K : ℝ) * ε) * (1 - (K : ℝ) * ε ^ 2 / D) ≤ (1 - p) ^ (incE E e).card := by
+    intro e hec
+    have heE : e ∈ E := (Finset.mem_filter.mp hec).1
+    exact exp_neg_mul_le_one_sub_div_pow hD hε0.le hε1 (card_incE_le hH heE) hfac0
+  have hsum_ge :
+      (E_clean.card : ℝ) * (Real.exp (-(K : ℝ) * ε) * (1 - (K : ℝ) * ε ^ 2 / D)) ≤
+        ∑ e ∈ E_clean, (1 - p) ^ (incE E e).card := by
+    calc
+      (E_clean.card : ℝ) * (Real.exp (-(K : ℝ) * ε) * (1 - (K : ℝ) * ε ^ 2 / D))
+          = ∑ _e ∈ E_clean, Real.exp (-(K : ℝ) * ε) * (1 - (K : ℝ) * ε ^ 2 / D) := by
+            rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ e ∈ E_clean, (1 - p) ^ (incE E e).card := Finset.sum_le_sum hpt_raw
+  have hprod_ge : (1 - 2 * γ' / 1000) ≤
+      (1 - γ * (1 + (K : ℝ) / α_def)) * (1 - (K : ℝ) * ε ^ 2 / D) := by
+    have ha : 0 ≤ γ * (1 + (K : ℝ) / α_def) := by positivity
+    have hb : 0 ≤ (K : ℝ) * ε ^ 2 / D := by positivity
+    nlinarith
+  have hLHS_eq :
+      ∑ N ∈ E.powerset, bernWeight E p N * ((K : ℝ) * ((E_raw N).card : ℝ)) =
+        (K : ℝ) * ∑ N ∈ E.powerset, bernWeight E p N * ((E_raw N).card : ℝ) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun N _ => by ring
+  rw [hLHS_eq, hsum_raw]
+  have hK0 : (0 : ℝ) ≤ (K : ℝ) := Nat.cast_nonneg K
+  have hexp0 : 0 ≤ Real.exp (-(K : ℝ) * ε) := (Real.exp_pos _).le
+  calc
+    (1 - 2 * γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ)
+        = (1 - 2 * γ' / 1000) * (D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ)) := by ring
+    _ ≤ ((1 - γ * (1 + (K : ℝ) / α_def)) * (1 - (K : ℝ) * ε ^ 2 / D)) *
+          (D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ)) :=
+      mul_le_mul_of_nonneg_right hprod_ge (by positivity)
+    _ = ((1 - γ * (1 + (K : ℝ) / α_def)) * D * (V.card : ℝ)) *
+          (Real.exp (-(K : ℝ) * ε) * (1 - (K : ℝ) * ε ^ 2 / D)) := by ring
+    _ ≤ ((K : ℝ) * (E_clean.card : ℝ)) *
+          (Real.exp (-(K : ℝ) * ε) * (1 - (K : ℝ) * ε ^ 2 / D)) :=
+      mul_le_mul_of_nonneg_right hEclean (mul_nonneg hexp0 hfac0)
+    _ = (K : ℝ) * ((E_clean.card : ℝ) *
+          (Real.exp (-(K : ℝ) * ε) * (1 - (K : ℝ) * ε ^ 2 / D))) := by ring
+    _ ≤ (K : ℝ) * ∑ e ∈ E_clean, (1 - p) ^ (incE E e).card :=
+      mul_le_mul_of_nonneg_left hsum_ge hK0
+
+/-- Lower bound on the expected surviving edge incidence `E[K * |E'(N)|]` after removing
+both covered vertices and over-degree bad vertices `B(N)`. -/
+lemma nibble_expect_surviving_edges_ge {α : Type*} [DecidableEq α]
+    {V : Finset α} {E : Finset (Finset α)} {K : ℕ} {D γ β ε α_def σ γ' : ℝ}
+    (hH : GoodHypergraph V E K D γ β) (hK : 2 ≤ K)
+    (hD : 1 ≤ D) (hγ0 : 0 ≤ γ) (hβ : 0 ≤ β)
+    (hε0 : 0 < ε) (hε1 : (K : ℝ) * ε ≤ 1 / 8)
+    (hα : 0 < α_def) (hσ0 : 0 < σ) (hσ1 : σ ≤ 1 / 4) (hγ'1 : γ' ≤ 1 / 4)
+    (hγ_clean : γ * (1 + (K : ℝ) / α_def) ≤ γ' / 1000)
+    (hD_err : (K : ℝ) * ε ^ 2 / D ≤ γ' / 1000)
+    (hξ : (((K : ℝ) - 1) * α_def + (K : ℝ) ^ 2 * β) * ε ≤ σ / 4)
+    (hB_err : 2 * (K : ℝ) * (16 * (K : ℝ) ^ 2 * β / σ ^ 2) ≤ γ' / 1000) :
+    let p := ε / D
+    let E_clean := E.filter (fun e => ∀ u ∈ e, (1 - α_def) * D ≤ (deg E u : ℝ))
+    let D' := (1 + σ) * D * Real.exp (-((K : ℝ) - 1) * ε)
+    let B : Finset (Finset α) → Finset α := fun N =>
+      (V \ N.biUnion id).filter (fun v =>
+        D' < ((E_clean.filter (fun e => v ∈ e ∧ e ⊆ V \ N.biUnion id)).card : ℝ))
+    let V' : Finset (Finset α) → Finset α := fun N => (V \ N.biUnion id) \ B N
+    let E' : Finset (Finset α) → Finset (Finset α) := fun N =>
+      E_clean.filter (fun e => e ⊆ V' N)
+    (1 - 3 * γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ) ≤
+      ∑ N ∈ E.powerset, bernWeight E p N * ((K : ℝ) * ((E' N).card : ℝ)) := by
+  intro p E_clean D' B V' E'
+  have hK1 : (1 : ℝ) ≤ (K : ℝ) := by exact_mod_cast (by omega : 1 ≤ K)
+  have hε_le1 : ε ≤ 1 := by nlinarith
+  have hp0 : 0 ≤ p := by positivity
+  have hp1 : p ≤ 1 := by
+    rw [div_le_one (by linarith)]
+    linarith
+  let E_raw : Finset (Finset α) → Finset (Finset α) := fun N =>
+    E_clean.filter (fun e => e ⊆ V \ N.biUnion id)
+  have hEraw :
+      (1 - 2 * γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ) ≤
+        ∑ N ∈ E.powerset, bernWeight E p N * ((K : ℝ) * ((E_raw N).card : ℝ)) :=
+    nibble_expect_raw_edges_ge hH hD hγ0 hε0 hε_le1 hα hγ'1 hγ_clean hD_err
+  have hloss : ∀ N, ((E_raw N).card : ℝ) - D * ((B N).card : ℝ) ≤ ((E' N).card : ℝ) := fun N =>
+    card_filter_subset_sdiff_ge (Finset.filter_subset _ E) Finset.sdiff_subset
+      (Finset.filter_subset _ _) hH.deg_le
+  have hEB : ∑ N ∈ E.powerset, bernWeight E p N * ((B N).card : ℝ) ≤
+      (16 * (K : ℝ) ^ 2 * β / σ ^ 2) * (V.card : ℝ) :=
+    nibble_expect_bad_le hH hK hD hβ hε0 hε1 hα hσ0 hσ1 hξ
+  have hsum1 :
+      (∑ N ∈ E.powerset, bernWeight E p N * ((K : ℝ) * ((E_raw N).card : ℝ))) -
+        (K : ℝ) * D * (∑ N ∈ E.powerset, bernWeight E p N * ((B N).card : ℝ)) ≤
+      ∑ N ∈ E.powerset, bernWeight E p N * ((K : ℝ) * ((E' N).card : ℝ)) := by
+    refine sum_bernWeight_sub_mul_le E p ((K : ℝ) * D) hp0 hp1 _ _ _ fun N _ => ?_
+    have h1 := mul_le_mul_of_nonneg_left (hloss N) (Nat.cast_nonneg (α := ℝ) K)
+    have hring : (K : ℝ) * (((E_raw N).card : ℝ) - D * ((B N).card : ℝ)) =
+        (K : ℝ) * ((E_raw N).card : ℝ) - (K : ℝ) * D * ((B N).card : ℝ) := by ring
+    linarith
+  have hBterm :
+      (K : ℝ) * D * ((16 * (K : ℝ) ^ 2 * β / σ ^ 2) * (V.card : ℝ)) ≤
+        (γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ) := by
+    have hab := mul_le_mul_exp_neg_of_two_mul_le
+      (a := (K : ℝ) * (16 * (K : ℝ) ^ 2 * β / σ ^ 2)) (b := γ' / 1000)
+      (x := (K : ℝ) * ε) (y := D * (V.card : ℝ))
+      (by positivity) (by positivity) hε1 (by positivity) (by rw [← mul_assoc]; exact hB_err)
+    have hL : (K : ℝ) * (16 * (K : ℝ) ^ 2 * β / σ ^ 2) * (D * (V.card : ℝ)) =
+        (K : ℝ) * D * ((16 * (K : ℝ) ^ 2 * β / σ ^ 2) * (V.card : ℝ)) := by ring
+    have hR : (γ' / 1000) * Real.exp (-((K : ℝ) * ε)) * (D * (V.card : ℝ)) =
+        (γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ) := by
+      rw [show -((K : ℝ) * ε) = -(K : ℝ) * ε by ring]; ring
+    linarith
+  have hKD0 : 0 ≤ (K : ℝ) * D := by positivity
+  have hEBmul := mul_le_mul_of_nonneg_left hEB hKD0
+  have hring : (1 - 2 * γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ) -
+      (γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ) =
+      (1 - 3 * γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ) := by ring
+  linarith
+
+/-- Upper bound on the expected cardinality of any residual vertex subset `V'(N) ⊆ V \ N.biUnion id`
+after a `Bernoulli(ε / D)` nibble step. -/
+lemma nibble_expect_residual_vertices_le {α : Type*} [DecidableEq α]
+    {V : Finset α} {E : Finset (Finset α)} {K : ℕ} {D γ β ε : ℝ}
+    (hH : GoodHypergraph V E K D γ β)
+    (hD : 1 ≤ D) (hε0 : 0 < ε) (hε1 : ε ≤ 1 / 2)
+    (V' : Finset (Finset α) → Finset α)
+    (hV'_sub : ∀ N ∈ E.powerset, V' N ⊆ V \ N.biUnion id) :
+    let p := ε / D
+    ∑ N ∈ E.powerset, bernWeight E p N * ((V' N).card : ℝ) ≤
+      Real.exp (-ε) * (1 + 2 * ε * γ) * (V.card : ℝ) := by
+  intro p
+  have hp0 : 0 ≤ p := by positivity
+  have hp1 : p ≤ 1 := by rw [div_le_one (by linarith)]; linarith
+  calc
+    ∑ N ∈ E.powerset, bernWeight E p N * ((V' N).card : ℝ)
+        ≤ ∑ N ∈ E.powerset, bernWeight E p N * ((V \ N.biUnion id).card : ℝ) :=
+      Finset.sum_le_sum fun N hN =>
+        mul_le_mul_of_nonneg_left (by exact_mod_cast Finset.card_le_card (hV'_sub N hN))
+          (bernWeight_nonneg hp0 hp1)
+    _ = ∑ N ∈ E.powerset, bernWeight E p N * ((V.filter (fun v => Disjoint (incV E v) N)).card : ℝ) :=
+      Finset.sum_congr rfl fun N hN => by
+        rw [sdiff_biUnion_eq_filter_disjoint_incV V E N (Finset.mem_powerset.mp hN)]
+    _ = ∑ v ∈ V, (1 - p) ^ deg E v :=
+      sum_bernWeight_card_disjoint E V (incV E) p (fun v _ => Finset.filter_subset _ E)
+    _ ≤ Real.exp (-ε) * (1 + 2 * ε * γ) * (V.card : ℝ) :=
+      (nibble_expect_uncov_bounds hH hD hε0 hε1).2
+
+/-- Combines the updated target degree `D' = (1 + σ) * D * exp(-(K - 1) * ε)` with the
+uncovered-vertex factor `exp(-ε) * (1 + 2 * ε * γ)`, yielding both the product upper bound
+and the comparison `D * exp(-K * ε) ≤ D'`. -/
+lemma nibble_deg_exp_product_bounds {K : ℕ} {D ε σ γ γ' : ℝ}
+    (hD : 0 ≤ D) (hε0 : 0 ≤ ε) (hσ0 : 0 ≤ σ)
+    (hσ1 : σ ≤ γ' / 1000) (hγ_uncov : 2 * ε * γ * (1 + σ) ≤ γ' / 1000) :
+    let D' := (1 + σ) * D * Real.exp (-((K : ℝ) - 1) * ε)
+    D' * (Real.exp (-ε) * (1 + 2 * ε * γ)) ≤
+      (1 + 2 * γ' / 1000) * (D * Real.exp (-(K : ℝ) * ε)) ∧
+    D * Real.exp (-(K : ℝ) * ε) ≤ D' := by
+  intro D'
+  constructor
+  · have heq : D' * (Real.exp (-ε) * (1 + 2 * ε * γ)) =
+        ((1 + σ) * (1 + 2 * ε * γ)) * (D * Real.exp (-(K : ℝ) * ε)) := by
+      dsimp only [D']
+      have : Real.exp (-((K : ℝ) - 1) * ε) * Real.exp (-ε) = Real.exp (-(K : ℝ) * ε) := by
+        rw [← Real.exp_add]; ring_nf
+      calc
+        (1 + σ) * D * Real.exp (-((K : ℝ) - 1) * ε) * (Real.exp (-ε) * (1 + 2 * ε * γ))
+            = (1 + σ) * (1 + 2 * ε * γ) * (D * (Real.exp (-((K : ℝ) - 1) * ε) * Real.exp (-ε))) := by ring
+        _ = (1 + σ) * (1 + 2 * ε * γ) * (D * Real.exp (-(K : ℝ) * ε)) := by rw [this]
+    rw [heq]
+    have hcoeff : (1 + σ) * (1 + 2 * ε * γ) ≤ 1 + 2 * γ' / 1000 := by
+      have hring : (1 + σ) * (1 + 2 * ε * γ) = 1 + σ + 2 * ε * γ * (1 + σ) := by ring
+      linarith
+    exact mul_le_mul_of_nonneg_right hcoeff (mul_nonneg hD (Real.exp_pos _).le)
+  · dsimp only [D']
+    have h1 : Real.exp (-(K : ℝ) * ε) ≤ Real.exp (-((K : ℝ) - 1) * ε) :=
+      Real.exp_le_exp.mpr (by linarith)
+    have h2 : D * Real.exp (-((K : ℝ) - 1) * ε) ≤ (1 + σ) * D * Real.exp (-((K : ℝ) - 1) * ε) := by
+      have h3 : 1 * (D * Real.exp (-((K : ℝ) - 1) * ε)) ≤
+          (1 + σ) * (D * Real.exp (-((K : ℝ) - 1) * ε)) :=
+        mul_le_mul_of_nonneg_right (by linarith) (mul_nonneg hD (Real.exp_pos _).le)
+      linarith
+    exact (mul_le_mul_of_nonneg_left h1 hD).trans h2
+
+/-- Expected edge-incidence deficit upper bound `E[D' * |V'(N)| - K * |E'(N)|]` after a
+`Bernoulli(ε / D)` nibble step. -/
+lemma nibble_expect_deficit_le {α : Type*} [DecidableEq α]
     {V : Finset α} {E : Finset (Finset α)} {K : ℕ} {D γ β ε α_def σ γ' : ℝ}
     (hH : GoodHypergraph V E K D γ β) (hK : 2 ≤ K)
     (hD : 1 ≤ D) (hγ0 : 0 ≤ γ) (hβ : 0 ≤ β)
@@ -1480,250 +1984,31 @@ private lemma nibble_expect_deficit_le {α : Type*} [DecidableEq α]
     ∑ N ∈ E.powerset, bernWeight E p N * (D' * ((V' N).card : ℝ) - (K : ℝ) * ((E' N).card : ℝ)) ≤
       (γ' / 200) * D' * (V.card : ℝ) := by
   intro p E_clean D' B V' E'
-  have hDne : D ≠ 0 := by linarith
   have hK1 : (1 : ℝ) ≤ (K : ℝ) := by exact_mod_cast (by omega : 1 ≤ K)
   have hε_half : ε ≤ 1 / 2 := by nlinarith
-  have hp0 : 0 ≤ p := by positivity
-  have hp1 : p ≤ 1 := by
-    rw [div_le_one (by linarith)]
-    linarith
   have hD'pos : 0 < D' := by positivity
-  -- Step 1: Upper bound on E[|V'(N)|]
   have hEV' : ∑ N ∈ E.powerset, bernWeight E p N * ((V' N).card : ℝ) ≤
-      Real.exp (-ε) * (1 + 2 * ε * γ) * (V.card : ℝ) := by
-    have hsub : ∀ N ∈ E.powerset, ((V' N).card : ℝ) ≤ ((V \ N.biUnion id).card : ℝ) := fun N _ => by
-      exact_mod_cast Finset.card_le_card Finset.sdiff_subset
-    have huncov_eq : ∀ N ∈ E.powerset,
-        V \ N.biUnion id = V.filter (fun v => Disjoint (incV E v) N) := fun N hN =>
-      sdiff_biUnion_eq_filter_disjoint_incV V E N (Finset.mem_powerset.mp hN)
-    calc
-      ∑ N ∈ E.powerset, bernWeight E p N * ((V' N).card : ℝ)
-          ≤ ∑ N ∈ E.powerset, bernWeight E p N * ((V \ N.biUnion id).card : ℝ) :=
-        Finset.sum_le_sum fun N hN =>
-          mul_le_mul_of_nonneg_left (hsub N hN) (bernWeight_nonneg hp0 hp1)
-      _ = ∑ N ∈ E.powerset, bernWeight E p N * ((V.filter (fun v => Disjoint (incV E v) N)).card : ℝ) :=
-        Finset.sum_congr rfl fun N hN => by rw [huncov_eq N hN]
-      _ = ∑ v ∈ V, (1 - p) ^ deg E v :=
-        sum_bernWeight_card_disjoint E V (incV E) p (fun v _ => Finset.filter_subset _ E)
-      _ ≤ Real.exp (-ε) * (1 + 2 * ε * γ) * (V.card : ℝ) :=
-        (nibble_expect_uncov_bounds hH hD hε0 hε_half).2
-  -- Step 2: Lower bound on K * |E_clean| via `nibble_clean_edges_lower_bound`
-  have hEclean : (1 - γ * (1 + (K : ℝ) / α_def)) * D * (V.card : ℝ) ≤
-      (K : ℝ) * (E_clean.card : ℝ) :=
-    nibble_clean_edges_lower_bound hH hD hα
-  -- Step 3: Lower bound on E[K * |E'_raw(N)|]
-  let E_raw : Finset (Finset α) → Finset (Finset α) := fun N =>
-    E_clean.filter (fun e => e ⊆ V \ N.biUnion id)
-  have hEraw : (1 - 2 * γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ) ≤
-      ∑ N ∈ E.powerset, bernWeight E p N * ((K : ℝ) * ((E_raw N).card : ℝ)) := by
-    have hraw_eq : ∀ N ∈ E.powerset,
-        E_raw N = E_clean.filter (fun e => Disjoint (incE E e) N) := fun N hN =>
-      filter_subset_sdiff_biUnion_eq_disjoint_incE hH.sub (Finset.filter_subset _ E)
-        (Finset.mem_powerset.mp hN)
-    have hsum_raw :
-        ∑ N ∈ E.powerset, bernWeight E p N * ((E_raw N).card : ℝ) =
-          ∑ e ∈ E_clean, (1 - p) ^ (incE E e).card := by
-      calc
-        ∑ N ∈ E.powerset, bernWeight E p N * ((E_raw N).card : ℝ)
-            = ∑ N ∈ E.powerset,
-                bernWeight E p N * ((E_clean.filter (fun e => Disjoint (incE E e) N)).card : ℝ) :=
-          Finset.sum_congr rfl fun N hN => by rw [hraw_eq N hN]
-        _ = ∑ e ∈ E_clean, (1 - p) ^ (incE E e).card :=
-          sum_bernWeight_card_disjoint E E_clean (incE E) p (fun e _ => Finset.filter_subset _ E)
-    have hpt_raw : ∀ e ∈ E_clean,
-        Real.exp (-(K : ℝ) * ε) * (1 - (K : ℝ) * ε ^ 2 / D) ≤ (1 - p) ^ (incE E e).card := by
-      intro e hec
-      have heE : e ∈ E := (Finset.mem_filter.mp hec).1
-      have hinc : ((incE E e).card : ℝ) ≤ (K : ℝ) * D := card_incE_le hH heE
-      have h1 := exp_neg_mul_one_sub_le_one_sub_pow hp0 hp1 (incE E e).card
-      have hexp_le : Real.exp (-(K : ℝ) * ε) ≤ Real.exp (-((incE E e).card : ℝ) * p) := by
-        apply Real.exp_le_exp.mpr
-        have hmul : ((incE E e).card : ℝ) * p ≤ (K : ℝ) * ε := by
-          calc
-            ((incE E e).card : ℝ) * (ε / D) ≤ ((K : ℝ) * D) * (ε / D) :=
-              mul_le_mul_of_nonneg_right hinc hp0
-            _ = (K : ℝ) * ε := by field_simp [hDne]
-        linarith
-      have hfac_le : 1 - (K : ℝ) * ε ^ 2 / D ≤ 1 - ((incE E e).card : ℝ) * p ^ 2 := by
-        have hmul : ((incE E e).card : ℝ) * p ^ 2 ≤ (K : ℝ) * ε ^ 2 / D := by
-          calc
-            ((incE E e).card : ℝ) * (ε / D) ^ 2 ≤ ((K : ℝ) * D) * (ε / D) ^ 2 :=
-              mul_le_mul_of_nonneg_right hinc (sq_nonneg p)
-            _ = (K : ℝ) * ε ^ 2 / D := by field_simp [hDne]
-        linarith
-      have hfac0 : 0 ≤ 1 - (K : ℝ) * ε ^ 2 / D := by linarith
-      calc
-        Real.exp (-(K : ℝ) * ε) * (1 - (K : ℝ) * ε ^ 2 / D)
-            ≤ Real.exp (-((incE E e).card : ℝ) * p) * (1 - (K : ℝ) * ε ^ 2 / D) :=
-          mul_le_mul_of_nonneg_right hexp_le hfac0
-        _ ≤ Real.exp (-((incE E e).card : ℝ) * p) * (1 - ((incE E e).card : ℝ) * p ^ 2) :=
-          mul_le_mul_of_nonneg_left hfac_le (Real.exp_pos _).le
-        _ ≤ (1 - p) ^ (incE E e).card := h1
-    have hsum_ge :
-        (E_clean.card : ℝ) * (Real.exp (-(K : ℝ) * ε) * (1 - (K : ℝ) * ε ^ 2 / D)) ≤
-          ∑ e ∈ E_clean, (1 - p) ^ (incE E e).card := by
-      calc
-        (E_clean.card : ℝ) * (Real.exp (-(K : ℝ) * ε) * (1 - (K : ℝ) * ε ^ 2 / D))
-            = ∑ _e ∈ E_clean, Real.exp (-(K : ℝ) * ε) * (1 - (K : ℝ) * ε ^ 2 / D) := by
-              rw [Finset.sum_const, nsmul_eq_mul]
-        _ ≤ ∑ e ∈ E_clean, (1 - p) ^ (incE E e).card := Finset.sum_le_sum hpt_raw
-    have hprod_ge : (1 - 2 * γ' / 1000) ≤
-        (1 - γ * (1 + (K : ℝ) / α_def)) * (1 - (K : ℝ) * ε ^ 2 / D) := by
-      have ha : 0 ≤ γ * (1 + (K : ℝ) / α_def) := by positivity
-      have hb : 0 ≤ (K : ℝ) * ε ^ 2 / D := by positivity
-      nlinarith
-    have hLHS_eq :
-        ∑ N ∈ E.powerset, bernWeight E p N * ((K : ℝ) * ((E_raw N).card : ℝ)) =
-          (K : ℝ) * ∑ N ∈ E.powerset, bernWeight E p N * ((E_raw N).card : ℝ) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun N _ => by ring
-    rw [hLHS_eq, hsum_raw]
-    have hK0 : (0 : ℝ) ≤ (K : ℝ) := Nat.cast_nonneg K
-    have hexp0 : 0 ≤ Real.exp (-(K : ℝ) * ε) := (Real.exp_pos _).le
-    have hfac0 : 0 ≤ 1 - (K : ℝ) * ε ^ 2 / D := by linarith
-    calc
-      (1 - 2 * γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ)
-          = (1 - 2 * γ' / 1000) * (D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ)) := by ring
-      _ ≤ ((1 - γ * (1 + (K : ℝ) / α_def)) * (1 - (K : ℝ) * ε ^ 2 / D)) *
-            (D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ)) :=
-        mul_le_mul_of_nonneg_right hprod_ge (by positivity)
-      _ = ((1 - γ * (1 + (K : ℝ) / α_def)) * D * (V.card : ℝ)) *
-            (Real.exp (-(K : ℝ) * ε) * (1 - (K : ℝ) * ε ^ 2 / D)) := by ring
-      _ ≤ ((K : ℝ) * (E_clean.card : ℝ)) *
-            (Real.exp (-(K : ℝ) * ε) * (1 - (K : ℝ) * ε ^ 2 / D)) :=
-        mul_le_mul_of_nonneg_right hEclean (mul_nonneg hexp0 hfac0)
-      _ = (K : ℝ) * ((E_clean.card : ℝ) *
-            (Real.exp (-(K : ℝ) * ε) * (1 - (K : ℝ) * ε ^ 2 / D))) := by ring
-      _ ≤ (K : ℝ) * ∑ e ∈ E_clean, (1 - p) ^ (incE E e).card :=
-        mul_le_mul_of_nonneg_left hsum_ge hK0
-  -- Step 4: Edges lost to B(N)
-  have hloss : ∀ N, ((E_raw N).card : ℝ) - D * ((B N).card : ℝ) ≤ ((E' N).card : ℝ) := by
-    intro N
-    have hsub_E' : E' N ⊆ E_raw N := by
-      intro e he
-      rw [Finset.mem_filter] at he
-      exact Finset.mem_filter.mpr ⟨he.1, he.2.trans Finset.sdiff_subset⟩
-    have hdiff_sub : E_raw N \ E' N ⊆ (B N).biUnion (fun v => incV E v) := by
-      intro e he
-      rw [Finset.mem_sdiff] at he
-      have hm := Finset.mem_filter.mp he.1
-      have hnot : ¬ e ⊆ V' N := fun h => he.2 (Finset.mem_filter.mpr ⟨hm.1, h⟩)
-      rw [not_subset_iff_exists] at hnot
-      rcases hnot with ⟨v, hve, hvnot⟩
-      have hv_uncov : v ∈ V \ N.biUnion id := hm.2 hve
-      have hvB : v ∈ B N := by
-        by_contra h
-        exact hvnot (Finset.mem_sdiff.mpr ⟨hv_uncov, h⟩)
-      exact Finset.mem_biUnion.mpr ⟨v, hvB, Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hm.1).1, hve⟩⟩
-    have hdiff_le : ((E_raw N \ E' N).card : ℝ) ≤ D * ((B N).card : ℝ) := by
-      have h1 : ((E_raw N \ E' N).card : ℝ) ≤ ∑ v ∈ B N, (deg E v : ℝ) := by
-        exact_mod_cast (Finset.card_le_card hdiff_sub).trans Finset.card_biUnion_le
-      calc
-        ((E_raw N \ E' N).card : ℝ) ≤ ∑ _v ∈ B N, D :=
-          h1.trans (Finset.sum_le_sum fun v hv => hH.deg_le v (Finset.mem_sdiff.mp (Finset.mem_filter.mp hv).1).1)
-        _ = D * ((B N).card : ℝ) := by rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
-    have hsplit : ((E_raw N \ E' N).card : ℝ) + ((E' N).card : ℝ) = ((E_raw N).card : ℝ) := by
-      exact_mod_cast card_sdiff_add_card_of_subset hsub_E'
-    linarith
-  have hEB : ∑ N ∈ E.powerset, bernWeight E p N * ((B N).card : ℝ) ≤
-      (16 * (K : ℝ) ^ 2 * β / σ ^ 2) * (V.card : ℝ) :=
-    nibble_expect_bad_le hH hK hD hβ hε0 hε1 hα hσ0 (by linarith) hξ
+      Real.exp (-ε) * (1 + 2 * ε * γ) * (V.card : ℝ) :=
+    nibble_expect_residual_vertices_le hH hD hε0 hε_half V' (fun _ _ => Finset.sdiff_subset)
   have hEE' :
       (1 - 3 * γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ) ≤
-        ∑ N ∈ E.powerset, bernWeight E p N * ((K : ℝ) * ((E' N).card : ℝ)) := by
-    have hpt : ∀ N ∈ E.powerset,
-        bernWeight E p N * ((K : ℝ) * ((E_raw N).card : ℝ)) -
-          (K : ℝ) * D * (bernWeight E p N * ((B N).card : ℝ)) ≤
-        bernWeight E p N * ((K : ℝ) * ((E' N).card : ℝ)) := by
-      intro N _
-      have h1 := hloss N
-      have hw : 0 ≤ bernWeight E p N := bernWeight_nonneg hp0 hp1
-      have hK0 : (0 : ℝ) ≤ (K : ℝ) := Nat.cast_nonneg K
-      have h1' : (K : ℝ) * (((E_raw N).card : ℝ) - D * ((B N).card : ℝ)) ≤
-          (K : ℝ) * ((E' N).card : ℝ) := mul_le_mul_of_nonneg_left h1 hK0
-      have h2' := mul_le_mul_of_nonneg_left h1' hw
-      have hring : bernWeight E p N * ((K : ℝ) * (((E_raw N).card : ℝ) - D * ((B N).card : ℝ))) =
-          bernWeight E p N * ((K : ℝ) * ((E_raw N).card : ℝ)) -
-            (K : ℝ) * D * (bernWeight E p N * ((B N).card : ℝ)) := by ring
-      linarith
-    have hsum1 :
-        (∑ N ∈ E.powerset, bernWeight E p N * ((K : ℝ) * ((E_raw N).card : ℝ))) -
-          (K : ℝ) * D * (∑ N ∈ E.powerset, bernWeight E p N * ((B N).card : ℝ)) ≤
-        ∑ N ∈ E.powerset, bernWeight E p N * ((K : ℝ) * ((E' N).card : ℝ)) := by
-      rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-      exact Finset.sum_le_sum hpt
-    have hexpK : Real.exp ((K : ℝ) * ε) ≤ 2 := by
-      have := exp_le_one_add_two_mul (by positivity : 0 ≤ (K : ℝ) * ε) (by linarith)
-      linarith
-    have hBterm :
-        (K : ℝ) * D * ((16 * (K : ℝ) ^ 2 * β / σ ^ 2) * (V.card : ℝ)) ≤
-          (γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ) := by
-      have h1 : (K : ℝ) * (16 * (K : ℝ) ^ 2 * β / σ ^ 2) * Real.exp ((K : ℝ) * ε) ≤ γ' / 1000 := by
-        calc
-          (K : ℝ) * (16 * (K : ℝ) ^ 2 * β / σ ^ 2) * Real.exp ((K : ℝ) * ε)
-              ≤ (K : ℝ) * (16 * (K : ℝ) ^ 2 * β / σ ^ 2) * 2 :=
-            mul_le_mul_of_nonneg_left hexpK (by positivity)
-          _ = 2 * (K : ℝ) * (16 * (K : ℝ) ^ 2 * β / σ ^ 2) := by ring
-          _ ≤ γ' / 1000 := hB_err
-      have hmul := mul_le_mul_of_nonneg_right h1
-        (by positivity : 0 ≤ D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ))
-      have hecancel : Real.exp ((K : ℝ) * ε) * Real.exp (-(K : ℝ) * ε) = 1 := by
-        rw [← Real.exp_add, show (K : ℝ) * ε + -(K : ℝ) * ε = 0 by ring, Real.exp_zero]
-      have hlhs :
-          (K : ℝ) * (16 * (K : ℝ) ^ 2 * β / σ ^ 2) * Real.exp ((K : ℝ) * ε) *
-            (D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ)) =
-          (K : ℝ) * D * ((16 * (K : ℝ) ^ 2 * β / σ ^ 2) * (V.card : ℝ)) := by
-        calc
-          (K : ℝ) * (16 * (K : ℝ) ^ 2 * β / σ ^ 2) * Real.exp ((K : ℝ) * ε) *
-              (D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ))
-              = (K : ℝ) * D * ((16 * (K : ℝ) ^ 2 * β / σ ^ 2) * (V.card : ℝ)) *
-                  (Real.exp ((K : ℝ) * ε) * Real.exp (-(K : ℝ) * ε)) := by ring
-          _ = (K : ℝ) * D * ((16 * (K : ℝ) ^ 2 * β / σ ^ 2) * (V.card : ℝ)) := by
-            rw [hecancel, mul_one]
-      have hrhs : (γ' / 1000) * (D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ)) =
-          (γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ) := by ring
-      linarith
-    have hKD0 : 0 ≤ (K : ℝ) * D := by positivity
-    have hEBmul := mul_le_mul_of_nonneg_left hEB hKD0
-    have hring : (1 - 2 * γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ) -
-        (γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ) =
-        (1 - 3 * γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ) := by ring
-    linarith
-  -- Step 5: Combine upper bound on E[D' * |V'|] and lower bound on E[K * |E'|]
+        ∑ N ∈ E.powerset, bernWeight E p N * ((K : ℝ) * ((E' N).card : ℝ)) :=
+    nibble_expect_surviving_edges_ge hH hK hD hγ0 hβ hε0 hε1 hα hσ0
+      (by linarith) hγ'1 hγ_clean hD_err hξ hB_err
+  have hprod :
+      D' * (Real.exp (-ε) * (1 + 2 * ε * γ)) ≤
+        (1 + 2 * γ' / 1000) * (D * Real.exp (-(K : ℝ) * ε)) ∧
+      D * Real.exp (-(K : ℝ) * ε) ≤ D' :=
+    nibble_deg_exp_product_bounds (by linarith) hε0.le hσ0.le hσ1 hγ_uncov
   have hD'EV' :
       D' * (Real.exp (-ε) * (1 + 2 * ε * γ) * (V.card : ℝ)) ≤
         (1 + 2 * γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ) := by
-    have heq : D' * (Real.exp (-ε) * (1 + 2 * ε * γ) * (V.card : ℝ)) =
-        ((1 + σ) * (1 + 2 * ε * γ)) * (D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ)) := by
-      dsimp only [D']
-      have : Real.exp (-((K : ℝ) - 1) * ε) * Real.exp (-ε) = Real.exp (-(K : ℝ) * ε) := by
-        rw [← Real.exp_add]; ring_nf
-      calc
-        (1 + σ) * D * Real.exp (-((K : ℝ) - 1) * ε) * (Real.exp (-ε) * (1 + 2 * ε * γ) * (V.card : ℝ))
-            = (1 + σ) * (1 + 2 * ε * γ) * (D * (Real.exp (-((K : ℝ) - 1) * ε) * Real.exp (-ε)) * (V.card : ℝ)) := by ring
-        _ = (1 + σ) * (1 + 2 * ε * γ) * (D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ)) := by rw [this]
-    rw [heq]
-    have hcoeff : (1 + σ) * (1 + 2 * ε * γ) ≤ 1 + 2 * γ' / 1000 := by
-      have hring : (1 + σ) * (1 + 2 * ε * γ) = 1 + σ + 2 * ε * γ * (1 + σ) := by ring
-      linarith
-    have hmul := mul_le_mul_of_nonneg_right hcoeff
-      (by positivity : 0 ≤ D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ))
-    have hrhs : (1 + 2 * γ' / 1000) * (D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ)) =
+    have hmul := mul_le_mul_of_nonneg_right hprod.1 (Nat.cast_nonneg (α := ℝ) V.card)
+    have hL : D' * (Real.exp (-ε) * (1 + 2 * ε * γ)) * (V.card : ℝ) =
+        D' * (Real.exp (-ε) * (1 + 2 * ε * γ) * (V.card : ℝ)) := by ring
+    have hR : (1 + 2 * γ' / 1000) * (D * Real.exp (-(K : ℝ) * ε)) * (V.card : ℝ) =
         (1 + 2 * γ' / 1000) * D * Real.exp (-(K : ℝ) * ε) * (V.card : ℝ) := by ring
     linarith
-  have hDexp_le_D' : D * Real.exp (-(K : ℝ) * ε) ≤ D' := by
-    dsimp only [D']
-    have h1 : Real.exp (-(K : ℝ) * ε) ≤ Real.exp (-((K : ℝ) - 1) * ε) := by
-      apply Real.exp_le_exp.mpr
-      linarith
-    have h2 : D * Real.exp (-((K : ℝ) - 1) * ε) ≤ (1 + σ) * D * Real.exp (-((K : ℝ) - 1) * ε) := by
-      have h3 : 1 * (D * Real.exp (-((K : ℝ) - 1) * ε)) ≤ (1 + σ) * (D * Real.exp (-((K : ℝ) - 1) * ε)) :=
-        mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-      linarith
-    calc
-      D * Real.exp (-(K : ℝ) * ε) ≤ D * Real.exp (-((K : ℝ) - 1) * ε) :=
-        mul_le_mul_of_nonneg_left h1 (by linarith)
-      _ ≤ (1 + σ) * D * Real.exp (-((K : ℝ) - 1) * ε) := h2
   have hsplit_sum :
       ∑ N ∈ E.powerset, bernWeight E p N * (D' * ((V' N).card : ℝ) - (K : ℝ) * ((E' N).card : ℝ)) =
         D' * (∑ N ∈ E.powerset, bernWeight E p N * ((V' N).card : ℝ)) -
@@ -1740,7 +2025,7 @@ private lemma nibble_expect_deficit_le {α : Type*} [DecidableEq α]
       (γ' / 200) * D' * (V.card : ℝ) := by
     have : 5 * γ' / 1000 = γ' / 200 := by ring
     rw [this]
-    have h1 := mul_le_mul_of_nonneg_left hDexp_le_D' (by positivity : 0 ≤ γ' / 200)
+    have h1 := mul_le_mul_of_nonneg_left hprod.2 (by positivity : 0 ≤ γ' / 200)
     have h2 := mul_le_mul_of_nonneg_right h1 (Nat.cast_nonneg (α := ℝ) V.card)
     linarith
   have hdiff_ring :
@@ -1751,8 +2036,370 @@ private lemma nibble_expect_deficit_le {α : Type*} [DecidableEq α]
 
 /-! #### Main 1-Step Rödl Nibble Theorem -/
 
-set_option maxHeartbeats 800000 in
-private lemma rodl_nibble_step_core {α : Type*} [DecidableEq α]
+/-- For `1 ≤ K`, `0 ≤ D`, `0 ≤ ε`, `K * ε ≤ 1 / 8`, and `0 ≤ σ`, the updated target degree
+`(1 + σ) * D * exp(-(K - 1) * ε)` stays at least `D / 2`. -/
+lemma nibble_next_deg_ge_half {K : ℕ} {D ε σ : ℝ}
+    (hK : 1 ≤ K) (hD : 0 ≤ D) (hε0 : 0 ≤ ε) (hε1 : (K : ℝ) * ε ≤ 1 / 8) (hσ0 : 0 ≤ σ) :
+    D / 2 ≤ (1 + σ) * D * Real.exp (-((K : ℝ) - 1) * ε) := by
+  have hK1 : (1 : ℝ) ≤ (K : ℝ) := by exact_mod_cast hK
+  have hexp : Real.exp (((K : ℝ) - 1) * ε) ≤ 2 := by
+    have := exp_le_one_add_two_mul (by nlinarith : 0 ≤ ((K : ℝ) - 1) * ε) (by nlinarith)
+    linarith
+  have hinv : 1 / 2 ≤ Real.exp (-((K : ℝ) - 1) * ε) := by
+    rw [show -((K : ℝ) - 1) * ε = -(((K : ℝ) - 1) * ε) by ring, Real.exp_neg, ← one_div]
+    have hpos : 0 < Real.exp (((K : ℝ) - 1) * ε) := Real.exp_pos _
+    rw [div_le_div_iff₀ (by norm_num) hpos]
+    linarith
+  calc
+    D / 2 = 1 * D * (1 / 2) := by ring
+    _ ≤ (1 + σ) * D * (1 / 2) := by nlinarith
+    _ ≤ (1 + σ) * D * Real.exp (-((K : ℝ) - 1) * ε) :=
+      mul_le_mul_of_nonneg_left hinv (mul_nonneg (by linarith) hD)
+
+/-- Every vertex `v ∈ V' = (V \ N.biUnion id) \ B` outside the over-degree bad set `B`
+has surviving clean degree at most `D'`. -/
+lemma nibble_deg_surviving_le {α : Type*} [DecidableEq α]
+    (V : Finset α) (E_clean N : Finset (Finset α)) (D' : ℝ) :
+    let B := (V \ N.biUnion id).filter (fun v =>
+      D' < ((E_clean.filter (fun e => v ∈ e ∧ e ⊆ V \ N.biUnion id)).card : ℝ))
+    let V' := (V \ N.biUnion id) \ B
+    let E' := E_clean.filter (fun e => e ⊆ V')
+    ∀ v ∈ V', (deg E' v : ℝ) ≤ D' := by
+  intro B V' E' v hv
+  have hvm := Finset.mem_sdiff.mp hv
+  have hnotB : ¬ D' < ((E_clean.filter (fun e => v ∈ e ∧ e ⊆ V \ N.biUnion id)).card : ℝ) :=
+    fun h => hvm.2 (Finset.mem_filter.mpr ⟨hvm.1, h⟩)
+  push Not at hnotB
+  have hsub : incV E' v ⊆ E_clean.filter (fun e => v ∈ e ∧ e ⊆ V \ N.biUnion id) := by
+    intro e he
+    rw [incV, Finset.mem_filter] at he
+    have hem := Finset.mem_filter.mp he.1
+    exact Finset.mem_filter.mpr ⟨hem.1, he.2, hem.2.trans Finset.sdiff_subset⟩
+  exact (by exact_mod_cast Finset.card_le_card hsub :
+    (deg E' v : ℝ) ≤ ((E_clean.filter (fun e => v ∈ e ∧ e ⊆ V \ N.biUnion id)).card : ℝ)).trans
+    hnotB
+
+/-- Deterministic vertex-waste bound for a nibble `N ⊆ E` and removed bad set `B`:
+the number of vertices lost outside `V' = (V \ N.biUnion id) \ B` and not covered by the
+isolated matching `isoMatching E N` is at most `K * |N \ isoMatching E N| + |B|`. -/
+lemma nibble_vertex_waste_le {α : Type*} [DecidableEq α]
+    {V : Finset α} {E N : Finset (Finset α)} {B : Finset α} {K : ℕ}
+    (hunif : ∀ e ∈ E, e.card = K) (hNE : N ⊆ E) :
+    let V' := (V \ N.biUnion id) \ B
+    (V.card : ℝ) - (V'.card : ℝ) - (K : ℝ) * ((isoMatching E N).card : ℝ) ≤
+      (K : ℝ) * ((N \ isoMatching E N).card : ℝ) + (B.card : ℝ) := by
+  intro V'
+  have hV'_sub : V' ⊆ V := Finset.sdiff_subset.trans Finset.sdiff_subset
+  have hdiff_sub : V \ V' ⊆ N.biUnion id ∪ B := by
+    intro v hv
+    rw [Finset.mem_sdiff] at hv
+    by_cases hcov : v ∈ N.biUnion id
+    · exact Finset.mem_union_left _ hcov
+    · refine Finset.mem_union_right _ ?_
+      by_contra hnotB
+      exact hv.2 (Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr ⟨hv.1, hcov⟩, hnotB⟩)
+  have hN_split : N.biUnion id = (isoMatching E N).biUnion id ∪ (N \ isoMatching E N).biUnion id := by
+    ext v
+    simp only [Finset.mem_biUnion, Finset.mem_union, Finset.mem_sdiff, id_eq]
+    constructor
+    · rintro ⟨e, heN, hve⟩
+      by_cases heM : e ∈ isoMatching E N
+      · exact Or.inl ⟨e, heM, hve⟩
+      · exact Or.inr ⟨e, ⟨heN, heM⟩, hve⟩
+    · rintro (⟨e, heM, hve⟩ | ⟨e, ⟨heN, _⟩, hve⟩)
+      · exact ⟨e, (Finset.filter_subset _ N) heM, hve⟩
+      · exact ⟨e, heN, hve⟩
+  have hcard_M : ((isoMatching E N).biUnion id).card ≤ K * (isoMatching E N).card := by
+    refine Finset.card_biUnion_le.trans ?_
+    have hconst : ∀ e ∈ isoMatching E N, e.card = K := fun e he =>
+      hunif e (hNE ((Finset.filter_subset _ N) he))
+    dsimp only [id]
+    rw [Finset.sum_congr rfl hconst, Finset.sum_const, smul_eq_mul, mul_comm]
+  have hcard_NM : ((N \ isoMatching E N).biUnion id).card ≤ K * (N \ isoMatching E N).card := by
+    refine Finset.card_biUnion_le.trans ?_
+    have hconst : ∀ e ∈ N \ isoMatching E N, e.card = K := fun e he =>
+      hunif e (hNE (Finset.mem_sdiff.mp he).1)
+    dsimp only [id]
+    rw [Finset.sum_congr rfl hconst, Finset.sum_const, smul_eq_mul, mul_comm]
+  have hcard_diff : (V \ V').card ≤
+      K * (isoMatching E N).card + K * (N \ isoMatching E N).card + B.card := by
+    calc
+      (V \ V').card ≤ (N.biUnion id ∪ B).card := Finset.card_le_card hdiff_sub
+      _ ≤ (N.biUnion id).card + B.card := Finset.card_union_le _ _
+      _ ≤ ((isoMatching E N).biUnion id).card + ((N \ isoMatching E N).biUnion id).card + B.card := by
+        rw [hN_split]
+        linarith [Finset.card_union_le ((isoMatching E N).biUnion id) ((N \ isoMatching E N).biUnion id)]
+      _ ≤ K * (isoMatching E N).card + K * (N \ isoMatching E N).card + B.card := by omega
+  have hcard_split : ((V \ V').card : ℝ) + (V'.card : ℝ) = (V.card : ℝ) := by
+    exact_mod_cast card_sdiff_add_card_of_subset hV'_sub
+  have hcard_diff_r : ((V \ V').card : ℝ) ≤
+      (K : ℝ) * ((isoMatching E N).card : ℝ) + (K : ℝ) * ((N \ isoMatching E N).card : ℝ) + (B.card : ℝ) := by
+    exact_mod_cast hcard_diff
+  linarith
+
+/-- Converts a concentration bound `|u - μV| ≤ (ε / 8) * vcard` around the expected uncovered
+count `μV` into explicit bounds `(3 / 4) * vcard ≤ u ≤ (1 - ε / 2) * vcard`. -/
+lemma nibble_uncov_card_bounds {u μV vcard ε γ : ℝ}
+    (hV0 : 0 ≤ vcard) (hε0 : 0 < ε) (hε_le : ε ≤ 1 / 16) (hγ0 : 0 ≤ γ) (hγ_16 : γ ≤ 1 / 16)
+    (hμ_lb : (1 - ε) * vcard ≤ μV)
+    (hμ_ub : μV ≤ Real.exp (-ε) * (1 + 2 * ε * γ) * vcard)
+    (hdiff : |u - μV| ≤ (ε / 8) * vcard) :
+    u ≤ (1 - ε / 2) * vcard ∧ (3 / 4) * vcard ≤ u := by
+  constructor
+  · have hexp_ε := exp_neg_le_one_sub_three_quarters hε0.le (by linarith)
+    have hμ_ub' : μV ≤ (1 - 5 * ε / 8) * vcard := by
+      have h1 : Real.exp (-ε) * (1 + 2 * ε * γ) ≤ (1 - 3 * ε / 4) * (1 + ε / 8) := by
+        have h2γ : 2 * ε * γ ≤ ε / 8 := by
+          have := mul_le_mul_of_nonneg_left hγ_16 (show (0 : ℝ) ≤ 2 * ε by linarith)
+          linarith
+        have hnn : 0 ≤ 1 + 2 * ε * γ := by
+          have : 0 ≤ 2 * ε * γ := mul_nonneg (by linarith) hγ0
+          linarith
+        exact mul_le_mul hexp_ε (by linarith) hnn (by linarith)
+      have h2 : (1 - 3 * ε / 4) * (1 + ε / 8) ≤ 1 - 5 * ε / 8 := by
+        have hsq : 0 ≤ ε ^ 2 := sq_nonneg ε
+        have hr : (1 - 5 * ε / 8) - (1 - 3 * ε / 4) * (1 + ε / 8) = 3 * ε ^ 2 / 32 := by ring
+        linarith
+      have h3 : Real.exp (-ε) * (1 + 2 * ε * γ) * vcard ≤ (1 - 5 * ε / 8) * vcard :=
+        mul_le_mul_of_nonneg_right (h1.trans h2) hV0
+      exact hμ_ub.trans h3
+    have hring : (1 - 5 * ε / 8) * vcard + (ε / 8) * vcard = (1 - ε / 2) * vcard := by ring
+    linarith [(abs_le.mp hdiff).2]
+  · have h1 := (abs_le.mp hdiff).1
+    have hring : (1 - ε) * vcard - (ε / 8) * vcard = (1 - 9 * ε / 8) * vcard := by ring
+    have h2 : (3 / 4) * vcard ≤ (1 - 9 * ε / 8) * vcard :=
+      mul_le_mul_of_nonneg_right (by linarith) hV0
+    linarith
+
+/-- Normalized first- and second-moment expectation bounds for the four bad events in one
+Rödl nibble step: uncovered-vertex variance (`≤ 1 / 50`), matching waste (`≤ 1 / 4`),
+over-degree bad vertices (`≤ 1 / 50`), and surviving-edge deficit (`≤ 1 / 100`). -/
+lemma nibble_norm_expectations_le {α : Type*} [DecidableEq α]
+    {V : Finset α} {E : Finset (Finset α)} {K : ℕ}
+    {ε σ α_def γ β γ' D : ℝ}
+    (hK : 2 ≤ K) (hε0 : 0 < ε) (hε1 : (K : ℝ) * ε ≤ 1 / 8)
+    (hγ'0 : 0 < γ') (hγ'1 : γ' ≤ 1 / 4)
+    (hσ0 : 0 < σ) (hσ_le : σ ≤ γ' / 1000) (hα0 : 0 < α_def)
+    (hγ0 : 0 < γ) (hγ_16 : γ ≤ 1 / 16)
+    (hβ0 : 0 < β) (hβ_le5 : β ≤ ε ^ 2 / 9600)
+    (hD1 : 1 ≤ D)
+    (hγ_clean : γ * (1 + (K : ℝ) / α_def) ≤ γ' / 1000)
+    (hγ_uncov : 2 * ε * γ * (1 + σ) ≤ γ' / 1000)
+    (hDerr : (K : ℝ) * ε ^ 2 / D ≤ γ' / 1000)
+    (hξ : (((K : ℝ) - 1) * α_def + (K : ℝ) ^ 2 * β) * ε ≤ σ / 4)
+    (hB_err1 : 16 * (K : ℝ) ^ 2 * β / σ ^ 2 ≤ (K : ℝ) * ε ^ 2 / 50)
+    (hB_err2 : 2 * (K : ℝ) * (16 * (K : ℝ) ^ 2 * β / σ ^ 2) ≤ γ' / 1000)
+    (hV : V.Nonempty) (hH : GoodHypergraph V E K D γ β) :
+    let p := ε / D
+    let E_clean := E.filter (fun e => ∀ u ∈ e, (1 - α_def) * D ≤ (deg E u : ℝ))
+    let D' := (1 + σ) * D * Real.exp (-((K : ℝ) - 1) * ε)
+    let B : Finset (Finset α) → Finset α := fun N =>
+      (V \ N.biUnion id).filter (fun v =>
+        D' < ((E_clean.filter (fun e => v ∈ e ∧ e ⊆ V \ N.biUnion id)).card : ℝ))
+    let V' : Finset (Finset α) → Finset α := fun N => (V \ N.biUnion id) \ B N
+    let E' : Finset (Finset α) → Finset (Finset α) := fun N =>
+      E_clean.filter (fun e => e ⊆ V' N)
+    let μV := ∑ v ∈ V, (1 - p) ^ deg E v
+    (∑ N ∈ E.powerset, bernWeight E p N *
+        ((((V \ N.biUnion id).card : ℝ) - μV) ^ 2 / ((ε / 8) * (V.card : ℝ)) ^ 2)) ≤ 1 / 50 ∧
+    (∑ N ∈ E.powerset, bernWeight E p N *
+        (((K : ℝ) * ((N \ isoMatching E N).card : ℝ)) / (4 * (K : ℝ) * ε ^ 2 * (V.card : ℝ)))) ≤ 1 / 4 ∧
+    (∑ N ∈ E.powerset, bernWeight E p N *
+        (((B N).card : ℝ) / ((K : ℝ) * ε ^ 2 * (V.card : ℝ)))) ≤ 1 / 50 ∧
+    (∑ N ∈ E.powerset, bernWeight E p N *
+        ((D' * ((V' N).card : ℝ) - (K : ℝ) * ((E' N).card : ℝ)) / ((γ' / 2) * D' * (V.card : ℝ)))) ≤
+      1 / 100 := by
+  intro p E_clean D' B V' E' μV
+  have hKpos : (0 : ℝ) < (K : ℝ) := by exact_mod_cast (by omega : 0 < K)
+  have hε_le : ε ≤ 1 / 16 := by
+    have hK2 : (2 : ℝ) ≤ (K : ℝ) := by exact_mod_cast hK
+    nlinarith
+  have hD'pos : 0 < D' := mul_pos (mul_pos (by linarith) (by linarith)) (Real.exp_pos _)
+  have hVpos : (0 : ℝ) < (V.card : ℝ) := by exact_mod_cast hV.card_pos
+  have hden1_pos : 0 < ((ε / 8) * (V.card : ℝ)) ^ 2 :=
+    sq_pos_of_pos (mul_pos (by linarith) hVpos)
+  have hden2_pos : 0 < 4 * (K : ℝ) * ε ^ 2 * (V.card : ℝ) :=
+    mul_pos (mul_pos (mul_pos (by norm_num) hKpos) (sq_pos_of_pos hε0)) hVpos
+  have hden3_pos : 0 < (K : ℝ) * ε ^ 2 * (V.card : ℝ) :=
+    mul_pos (mul_pos hKpos (sq_pos_of_pos hε0)) hVpos
+  have hden4_pos : 0 < (γ' / 2) * D' * (V.card : ℝ) :=
+    mul_pos (mul_pos (by linarith) hD'pos) hVpos
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · have hvar := nibble_var_uncov_le hH hK hV hD1 (by linarith) hβ0.le hε0 (by linarith)
+    calc
+      _ ≤ (3 * β * (V.card : ℝ) ^ 2) / ((ε / 8) * (V.card : ℝ)) ^ 2 :=
+        sum_bernWeight_div_le hden1_pos hvar
+      _ = 192 * β / ε ^ 2 := by rw [mul_pow, div_pow]; field_simp [hVpos.ne', hε0.ne']; norm_num
+      _ ≤ 1 / 50 := by
+        have h1 : 192 * β ≤ 192 * (ε ^ 2 / 9600) := by linarith
+        rw [div_le_iff₀ (sq_pos_of_pos hε0)]; linarith
+  · have hw := nibble_expect_waste_matching hH hD1 hε0 (by linarith)
+    calc
+      _ ≤ ((K : ℝ) * ε ^ 2 * (V.card : ℝ)) / (4 * (K : ℝ) * ε ^ 2 * (V.card : ℝ)) :=
+        sum_bernWeight_div_le hden2_pos hw
+      _ = 1 / 4 := by field_simp [hKpos.ne', hε0.ne', hVpos.ne']
+  · have hB := nibble_expect_bad_le hH hK hD1 hβ0.le hε0 hε1 hα0 hσ0 (by linarith) hξ
+    calc
+      _ ≤ ((16 * (K : ℝ) ^ 2 * β / σ ^ 2) * (V.card : ℝ)) / ((K : ℝ) * ε ^ 2 * (V.card : ℝ)) :=
+        sum_bernWeight_div_le hden3_pos hB
+      _ ≤ (((K : ℝ) * ε ^ 2 / 50) * (V.card : ℝ)) / ((K : ℝ) * ε ^ 2 * (V.card : ℝ)) :=
+        div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hB_err1 hVpos.le) hden3_pos.le
+      _ = 1 / 50 := by field_simp [hKpos.ne', hε0.ne', hVpos.ne']
+  · have hdef := nibble_expect_deficit_le hH hK hD1 hγ0.le hβ0.le hε0 hε1 hα0 hσ0
+      hσ_le hγ'0 hγ'1 hγ_clean hγ_uncov hDerr hξ hB_err2
+    calc
+      _ ≤ ((γ' / 200) * D' * (V.card : ℝ)) / ((γ' / 2) * D' * (V.card : ℝ)) :=
+        sum_bernWeight_div_le hden4_pos hdef
+      _ = 1 / 100 := by field_simp [hγ'0.ne', hD'pos.ne', hVpos.ne']; norm_num
+
+/-- Probabilistic existence of a single good nibble sample `N ⊆ E` simultaneously satisfying
+uncovered-vertex concentration, small matching waste, few over-degree bad vertices `B(N)`,
+and bounded edge-incidence deficit. -/
+lemma nibble_exists_good_sample {α : Type*} [DecidableEq α]
+    {V : Finset α} {E : Finset (Finset α)} {K : ℕ}
+    {ε σ α_def γ β γ' D : ℝ}
+    (hK : 2 ≤ K) (hε0 : 0 < ε) (hε1 : (K : ℝ) * ε ≤ 1 / 8)
+    (hγ'0 : 0 < γ') (hγ'1 : γ' ≤ 1 / 4)
+    (hσ0 : 0 < σ) (hσ_le : σ ≤ γ' / 1000) (hα0 : 0 < α_def)
+    (hγ0 : 0 < γ) (hγ_16 : γ ≤ 1 / 16)
+    (hβ0 : 0 < β) (hβ_le5 : β ≤ ε ^ 2 / 9600)
+    (hD1 : 1 ≤ D)
+    (hγ_clean : γ * (1 + (K : ℝ) / α_def) ≤ γ' / 1000)
+    (hγ_uncov : 2 * ε * γ * (1 + σ) ≤ γ' / 1000)
+    (hDerr : (K : ℝ) * ε ^ 2 / D ≤ γ' / 1000)
+    (hξ : (((K : ℝ) - 1) * α_def + (K : ℝ) ^ 2 * β) * ε ≤ σ / 4)
+    (hB_err1 : 16 * (K : ℝ) ^ 2 * β / σ ^ 2 ≤ (K : ℝ) * ε ^ 2 / 50)
+    (hB_err2 : 2 * (K : ℝ) * (16 * (K : ℝ) ^ 2 * β / σ ^ 2) ≤ γ' / 1000)
+    (hV : V.Nonempty) (hH : GoodHypergraph V E K D γ β) :
+    let p := ε / D
+    let E_clean := E.filter (fun e => ∀ u ∈ e, (1 - α_def) * D ≤ (deg E u : ℝ))
+    let D' := (1 + σ) * D * Real.exp (-((K : ℝ) - 1) * ε)
+    let B : Finset (Finset α) → Finset α := fun N =>
+      (V \ N.biUnion id).filter (fun v =>
+        D' < ((E_clean.filter (fun e => v ∈ e ∧ e ⊆ V \ N.biUnion id)).card : ℝ))
+    let V' : Finset (Finset α) → Finset α := fun N => (V \ N.biUnion id) \ B N
+    let E' : Finset (Finset α) → Finset (Finset α) := fun N =>
+      E_clean.filter (fun e => e ⊆ V' N)
+    let μV := ∑ v ∈ V, (1 - p) ^ deg E v
+    ∃ N ∈ E.powerset,
+      |((V \ N.biUnion id).card : ℝ) - μV| ≤ (ε / 8) * (V.card : ℝ) ∧
+      (K : ℝ) * ((N \ isoMatching E N).card : ℝ) ≤ 4 * (K : ℝ) * ε ^ 2 * (V.card : ℝ) ∧
+      ((B N).card : ℝ) ≤ (K : ℝ) * ε ^ 2 * (V.card : ℝ) ∧
+      D' * ((V' N).card : ℝ) - (K : ℝ) * ((E' N).card : ℝ) ≤
+        (γ' / 2) * D' * (V.card : ℝ) := by
+  intro p E_clean D' B V' E' μV
+  have hKpos : (0 : ℝ) < (K : ℝ) := by exact_mod_cast (by omega : 0 < K)
+  have hε_le : ε ≤ 1 / 16 := by
+    have hK2 : (2 : ℝ) ≤ (K : ℝ) := by exact_mod_cast hK
+    nlinarith
+  have hp0 : 0 ≤ p := div_nonneg hε0.le (by linarith)
+  have hp1 : p ≤ 1 := by rw [div_le_one (by linarith)]; linarith
+  have hD'pos : 0 < D' := mul_pos (mul_pos (by linarith) (by linarith)) (Real.exp_pos _)
+  have hVpos : (0 : ℝ) < (V.card : ℝ) := by exact_mod_cast hV.card_pos
+  have hden1_pos : 0 < ((ε / 8) * (V.card : ℝ)) ^ 2 :=
+    sq_pos_of_pos (mul_pos (by linarith) hVpos)
+  have hden2_pos : 0 < 4 * (K : ℝ) * ε ^ 2 * (V.card : ℝ) :=
+    mul_pos (mul_pos (mul_pos (by norm_num) hKpos) (sq_pos_of_pos hε0)) hVpos
+  have hden3_pos : 0 < (K : ℝ) * ε ^ 2 * (V.card : ℝ) :=
+    mul_pos (mul_pos hKpos (sq_pos_of_pos hε0)) hVpos
+  have hden4_pos : 0 < (γ' / 2) * D' * (V.card : ℝ) :=
+    mul_pos (mul_pos (by linarith) hD'pos) hVpos
+  let f1 : Finset (Finset α) → ℝ := fun N =>
+    (((V \ N.biUnion id).card : ℝ) - μV) ^ 2 / ((ε / 8) * (V.card : ℝ)) ^ 2
+  let f2 : Finset (Finset α) → ℝ := fun N =>
+    ((K : ℝ) * ((N \ isoMatching E N).card : ℝ)) / (4 * (K : ℝ) * ε ^ 2 * (V.card : ℝ))
+  let f3 : Finset (Finset α) → ℝ := fun N =>
+    ((B N).card : ℝ) / ((K : ℝ) * ε ^ 2 * (V.card : ℝ))
+  let f4 : Finset (Finset α) → ℝ := fun N =>
+    (D' * ((V' N).card : ℝ) - (K : ℝ) * ((E' N).card : ℝ)) / ((γ' / 2) * D' * (V.card : ℝ))
+  have hf4_nn : ∀ N, 0 ≤ f4 N := by
+    intro N; dsimp only [f4]
+    apply div_nonneg _ hden4_pos.le
+    have hle : (K : ℝ) * ((E' N).card : ℝ) ≤ D' * ((V' N).card : ℝ) :=
+      uniform_edge_card_le_of_deg_le
+        (fun e he => (Finset.mem_filter.mp he).2)
+        (fun e he => hH.unif e (Finset.mem_filter.mp (Finset.mem_filter.mp he).1).1)
+        (nibble_deg_surviving_le V E_clean N D')
+    linarith
+  have hE :
+      (∑ N ∈ E.powerset, bernWeight E p N * f1 N) ≤ 1 / 50 ∧
+      (∑ N ∈ E.powerset, bernWeight E p N * f2 N) ≤ 1 / 4 ∧
+      (∑ N ∈ E.powerset, bernWeight E p N * f3 N) ≤ 1 / 50 ∧
+      (∑ N ∈ E.powerset, bernWeight E p N * f4 N) ≤ 1 / 100 :=
+    nibble_norm_expectations_le hK hε0 hε1 hγ'0 hγ'1 hσ0 hσ_le hα0 hγ0 hγ_16 hβ0 hβ_le5
+      hD1 hγ_clean hγ_uncov hDerr hξ hB_err1 hB_err2 hV hH
+  rcases hE with ⟨hEf1, hEf2, hEf3, hEf4⟩
+  rcases exists_four_lt_one_of_sum_bernWeight_lt E p hp0 hp1 f1 f2 f3 f4
+    (fun _ => div_nonneg (sq_nonneg _) hden1_pos.le)
+    (fun _ => div_nonneg (mul_nonneg hKpos.le (Nat.cast_nonneg _)) hden2_pos.le)
+    (fun _ => div_nonneg (Nat.cast_nonneg _) hden3_pos.le)
+    hf4_nn (by linarith) with ⟨N, hNpow, hf1_lt, hf2_lt, hf3_lt, hf4_lt⟩
+  refine ⟨N, hNpow, ?_, ?_, ?_, ?_⟩
+  · dsimp only [f1] at hf1_lt
+    exact abs_sub_le_of_sq_div_sq_lt_one (mul_pos (by linarith) hVpos) hf1_lt
+  · dsimp only [f2] at hf2_lt; rw [div_lt_one hden2_pos] at hf2_lt; exact hf2_lt.le
+  · dsimp only [f3] at hf3_lt; rw [div_lt_one hden3_pos] at hf3_lt; exact hf3_lt.le
+  · dsimp only [f4] at hf4_lt; rw [div_lt_one hden4_pos] at hf4_lt; exact hf4_lt.le
+
+/-- Any uniform sub-hypergraph `(V', E')` of a `GoodHypergraph V E K D γ β` inherits the
+codegree bound `β' * D'` whenever `β ≤ β' / 2` and `D / 2 ≤ D'`. -/
+lemma goodHypergraph_of_sub {α : Type*} [DecidableEq α]
+    {V V' : Finset α} {E E' : Finset (Finset α)} {K : ℕ} {D D' γ β γ' β' : ℝ}
+    (hH : GoodHypergraph V E K D γ β) (hV' : V' ⊆ V) (hE' : E' ⊆ E)
+    (hsub : ∀ e ∈ E', e ⊆ V') (hdeg : ∀ v ∈ V', (deg E' v : ℝ) ≤ D')
+    (hedge : (1 - γ') * D' * (V'.card : ℝ) ≤ (K : ℝ) * (E'.card : ℝ))
+    (hD0 : 0 ≤ D) (hβ'0 : 0 < β') (hβ_le1 : β ≤ β' / 2) (hD'_ge_half : D / 2 ≤ D') :
+    GoodHypergraph V' E' K D' γ' β' := by
+  refine ⟨hsub, fun e he => hH.unif e (hE' he), hdeg, ?_, hedge⟩
+  intro u hu v hv huv
+  have hcd_le : (codeg E' u v : ℝ) ≤ (codeg E u v : ℝ) := by
+    exact_mod_cast Finset.card_le_card (Finset.filter_subset_filter _ hE')
+  have h1 := hcd_le.trans (hH.codeg_le u (hV' hu) v (hV' hv) huv)
+  have h2 : β * D ≤ β' * D' := by
+    calc
+      β * D ≤ (β' / 2) * D := mul_le_mul_of_nonneg_right hβ_le1 hD0
+      _ = β' * (D / 2) := by ring
+      _ ≤ β' * D' := mul_le_mul_of_nonneg_left hD'_ge_half hβ'0.le
+  exact h1.trans h2
+
+/-- Every edge in `isoMatching E N` is disjoint from any residual subset `(V \ N.biUnion id) \ B`. -/
+lemma isoMatching_disjoint_sdiff_biUnion {α : Type*} [DecidableEq α]
+    {V B : Finset α} {E N : Finset (Finset α)} {e : Finset α} (he : e ∈ isoMatching E N) :
+    Disjoint e ((V \ N.biUnion id) \ B) := by
+  rw [Finset.disjoint_left]
+  intro v hve hvV'
+  have hv_uncov := (Finset.mem_sdiff.mp hvV').1
+  exact (Finset.mem_sdiff.mp hv_uncov).2
+    (Finset.mem_biUnion.mpr ⟨e, (Finset.filter_subset _ N) he, hve⟩)
+
+/-- Converts uncovered-vertex, bad-vertex, and edge-deficit bounds into the residual regularity
+inequality `(1 - γ') * D' * v'card ≤ K * ecard`. -/
+lemma nibble_edge_ge_of_deficit {u vcard v'card bcard ecard K D' ε γ' : ℝ}
+    (hV0 : 0 ≤ vcard) (hε0 : 0 < ε) (hε1 : K * ε ≤ 1 / 8) (hε_le : ε ≤ 1 / 16)
+    (hγ'0 : 0 ≤ γ') (hD'0 : 0 ≤ D')
+    (huncov_lb : (3 / 4) * vcard ≤ u) (hB_ub : bcard ≤ K * ε ^ 2 * vcard)
+    (hsplit : v'card + bcard = u)
+    (hdef_ub : D' * v'card - K * ecard ≤ (γ' / 2) * D' * vcard) :
+    (1 - γ') * D' * v'card ≤ K * ecard := by
+  have hV'_lb : (1 / 2) * vcard ≤ v'card := by
+    have hKε2 : K * ε ^ 2 ≤ 1 / 4 := by
+      have h1 : K * ε ^ 2 = (K * ε) * ε := by ring
+      have h2 := mul_le_mul hε1 hε_le hε0.le (by norm_num)
+      linarith
+    have hB_quarter : bcard ≤ (1 / 4) * vcard :=
+      hB_ub.trans (mul_le_mul_of_nonneg_right hKε2 hV0)
+    linarith
+  have hstep : (γ' / 2) * D' * vcard ≤ γ' * D' * v'card := by
+    have h1 := mul_le_mul_of_nonneg_left hV'_lb (mul_nonneg hγ'0 hD'0)
+    have hring : γ' * D' * ((1 / 2) * vcard) = (γ' / 2) * D' * vcard := by ring
+    linarith
+  have hring2 : (1 - γ') * D' * v'card = D' * v'card - γ' * D' * v'card := by ring
+  linarith
+
+/-- Core one-step Rödl nibble theorem: given explicit admissible step parameters, extracts a
+disjoint matching `M` and residual `GoodHypergraph (V', E')` shrinking `|V|` by at least `ε / 2`
+while losing at most `5 * K * ε ^ 2 * |V|` vertices to waste. -/
+lemma rodl_nibble_step_core {α : Type*} [DecidableEq α]
     {V : Finset α} {E : Finset (Finset α)} {K : ℕ}
     {ε σ α_def γ β γ' β' D'_min D : ℝ}
     (hK : 2 ≤ K) (hε0 : 0 < ε) (hε1 : (K : ℝ) * ε ≤ 1 / 8)
@@ -1777,32 +2424,15 @@ private lemma rodl_nibble_step_core {α : Type*} [DecidableEq α]
       (V'.card : ℝ) ≤ (1 - ε / 2) * (V.card : ℝ) ∧
       (V.card : ℝ) - (V'.card : ℝ) - (K : ℝ) * (M.card : ℝ) ≤
         5 * (K : ℝ) * ε ^ 2 * (V.card : ℝ) := by
-  have hKpos : (0 : ℝ) < (K : ℝ) := by exact_mod_cast (by omega : 0 < K)
-  have hK1 : (1 : ℝ) ≤ (K : ℝ) := by exact_mod_cast (by omega : 1 ≤ K)
   have hε_le : ε ≤ 1 / 16 := by
     have hK2 : (2 : ℝ) ≤ (K : ℝ) := by exact_mod_cast hK
     nlinarith
   let p := ε / D
-  have hp0 : 0 ≤ p := div_nonneg hε0.le (by linarith)
-  have hp1 : p ≤ 1 := by rw [div_le_one (by linarith)]; linarith
   let E_clean := E.filter (fun e => ∀ u ∈ e, (1 - α_def) * D ≤ (deg E u : ℝ))
   let D' := (1 + σ) * D * Real.exp (-((K : ℝ) - 1) * ε)
   have hD'pos : 0 < D' := mul_pos (mul_pos (by linarith) (by linarith)) (Real.exp_pos _)
-  have hD'_ge_half : D / 2 ≤ D' := by
-    dsimp only [D']
-    have hexp : Real.exp (((K : ℝ) - 1) * ε) ≤ 2 := by
-      have := exp_le_one_add_two_mul (by nlinarith : 0 ≤ ((K : ℝ) - 1) * ε) (by nlinarith)
-      linarith
-    have hinv : 1 / 2 ≤ Real.exp (-((K : ℝ) - 1) * ε) := by
-      rw [show -((K : ℝ) - 1) * ε = -(((K : ℝ) - 1) * ε) by ring, Real.exp_neg, ← one_div]
-      have hpos : 0 < Real.exp (((K : ℝ) - 1) * ε) := Real.exp_pos _
-      rw [div_le_div_iff₀ (by norm_num) hpos]
-      linarith
-    calc
-      D / 2 = 1 * D * (1 / 2) := by ring
-      _ ≤ (1 + σ) * D * (1 / 2) := by nlinarith
-      _ ≤ (1 + σ) * D * Real.exp (-((K : ℝ) - 1) * ε) :=
-        mul_le_mul_of_nonneg_left hinv (mul_nonneg (by linarith) (by linarith))
+  have hD'_ge_half : D / 2 ≤ D' :=
+    nibble_next_deg_ge_half (by omega) (by linarith) hε0.le hε1 hσ0.le
   let B : Finset (Finset α) → Finset α := fun N =>
     (V \ N.biUnion id).filter (fun v =>
       D' < ((E_clean.filter (fun e => v ∈ e ∧ e ⊆ V \ N.biUnion id)).card : ℝ))
@@ -1811,279 +2441,103 @@ private lemma rodl_nibble_step_core {α : Type*} [DecidableEq α]
     E_clean.filter (fun e => e ⊆ V' N)
   let μV := ∑ v ∈ V, (1 - p) ^ deg E v
   have hVpos : (0 : ℝ) < (V.card : ℝ) := by exact_mod_cast hV.card_pos
-  have hden1_pos : 0 < ((ε / 8) * (V.card : ℝ)) ^ 2 :=
-    sq_pos_of_pos (mul_pos (by linarith) hVpos)
-  have hden2_pos : 0 < 4 * (K : ℝ) * ε ^ 2 * (V.card : ℝ) :=
-    mul_pos (mul_pos (mul_pos (by norm_num) hKpos) (sq_pos_of_pos hε0)) hVpos
-  have hden3_pos : 0 < (K : ℝ) * ε ^ 2 * (V.card : ℝ) :=
-    mul_pos (mul_pos hKpos (sq_pos_of_pos hε0)) hVpos
-  have hden4_pos : 0 < (γ' / 2) * D' * (V.card : ℝ) :=
-    mul_pos (mul_pos (by linarith) hD'pos) hVpos
-  -- Define the 4 nonnegative normalized badness functions
-  let f1 : Finset (Finset α) → ℝ := fun N =>
-    (((V \ N.biUnion id).card : ℝ) - μV) ^ 2 / ((ε / 8) * (V.card : ℝ)) ^ 2
-  let f2 : Finset (Finset α) → ℝ := fun N =>
-    ((K : ℝ) * ((N \ isoMatching E N).card : ℝ)) / (4 * (K : ℝ) * ε ^ 2 * (V.card : ℝ))
-  let f3 : Finset (Finset α) → ℝ := fun N =>
-    ((B N).card : ℝ) / ((K : ℝ) * ε ^ 2 * (V.card : ℝ))
-  let f4 : Finset (Finset α) → ℝ := fun N =>
-    (D' * ((V' N).card : ℝ) - (K : ℝ) * ((E' N).card : ℝ)) / ((γ' / 2) * D' * (V.card : ℝ))
-  -- Deterministic nonnegativity of f1, f2, f3, f4 (and degree bound on V')
-  have hdeg_V' : ∀ N, ∀ v ∈ V' N, (deg (E' N) v : ℝ) ≤ D' := by
-    intro N v hv
-    have hvm := Finset.mem_sdiff.mp hv
-    have hnotB : ¬ D' < ((E_clean.filter (fun e => v ∈ e ∧ e ⊆ V \ N.biUnion id)).card : ℝ) :=
-      fun h => hvm.2 (Finset.mem_filter.mpr ⟨hvm.1, h⟩)
-    push Not at hnotB
-    have hsub : incV (E' N) v ⊆ E_clean.filter (fun e => v ∈ e ∧ e ⊆ V \ N.biUnion id) := by
-      intro e he
-      rw [incV, Finset.mem_filter] at he
-      have hem := Finset.mem_filter.mp he.1
-      exact Finset.mem_filter.mpr ⟨hem.1, he.2, hem.2.trans Finset.sdiff_subset⟩
-    exact (by exact_mod_cast Finset.card_le_card hsub :
-      (deg (E' N) v : ℝ) ≤ ((E_clean.filter (fun e => v ∈ e ∧ e ⊆ V \ N.biUnion id)).card : ℝ)).trans hnotB
-  have hf1_nn : ∀ N, 0 ≤ f1 N := fun _ => div_nonneg (sq_nonneg _) hden1_pos.le
-  have hf2_nn : ∀ N, 0 ≤ f2 N := fun _ =>
-    div_nonneg (mul_nonneg hKpos.le (Nat.cast_nonneg _)) hden2_pos.le
-  have hf3_nn : ∀ N, 0 ≤ f3 N := fun _ => div_nonneg (Nat.cast_nonneg _) hden3_pos.le
-  have hf4_nn : ∀ N, 0 ≤ f4 N := by
-    intro N
-    dsimp only [f4]
-    apply div_nonneg _ hden4_pos.le
-    have hE'sub : ∀ e ∈ E' N, e ⊆ V' N := fun e he => (Finset.mem_filter.mp he).2
-    have hE'unif : ∀ e ∈ E' N, e.card = K := fun e he =>
-      hH.unif e (Finset.mem_filter.mp (Finset.mem_filter.mp he).1).1
-    have hsum : (K : ℝ) * ((E' N).card : ℝ) = ∑ v ∈ V' N, (deg (E' N) v : ℝ) := by
-      exact_mod_cast (sum_deg_eq hE'sub hE'unif).symm
-    have hle : ∑ v ∈ V' N, (deg (E' N) v : ℝ) ≤ ∑ _v ∈ V' N, D' :=
-      Finset.sum_le_sum fun v hv => hdeg_V' N v hv
-    rw [Finset.sum_const, nsmul_eq_mul, mul_comm] at hle
-    linarith
-  -- Expectation bounds on f1, f2, f3, f4
-  have hEf1 : ∑ N ∈ E.powerset, bernWeight E p N * f1 N ≤ 1 / 50 := by
-    have hvar := nibble_var_uncov_le hH hK hV hD1 (by linarith) hβ0.le hε0 (by linarith)
-    calc
-      ∑ N ∈ E.powerset, bernWeight E p N * f1 N
-          = (∑ N ∈ E.powerset, bernWeight E p N * (((V \ N.biUnion id).card : ℝ) - μV) ^ 2) /
-              ((ε / 8) * (V.card : ℝ)) ^ 2 := by
-            rw [Finset.sum_div]
-            refine Finset.sum_congr rfl fun N _ => by dsimp only [f1]; ring
-      _ ≤ (3 * β * (V.card : ℝ) ^ 2) / ((ε / 8) * (V.card : ℝ)) ^ 2 :=
-        div_le_div_of_nonneg_right hvar hden1_pos.le
-      _ = 192 * β / ε ^ 2 := by
-        rw [mul_pow, div_pow]
-        field_simp [hVpos.ne', hε0.ne']
-        norm_num
-      _ ≤ 1 / 50 := by
-        have h1 : 192 * β ≤ 192 * (ε ^ 2 / 9600) := by linarith
-        rw [div_le_iff₀ (sq_pos_of_pos hε0)]
-        linarith
-  have hEf2 : ∑ N ∈ E.powerset, bernWeight E p N * f2 N ≤ 1 / 4 := by
-    have hw := nibble_expect_waste_matching hH hD1 hε0 (by linarith)
-    calc
-      ∑ N ∈ E.powerset, bernWeight E p N * f2 N
-          = (∑ N ∈ E.powerset, bernWeight E p N * ((K : ℝ) * ((N \ isoMatching E N).card : ℝ))) /
-              (4 * (K : ℝ) * ε ^ 2 * (V.card : ℝ)) := by
-            rw [Finset.sum_div]
-            refine Finset.sum_congr rfl fun N _ => by dsimp only [f2]; ring
-      _ ≤ ((K : ℝ) * ε ^ 2 * (V.card : ℝ)) / (4 * (K : ℝ) * ε ^ 2 * (V.card : ℝ)) :=
-        div_le_div_of_nonneg_right hw hden2_pos.le
-      _ = 1 / 4 := by field_simp [hKpos.ne', hε0.ne', hVpos.ne']
-  have hEf3 : ∑ N ∈ E.powerset, bernWeight E p N * f3 N ≤ 1 / 50 := by
-    have hB := nibble_expect_bad_le hH hK hD1 hβ0.le hε0 hε1 hα0 hσ0 (by linarith) hξ
-    calc
-      ∑ N ∈ E.powerset, bernWeight E p N * f3 N
-          = (∑ N ∈ E.powerset, bernWeight E p N * ((B N).card : ℝ)) /
-              ((K : ℝ) * ε ^ 2 * (V.card : ℝ)) := by
-            rw [Finset.sum_div]
-            refine Finset.sum_congr rfl fun N _ => by dsimp only [f3]; ring
-      _ ≤ ((16 * (K : ℝ) ^ 2 * β / σ ^ 2) * (V.card : ℝ)) / ((K : ℝ) * ε ^ 2 * (V.card : ℝ)) :=
-        div_le_div_of_nonneg_right hB hden3_pos.le
-      _ ≤ (((K : ℝ) * ε ^ 2 / 50) * (V.card : ℝ)) / ((K : ℝ) * ε ^ 2 * (V.card : ℝ)) :=
-        div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hB_err1 hVpos.le) hden3_pos.le
-      _ = 1 / 50 := by field_simp [hKpos.ne', hε0.ne', hVpos.ne']
-  have hEf4 : ∑ N ∈ E.powerset, bernWeight E p N * f4 N ≤ 1 / 100 := by
-    have hdef := nibble_expect_deficit_le hH hK hD1 hγ0.le hβ0.le hε0 hε1 hα0 hσ0
-      hσ_le hγ'0 hγ'1 hγ_clean hγ_uncov hDerr hξ hB_err2
-    calc
-      ∑ N ∈ E.powerset, bernWeight E p N * f4 N
-          = (∑ N ∈ E.powerset, bernWeight E p N *
-              (D' * ((V' N).card : ℝ) - (K : ℝ) * ((E' N).card : ℝ))) /
-              ((γ' / 2) * D' * (V.card : ℝ)) := by
-            rw [Finset.sum_div]
-            refine Finset.sum_congr rfl fun N _ => by dsimp only [f4]; ring
-      _ ≤ ((γ' / 200) * D' * (V.card : ℝ)) / ((γ' / 2) * D' * (V.card : ℝ)) :=
-        div_le_div_of_nonneg_right hdef hden4_pos.le
-      _ = 1 / 100 := by
-        field_simp [hγ'0.ne', hD'pos.ne', hVpos.ne']
-        norm_num
-  -- Combine via probabilistic method
-  have hEtotal : ∑ N ∈ E.powerset, bernWeight E p N * (f1 N + f2 N + f3 N + f4 N) < 1 := by
-    have hsplit :
-        ∑ N ∈ E.powerset, bernWeight E p N * (f1 N + f2 N + f3 N + f4 N) =
-          (∑ N ∈ E.powerset, bernWeight E p N * f1 N) +
-          (∑ N ∈ E.powerset, bernWeight E p N * f2 N) +
-          (∑ N ∈ E.powerset, bernWeight E p N * f3 N) +
-          (∑ N ∈ E.powerset, bernWeight E p N * f4 N) := by
-      simp_rw [mul_add, Finset.sum_add_distrib]
-    rw [hsplit]
-    linarith
-  rcases exists_lt_of_sum_bernWeight_lt E p hp0 hp1 (fun N => f1 N + f2 N + f3 N + f4 N) 1 hEtotal with
-    ⟨N, hNpow, hΦ⟩
+  have hsample : ∃ N ∈ E.powerset,
+      |((V \ N.biUnion id).card : ℝ) - μV| ≤ (ε / 8) * (V.card : ℝ) ∧
+      (K : ℝ) * ((N \ isoMatching E N).card : ℝ) ≤ 4 * (K : ℝ) * ε ^ 2 * (V.card : ℝ) ∧
+      ((B N).card : ℝ) ≤ (K : ℝ) * ε ^ 2 * (V.card : ℝ) ∧
+      D' * ((V' N).card : ℝ) - (K : ℝ) * ((E' N).card : ℝ) ≤
+        (γ' / 2) * D' * (V.card : ℝ) :=
+    nibble_exists_good_sample hK hε0 hε1 hγ'0 hγ'1 hσ0 hσ_le hα0 hγ0 hγ_16 hβ0 hβ_le5
+      hD1 hγ_clean hγ_uncov hDerr hξ hB_err1 hB_err2 hV hH
+  rcases hsample with ⟨N, hNpow, huncov_diff, hwaste_M, hB_ub, hdef_ub⟩
   have hNE : N ⊆ E := Finset.mem_powerset.mp hNpow
-  have hf1_lt : f1 N < 1 := by linarith [hf2_nn N, hf3_nn N, hf4_nn N]
-  have hf2_lt : f2 N < 1 := by linarith [hf1_nn N, hf3_nn N, hf4_nn N]
-  have hf3_lt : f3 N < 1 := by linarith [hf1_nn N, hf2_nn N, hf4_nn N]
-  have hf4_lt : f4 N < 1 := by linarith [hf1_nn N, hf2_nn N, hf3_nn N]
-  -- Extract consequences of f1, f2, f3, f4 < 1
-  have hμ_bounds := nibble_expect_uncov_bounds hH hD1 hε0 (by linarith)
-  have huncov_diff : |((V \ N.biUnion id).card : ℝ) - μV| ≤ (ε / 8) * (V.card : ℝ) := by
-    dsimp only [f1] at hf1_lt
-    rw [div_lt_one hden1_pos] at hf1_lt
-    have hsq : (((V \ N.biUnion id).card : ℝ) - μV) ^ 2 ≤ ((ε / 8) * (V.card : ℝ)) ^ 2 := hf1_lt.le
-    rw [← sq_abs] at hsq
-    have hpos : 0 ≤ (ε / 8) * (V.card : ℝ) := mul_nonneg (by linarith) hVpos.le
-    exact (sq_le_sq₀ (abs_nonneg _) hpos).mp hsq
-  have huncov_ub : ((V \ N.biUnion id).card : ℝ) ≤ (1 - ε / 2) * (V.card : ℝ) := by
-    have hexp_ε := exp_neg_le_one_sub_three_quarters hε0.le (by linarith)
-    have hμ_ub : μV ≤ (1 - 5 * ε / 8) * (V.card : ℝ) := by
-      have h1 : Real.exp (-ε) * (1 + 2 * ε * γ) ≤ (1 - 3 * ε / 4) * (1 + ε / 8) := by
-        have h2γ : 2 * ε * γ ≤ ε / 8 := by
-          have := mul_le_mul_of_nonneg_left hγ_16 (show (0 : ℝ) ≤ 2 * ε by linarith)
-          linarith
-        have hnn : 0 ≤ 1 + 2 * ε * γ := by
-          have : 0 ≤ 2 * ε * γ := mul_nonneg (by linarith) hγ0.le
-          linarith
-        exact mul_le_mul hexp_ε (by linarith) hnn (by linarith)
-      have h2 : (1 - 3 * ε / 4) * (1 + ε / 8) ≤ 1 - 5 * ε / 8 := by
-        have hsq : 0 ≤ ε ^ 2 := sq_nonneg ε
-        have hr : (1 - 5 * ε / 8) - (1 - 3 * ε / 4) * (1 + ε / 8) = 3 * ε ^ 2 / 32 := by ring
-        linarith
-      have h3 : Real.exp (-ε) * (1 + 2 * ε * γ) * (V.card : ℝ) ≤ (1 - 5 * ε / 8) * (V.card : ℝ) :=
-        mul_le_mul_of_nonneg_right (h1.trans h2) hVpos.le
-      exact hμ_bounds.2.trans h3
-    have hring : (1 - 5 * ε / 8) * (V.card : ℝ) + (ε / 8) * (V.card : ℝ) =
-        (1 - ε / 2) * (V.card : ℝ) := by ring
-    linarith [(abs_le.mp huncov_diff).2]
-  have huncov_lb : (3 / 4) * (V.card : ℝ) ≤ ((V \ N.biUnion id).card : ℝ) := by
-    have h1 := (abs_le.mp huncov_diff).1
-    have hring : (1 - ε) * (V.card : ℝ) - (ε / 8) * (V.card : ℝ) =
-        (1 - 9 * ε / 8) * (V.card : ℝ) := by ring
-    have h2 : (3 / 4) * (V.card : ℝ) ≤ (1 - 9 * ε / 8) * (V.card : ℝ) :=
-      mul_le_mul_of_nonneg_right (by linarith) hVpos.le
-    linarith [hμ_bounds.1]
-  have hB_ub : ((B N).card : ℝ) ≤ (K : ℝ) * ε ^ 2 * (V.card : ℝ) := by
-    dsimp only [f3] at hf3_lt
-    rw [div_lt_one hden3_pos] at hf3_lt
-    exact hf3_lt.le
-  have hV'_lb : (1 / 2) * (V.card : ℝ) ≤ ((V' N).card : ℝ) := by
-    have hsubB : B N ⊆ V \ N.biUnion id := Finset.filter_subset _ _
-    have hsplit : ((V' N).card : ℝ) + ((B N).card : ℝ) = ((V \ N.biUnion id).card : ℝ) := by
-      exact_mod_cast card_sdiff_add_card_of_subset hsubB
-    have hKε2 : (K : ℝ) * ε ^ 2 ≤ 1 / 4 := by
-      have h1 : (K : ℝ) * ε ^ 2 = ((K : ℝ) * ε) * ε := by ring
-      have h2 := mul_le_mul hε1 hε_le hε0.le (by norm_num)
-      linarith
-    have hB_quarter : ((B N).card : ℝ) ≤ (1 / 4) * (V.card : ℝ) :=
-      hB_ub.trans (mul_le_mul_of_nonneg_right hKε2 hVpos.le)
-    linarith
+  have hμ_bounds :
+      (1 - ε) * (V.card : ℝ) ≤ μV ∧ μV ≤ Real.exp (-ε) * (1 + 2 * ε * γ) * (V.card : ℝ) :=
+    nibble_expect_uncov_bounds hH hD1 hε0 (by linarith)
+  rcases nibble_uncov_card_bounds hVpos.le hε0 hε_le hγ0.le hγ_16
+    hμ_bounds.1 hμ_bounds.2 huncov_diff with ⟨huncov_ub, huncov_lb⟩
+  have hsplit : ((V' N).card : ℝ) + ((B N).card : ℝ) = ((V \ N.biUnion id).card : ℝ) := by
+    exact_mod_cast card_sdiff_add_card_of_subset (Finset.filter_subset _ _)
   have hV'_ub : ((V' N).card : ℝ) ≤ (1 - ε / 2) * (V.card : ℝ) :=
     (by exact_mod_cast Finset.card_le_card Finset.sdiff_subset :
       ((V' N).card : ℝ) ≤ ((V \ N.biUnion id).card : ℝ)).trans huncov_ub
-  have hE'_ge : (1 - γ') * D' * ((V' N).card : ℝ) ≤ (K : ℝ) * ((E' N).card : ℝ) := by
-    dsimp only [f4] at hf4_lt
-    rw [div_lt_one hden4_pos] at hf4_lt
-    have hstep : (γ' / 2) * D' * (V.card : ℝ) ≤ γ' * D' * ((V' N).card : ℝ) := by
-      have h1 := mul_le_mul_of_nonneg_left hV'_lb (mul_nonneg hγ'0.le hD'pos.le)
-      have hring : γ' * D' * ((1 / 2) * (V.card : ℝ)) = (γ' / 2) * D' * (V.card : ℝ) := by ring
-      linarith
-    have hring2 : (1 - γ') * D' * ((V' N).card : ℝ) =
-        D' * ((V' N).card : ℝ) - γ' * D' * ((V' N).card : ℝ) := by ring
-    linarith
-  have hwaste_M : (K : ℝ) * ((N \ isoMatching E N).card : ℝ) ≤
-      4 * (K : ℝ) * ε ^ 2 * (V.card : ℝ) := by
-    dsimp only [f2] at hf2_lt
-    rw [div_lt_one hden2_pos] at hf2_lt
-    exact hf2_lt.le
+  have hE'_ge : (1 - γ') * D' * ((V' N).card : ℝ) ≤ (K : ℝ) * ((E' N).card : ℝ) :=
+    nibble_edge_ge_of_deficit hVpos.le hε0 hε1 hε_le hγ'0.le hD'pos.le
+      huncov_lb hB_ub hsplit hdef_ub
   have hwaste_total :
       (V.card : ℝ) - ((V' N).card : ℝ) - (K : ℝ) * ((isoMatching E N).card : ℝ) ≤
         5 * (K : ℝ) * ε ^ 2 * (V.card : ℝ) := by
-    have hV'_sub : V' N ⊆ V := Finset.sdiff_subset.trans Finset.sdiff_subset
-    have hdiff_sub : V \ V' N ⊆ N.biUnion id ∪ B N := by
-      intro v hv
-      rw [Finset.mem_sdiff] at hv
-      by_cases hcov : v ∈ N.biUnion id
-      · exact Finset.mem_union_left _ hcov
-      · refine Finset.mem_union_right _ ?_
-        by_contra hnotB
-        exact hv.2 (Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr ⟨hv.1, hcov⟩, hnotB⟩)
-    have hN_split : N.biUnion id = (isoMatching E N).biUnion id ∪ (N \ isoMatching E N).biUnion id := by
-      ext v
-      simp only [Finset.mem_biUnion, Finset.mem_union, Finset.mem_sdiff, id_eq]
-      constructor
-      · rintro ⟨e, heN, hve⟩
-        by_cases heM : e ∈ isoMatching E N
-        · exact Or.inl ⟨e, heM, hve⟩
-        · exact Or.inr ⟨e, ⟨heN, heM⟩, hve⟩
-      · rintro (⟨e, heM, hve⟩ | ⟨e, ⟨heN, _⟩, hve⟩)
-        · exact ⟨e, (Finset.filter_subset _ N) heM, hve⟩
-        · exact ⟨e, heN, hve⟩
-    have hcard_M : ((isoMatching E N).biUnion id).card ≤ K * (isoMatching E N).card := by
-      refine Finset.card_biUnion_le.trans ?_
-      have hconst : ∀ e ∈ isoMatching E N, e.card = K := fun e he =>
-        hH.unif e (hNE ((Finset.filter_subset _ N) he))
-      dsimp only [id]
-      rw [Finset.sum_congr rfl hconst, Finset.sum_const, smul_eq_mul, mul_comm]
-    have hcard_NM : ((N \ isoMatching E N).biUnion id).card ≤ K * (N \ isoMatching E N).card := by
-      refine Finset.card_biUnion_le.trans ?_
-      have hconst : ∀ e ∈ N \ isoMatching E N, e.card = K := fun e he =>
-        hH.unif e (hNE (Finset.mem_sdiff.mp he).1)
-      dsimp only [id]
-      rw [Finset.sum_congr rfl hconst, Finset.sum_const, smul_eq_mul, mul_comm]
-    have hcard_diff : (V \ V' N).card ≤
-        K * (isoMatching E N).card + K * (N \ isoMatching E N).card + (B N).card := by
-      calc
-        (V \ V' N).card ≤ (N.biUnion id ∪ B N).card := Finset.card_le_card hdiff_sub
-        _ ≤ (N.biUnion id).card + (B N).card := Finset.card_union_le _ _
-        _ ≤ ((isoMatching E N).biUnion id).card + ((N \ isoMatching E N).biUnion id).card + (B N).card := by
-          rw [hN_split]
-          linarith [Finset.card_union_le ((isoMatching E N).biUnion id) ((N \ isoMatching E N).biUnion id)]
-        _ ≤ K * (isoMatching E N).card + K * (N \ isoMatching E N).card + (B N).card := by omega
-    have hcard_split : ((V \ V' N).card : ℝ) + ((V' N).card : ℝ) = (V.card : ℝ) := by
-      exact_mod_cast card_sdiff_add_card_of_subset hV'_sub
-    have hcard_diff_r : ((V \ V' N).card : ℝ) ≤
-        (K : ℝ) * ((isoMatching E N).card : ℝ) + (K : ℝ) * ((N \ isoMatching E N).card : ℝ) + ((B N).card : ℝ) := by
-      exact_mod_cast hcard_diff
+    have hdet :
+        (V.card : ℝ) - ((V' N).card : ℝ) - (K : ℝ) * ((isoMatching E N).card : ℝ) ≤
+          (K : ℝ) * ((N \ isoMatching E N).card : ℝ) + ((B N).card : ℝ) :=
+      nibble_vertex_waste_le hH.unif hNE
     linarith
-  -- Package everything cleanly
-  refine ⟨isoMatching E N, V' N, E' N, D', isoMatching_isMatching hNE,
-    Finset.sdiff_subset.trans Finset.sdiff_subset,
-    (Finset.filter_subset _ _).trans (Finset.filter_subset _ _), ?_, ?_, ?_, hV'_ub, hwaste_total⟩
-  · intro e he
-    rw [Finset.disjoint_left]
-    intro v hve hvV'
-    have hv_uncov := (Finset.mem_sdiff.mp hvV').1
-    exact (Finset.mem_sdiff.mp hv_uncov).2
-      (Finset.mem_biUnion.mpr ⟨e, (Finset.filter_subset _ N) he, hve⟩)
-  · linarith
-  · refine ⟨fun e he => (Finset.mem_filter.mp he).2,
-      fun e he => hH.unif e (Finset.mem_filter.mp (Finset.mem_filter.mp he).1).1,
-      hdeg_V' N, ?_, hE'_ge⟩
-    intro u hu v hv huv
-    have hE'subE : E' N ⊆ E := (Finset.filter_subset _ _).trans (Finset.filter_subset _ _)
-    have hcd_le : (codeg (E' N) u v : ℝ) ≤ (codeg E u v : ℝ) := by
-      exact_mod_cast Finset.card_le_card (Finset.filter_subset_filter _ hE'subE)
-    have huV : u ∈ V := (Finset.sdiff_subset.trans Finset.sdiff_subset) hu
-    have hvV : v ∈ V := (Finset.sdiff_subset.trans Finset.sdiff_subset) hv
-    have h1 := hcd_le.trans (hH.codeg_le u huV v hvV huv)
-    have h2 : β * D ≤ β' * D' := by
-      calc
-        β * D ≤ (β' / 2) * D := mul_le_mul_of_nonneg_right hβ_le1 (by linarith)
-        _ = β' * (D / 2) := by ring
-        _ ≤ β' * D' := mul_le_mul_of_nonneg_left hD'_ge_half hβ'0.le
-    exact h1.trans h2
+  have hV'_sub : V' N ⊆ V := Finset.sdiff_subset.trans Finset.sdiff_subset
+  have hE'_sub : E' N ⊆ E := (Finset.filter_subset _ _).trans (Finset.filter_subset _ _)
+  exact ⟨isoMatching E N, V' N, E' N, D', isoMatching_isMatching hNE, hV'_sub, hE'_sub,
+    fun _ he => isoMatching_disjoint_sdiff_biUnion he, by linarith,
+    goodHypergraph_of_sub hH hV'_sub hE'_sub (fun _ he => (Finset.mem_filter.mp he).2)
+      (nibble_deg_surviving_le V E_clean N D') hE'_ge (by linarith) hβ'0 hβ_le1 hD'_ge_half,
+    hV'_ub, hwaste_total⟩
 
-private lemma rodl_nibble_step
+/-- Existence of a positive codegree threshold `β` satisfying all five analytic upper bounds
+required by one step of the Rödl nibble. -/
+lemma rodl_nibble_exists_beta {K : ℕ} {ε γ' β' σ α_def : ℝ}
+    (hK : 2 ≤ K) (hε0 : 0 < ε) (hγ'0 : 0 < γ') (hβ'0 : 0 < β') (hσ0 : 0 < σ)
+    (hα_eq : α_def = σ / (8 * (K : ℝ) * ε)) :
+    ∃ β : ℝ, 0 < β ∧ β ≤ β' / 2 ∧ β ≤ ε ^ 2 / 9600 ∧
+      (((K : ℝ) - 1) * α_def + (K : ℝ) ^ 2 * β) * ε ≤ σ / 4 ∧
+      16 * (K : ℝ) ^ 2 * β / σ ^ 2 ≤ (K : ℝ) * ε ^ 2 / 50 ∧
+      2 * (K : ℝ) * (16 * (K : ℝ) ^ 2 * β / σ ^ 2) ≤ γ' / 1000 := by
+  have hKpos : (0 : ℝ) < (K : ℝ) := by exact_mod_cast (by omega : 0 < K)
+  let β1 := β' / 2
+  let β2 := σ / (8 * (K : ℝ) ^ 2 * ε)
+  let β3 := (K : ℝ) * ε ^ 2 * σ ^ 2 / (50 * 16 * (K : ℝ) ^ 2)
+  let β4 := γ' * σ ^ 2 / (1000 * 2 * (K : ℝ) * 16 * (K : ℝ) ^ 2)
+  let β5 := ε ^ 2 / 9600
+  let β : ℝ := min (min β1 β2) (min β3 (min β4 β5))
+  have hβ0 : 0 < β := by
+    dsimp only [β, β1, β2, β3, β4, β5]
+    refine lt_min (lt_min (by positivity) (by positivity))
+      (lt_min (by positivity) (lt_min (by positivity) (by positivity)))
+  have hβ_le1 : β ≤ β1 := (min_le_left _ _).trans (min_le_left _ _)
+  have hβ_le2 : β ≤ β2 := (min_le_left _ _).trans (min_le_right _ _)
+  have hβ_le3 : β ≤ β3 := (min_le_right _ _).trans (min_le_left _ _)
+  have hβ_le4 : β ≤ β4 := (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hβ_le5 : β ≤ β5 := (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
+  refine ⟨β, hβ0, hβ_le1, hβ_le5, ?_, ?_, ?_⟩
+  · have h1 : ((K : ℝ) - 1) * α_def * ε ≤ σ / 8 := by
+      have hKα : (K : ℝ) * α_def * ε = σ / 8 := by
+        rw [hα_eq]; field_simp [hKpos.ne', hε0.ne']
+      have hsub : ((K : ℝ) - 1) * α_def * ε = (K : ℝ) * α_def * ε - α_def * ε := by ring
+      have hnn : 0 ≤ α_def * ε := by rw [hα_eq]; positivity
+      linarith
+    have h2 : (K : ℝ) ^ 2 * β * ε ≤ σ / 8 := by
+      have hmul := mul_le_mul_of_nonneg_left hβ_le2 (by positivity : 0 ≤ (K : ℝ) ^ 2 * ε)
+      have heq : (K : ℝ) ^ 2 * ε * β2 = σ / 8 := by
+        dsimp only [β2]; field_simp [hKpos.ne', hε0.ne']
+      have hL : (K : ℝ) ^ 2 * β * ε = (K : ℝ) ^ 2 * ε * β := by ring
+      linarith
+    have hexp : (((K : ℝ) - 1) * α_def + (K : ℝ) ^ 2 * β) * ε =
+        ((K : ℝ) - 1) * α_def * ε + (K : ℝ) ^ 2 * β * ε := by ring
+    linarith
+  · have hmul := mul_le_mul_of_nonneg_left hβ_le3 (by positivity : 0 ≤ 16 * (K : ℝ) ^ 2 / σ ^ 2)
+    have heq : 16 * (K : ℝ) ^ 2 / σ ^ 2 * β3 = (K : ℝ) * ε ^ 2 / 50 := by
+      dsimp only [β3]; field_simp [hKpos.ne', hσ0.ne']
+    have hL : 16 * (K : ℝ) ^ 2 * β / σ ^ 2 = 16 * (K : ℝ) ^ 2 / σ ^ 2 * β := by ring
+    linarith
+  · have hmul := mul_le_mul_of_nonneg_left hβ_le4
+      (by positivity : 0 ≤ 2 * (K : ℝ) * (16 * (K : ℝ) ^ 2 / σ ^ 2))
+    have heq : 2 * (K : ℝ) * (16 * (K : ℝ) ^ 2 / σ ^ 2) * β4 = γ' / 1000 := by
+      dsimp only [β4]; field_simp [hKpos.ne', hσ0.ne']
+    have hL : 2 * (K : ℝ) * (16 * (K : ℝ) ^ 2 * β / σ ^ 2) =
+        2 * (K : ℝ) * (16 * (K : ℝ) ^ 2 / σ ^ 2) * β := by ring
+    linarith
+
+/-- One-step Rödl nibble existence theorem: for any target regularity parameters `(γ', β', D'_min)`,
+there exist input parameters `(γ, β, D_min)` guaranteeing a matching step and residual
+`GoodHypergraph`. -/
+lemma rodl_nibble_step
     (K : ℕ) (hK : 2 ≤ K) (ε : ℝ) (hε0 : 0 < ε) (hε1 : (K : ℝ) * ε ≤ 1 / 8)
     (γ' β' D'_min : ℝ) (hγ'0 : 0 < γ') (hγ'1 : γ' ≤ 1 / 4) (hβ'0 : 0 < β') (_hD'0 : 0 < D'_min) :
     ∃ γ β D_min : ℝ, 0 < γ ∧ γ ≤ 1 / 4 ∧ 0 < β ∧ 0 < D_min ∧
@@ -2102,7 +2556,6 @@ private lemma rodl_nibble_step
   have hε_le : ε ≤ 1 / 16 := by
     have hK2 : (2 : ℝ) ≤ (K : ℝ) := by exact_mod_cast hK
     nlinarith
-  -- Concrete parameter choices
   let σ : ℝ := γ' / 1000
   have hσ0 : 0 < σ := by positivity
   have hσ1 : σ ≤ 1 / 4000 := by dsimp only [σ]; linarith
@@ -2122,16 +2575,8 @@ private lemma rodl_nibble_step
   let D_min : ℝ := max (max 1 (2 * D'_min)) (1000 * (K : ℝ) * ε ^ 2 / γ')
   have hD_min_pos : 0 < D_min := lt_of_lt_of_le (by norm_num)
     ((le_max_left 1 (2 * D'_min)).trans (le_max_left _ _))
-  let β1 := β' / 2
-  let β2 := σ / (8 * (K : ℝ) ^ 2 * ε)
-  let β3 := (K : ℝ) * ε ^ 2 * σ ^ 2 / (50 * 16 * (K : ℝ) ^ 2)
-  let β4 := γ' * σ ^ 2 / (1000 * 2 * (K : ℝ) * 16 * (K : ℝ) ^ 2)
-  let β5 := ε ^ 2 / 9600
-  let β : ℝ := min (min β1 β2) (min β3 (min β4 β5))
-  have hβ0 : 0 < β := by
-    dsimp only [β, β1, β2, β3, β4, β5]
-    refine lt_min (lt_min (by positivity) (by positivity))
-      (lt_min (by positivity) (lt_min (by positivity) (by positivity)))
+  rcases rodl_nibble_exists_beta hK hε0 hγ'0 hβ'0 hσ0 rfl with
+    ⟨β, hβ0, hβ_le1, hβ_le5, hξ, hB_err1, hB_err2⟩
   refine ⟨γ, β, D_min, hγ0, by linarith, hβ0, hD_min_pos, ?_⟩
   intro α _ V E D hV hDmin hH
   have hD1 : 1 ≤ D := ((le_max_left 1 (2 * D'_min)).trans (le_max_left _ _)).trans hDmin
@@ -2143,41 +2588,6 @@ private lemma rodl_nibble_step
     rw [div_mul_cancel₀ _ hγ'0.ne'] at hmul
     have hL : (K : ℝ) * ε ^ 2 * 1000 = 1000 * (K : ℝ) * ε ^ 2 := by ring
     have hR : γ' * D = D * γ' := by ring
-    linarith
-  have hβ_le1 : β ≤ β1 := (min_le_left _ _).trans (min_le_left _ _)
-  have hβ_le2 : β ≤ β2 := (min_le_left _ _).trans (min_le_right _ _)
-  have hβ_le3 : β ≤ β3 := (min_le_right _ _).trans (min_le_left _ _)
-  have hβ_le4 : β ≤ β4 := (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
-  have hβ_le5 : β ≤ β5 := (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
-  have hξ : (((K : ℝ) - 1) * α_def + (K : ℝ) ^ 2 * β) * ε ≤ σ / 4 := by
-    have h1 : ((K : ℝ) - 1) * α_def * ε ≤ σ / 8 := by
-      have hKα : (K : ℝ) * α_def * ε = σ / 8 := by
-        dsimp only [α_def]; field_simp [hKpos.ne', hε0.ne']
-      have hsub : ((K : ℝ) - 1) * α_def * ε = (K : ℝ) * α_def * ε - α_def * ε := by ring
-      have hnn : 0 ≤ α_def * ε := by positivity
-      linarith
-    have h2 : (K : ℝ) ^ 2 * β * ε ≤ σ / 8 := by
-      have hmul := mul_le_mul_of_nonneg_left hβ_le2 (by positivity : 0 ≤ (K : ℝ) ^ 2 * ε)
-      have heq : (K : ℝ) ^ 2 * ε * β2 = σ / 8 := by
-        dsimp only [β2]; field_simp [hKpos.ne', hε0.ne']
-      have hL : (K : ℝ) ^ 2 * β * ε = (K : ℝ) ^ 2 * ε * β := by ring
-      linarith
-    have hexp : (((K : ℝ) - 1) * α_def + (K : ℝ) ^ 2 * β) * ε =
-        ((K : ℝ) - 1) * α_def * ε + (K : ℝ) ^ 2 * β * ε := by ring
-    linarith
-  have hB_err1 : 16 * (K : ℝ) ^ 2 * β / σ ^ 2 ≤ (K : ℝ) * ε ^ 2 / 50 := by
-    have hmul := mul_le_mul_of_nonneg_left hβ_le3 (by positivity : 0 ≤ 16 * (K : ℝ) ^ 2 / σ ^ 2)
-    have heq : 16 * (K : ℝ) ^ 2 / σ ^ 2 * β3 = (K : ℝ) * ε ^ 2 / 50 := by
-      dsimp only [β3]; field_simp [hKpos.ne', hσ0.ne']
-    have hL : 16 * (K : ℝ) ^ 2 * β / σ ^ 2 = 16 * (K : ℝ) ^ 2 / σ ^ 2 * β := by ring
-    linarith
-  have hB_err2 : 2 * (K : ℝ) * (16 * (K : ℝ) ^ 2 * β / σ ^ 2) ≤ γ' / 1000 := by
-    have hmul := mul_le_mul_of_nonneg_left hβ_le4
-      (by positivity : 0 ≤ 2 * (K : ℝ) * (16 * (K : ℝ) ^ 2 / σ ^ 2))
-    have heq : 2 * (K : ℝ) * (16 * (K : ℝ) ^ 2 / σ ^ 2) * β4 = γ' / 1000 := by
-      dsimp only [β4]; field_simp [hKpos.ne', hσ0.ne']
-    have hL : 2 * (K : ℝ) * (16 * (K : ℝ) ^ 2 * β / σ ^ 2) =
-        2 * (K : ℝ) * (16 * (K : ℝ) ^ 2 / σ ^ 2) * β := by ring
     linarith
   have hγ_uncov : 2 * ε * γ * (1 + σ) ≤ γ' / 1000 := by
     have h1 : γ ≤ γ' / 1000 := by
@@ -2194,7 +2604,9 @@ private lemma rodl_nibble_step
 
 /-! #### Multi-Step Nibble Induction -/
 
-private lemma rodl_nibble_iter
+/-- `T`-step iterated Rödl nibble: after `T` nibble rounds, at most
+`((1 - ε / 2) ^ T + 10 * K * ε) * |V|` vertices remain uncovered by the accumulated matching. -/
+lemma rodl_nibble_iter
     (K : ℕ) (hK : 2 ≤ K) (ε : ℝ) (hε0 : 0 < ε) (hε1 : (K : ℝ) * ε ≤ 1 / 8) :
     ∀ T : ℕ, ∃ γ β D_min : ℝ, 0 < γ ∧ γ ≤ 1 / 4 ∧ 0 < β ∧ 0 < D_min ∧
       ∀ {α : Type*} [DecidableEq α] (V : Finset α) (E : Finset (Finset α)) (D : ℝ),
@@ -2260,7 +2672,10 @@ private lemma rodl_nibble_iter
       subst hV
       refine ⟨∅, ⟨Finset.empty_subset _, by simp⟩, by simp⟩
 
-private lemma rodl_nibble_matching (K : ℕ) (hK : 2 ≤ K) (δ : ℝ) (hδ : 0 < δ) :
+/-- Frankl-Rödl / Rödl nibble matching theorem: any `K`-uniform hypergraph (`K ≥ 2`) that is
+regular with degree `D ≥ D₀` and small pairwise codegree `≤ β₀ * D` admits a matching covering
+at least `(1 - δ)` of its vertices. -/
+lemma rodl_nibble_matching (K : ℕ) (hK : 2 ≤ K) (δ : ℝ) (hδ : 0 < δ) :
     ∃ β₀ D₀ : ℝ, 0 < β₀ ∧ 0 < D₀ ∧
       ∀ {α : Type*} [DecidableEq α] (V : Finset α) (E : Finset (Finset α)) (D : ℝ),
         D₀ ≤ D → GoodHypergraph V E K D 0 β₀ →
@@ -2435,9 +2850,21 @@ lemma succ_mul_choose_succ (n k : ℕ) :
               (n + 1).choose (k + 1) := by rw [h2, h1]
         _ = (k + 1 + 1) * ((n + 1).choose (k + 1) + (n + 1).choose (k + 1 + 1)) := by ring
 
-lemma isPacking_card_le (n k r : ℕ) (F : Finset (Finset (Fin n)))
+/-- Shifted binomial absorption identity
+`(n - r) * C(n - (r + 1), k - (r + 1)) = (k - r) * C(n - r, k - r)` for `r < k ≤ n`. -/
+lemma sub_mul_choose_sub_succ {n k r : ℕ} (hk : r < k) (hn : k ≤ n) :
+    (n - r) * (n - (r + 1)).choose (k - (r + 1)) = (k - r) * (n - r).choose (k - r) := by
+  have ha : (n - (r + 1)) + 1 = n - r := by omega
+  have hb : (k - (r + 1)) + 1 = k - r := by omega
+  have h := succ_mul_choose_succ (n - (r + 1)) (k - (r + 1))
+  rw [ha, hb] at h
+  exact h
+
+/-- In any `(n, k, r)`-packing `F`, the `r`-subsets covered by `F` are pairwise disjoint across
+blocks and have total cardinality `F.card * k.choose r`. -/
+lemma isPacking_biUnion_card (n k r : ℕ) (F : Finset (Finset (Fin n)))
     (hF : IsPacking n k r F) :
-    F.card * k.choose r ≤ n.choose r := by
+    (F.biUnion (fun s => s.powersetCard r)).card = F.card * k.choose r := by
   have hdisj : (F : Set (Finset (Fin n))).PairwiseDisjoint (fun s => s.powersetCard r) := by
     intro s₁ hs₁ s₂ hs₂ hne
     change Disjoint (s₁.powersetCard r) (s₂.powersetCard r)
@@ -2455,18 +2882,22 @@ lemma isPacking_card_le (n k r : ℕ) (F : Finset (Finset (Fin n)))
     have hle := Finset.card_le_card hpair
     rw [Finset.card_pair hne] at hle
     omega
+  rw [Finset.card_biUnion hdisj]
+  have hconst : ∀ s ∈ F, (s.powersetCard r).card = k.choose r := fun s hs => by
+    rw [Finset.card_powersetCard, hF.1 s hs]
+  rw [Finset.sum_congr rfl hconst, Finset.sum_const, smul_eq_mul]
+
+lemma isPacking_card_le (n k r : ℕ) (F : Finset (Finset (Fin n)))
+    (hF : IsPacking n k r F) :
+    F.card * k.choose r ≤ n.choose r := by
   have hsub : F.biUnion (fun s => s.powersetCard r) ⊆ (Finset.univ : Finset (Fin n)).powersetCard r := by
     intro t ht
     rcases Finset.mem_biUnion.mp ht with ⟨s, _, hts⟩
     rw [Finset.mem_powersetCard] at hts ⊢
     exact ⟨Finset.subset_univ t, hts.2⟩
-  have hcard_u : (F.biUnion (fun s => s.powersetCard r)).card = F.card * k.choose r := by
-    rw [Finset.card_biUnion hdisj]
-    have hconst : ∀ s ∈ F, (s.powersetCard r).card = k.choose r := fun s hs => by
-      rw [Finset.card_powersetCard, hF.1 s hs]
-    rw [Finset.sum_congr rfl hconst, Finset.sum_const, smul_eq_mul]
   calc
-    F.card * k.choose r = (F.biUnion (fun s => s.powersetCard r)).card := hcard_u.symm
+    F.card * k.choose r = (F.biUnion (fun s => s.powersetCard r)).card :=
+      (isPacking_biUnion_card n k r F hF).symm
     _ ≤ ((Finset.univ : Finset (Fin n)).powersetCard r).card := Finset.card_le_card hsub
     _ = n.choose r := by rw [Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
 
@@ -2491,7 +2922,48 @@ lemma maxPacking_mul_choose_le (n k r : ℕ) :
   rw [maxPacking, ← hcard]
   exact isPacking_card_le n k r F hF
 
-private lemma eh_good_hypergraph (n k r : ℕ) (hr : 2 ≤ r) (hk : r < k) (hn : k ≤ n) :
+/-- Pairwise codegree bound in the Erdős-Hanani `k`-subset-on-`r`-subset hypergraph:
+any two distinct `r`-subsets `u ≠ v` are jointly contained in at most `C(n - (r + 1), k - (r + 1))`
+`k`-subsets. -/
+lemma eh_hypergraph_codeg_le (n k r : ℕ) (hr : 1 ≤ r) (hk : r < k)
+    {u v : Finset (Fin n)} (hu : u.card = r) (hv : v.card = r) (huv : u ≠ v) :
+    let E := ((Finset.univ : Finset (Fin n)).powersetCard k).image (fun s => s.powersetCard r)
+    codeg E u v ≤ (n - (r + 1)).choose (k - (r + 1)) := by
+  intro E
+  have hinj : Set.InjOn (fun s : Finset (Fin n) => s.powersetCard r)
+      ((Finset.univ : Finset (Fin n)).powersetCard k : Set (Finset (Fin n))) := by
+    intro s₁ hs₁ s₂ hs₂ heq
+    exact powersetCard_injOn k r hr (by omega)
+      (Finset.mem_powersetCard.mp (Finset.mem_coe.mp hs₁)).2
+      (Finset.mem_powersetCard.mp (Finset.mem_coe.mp hs₂)).2 heq
+  have hnot_sub : ¬ v ⊆ u := fun hsub_vu => huv (Finset.eq_of_subset_of_card_le hsub_vu (by omega)).symm
+  rw [not_subset_iff_exists] at hnot_sub
+  rcases hnot_sub with ⟨x, hxv, hxu⟩
+  let w := insert x u
+  have hwcard : w.card = r + 1 := by rw [Finset.card_insert_of_notMem hxu, hu]
+  have hcodeg_sub : E.filter (fun e => u ∈ e ∧ v ∈ e) ⊆
+      (((Finset.univ : Finset (Fin n)).powersetCard k).filter (fun s => w ⊆ s)).image
+        (fun s => s.powersetCard r) := by
+    intro e he
+    rw [Finset.mem_filter] at he
+    rcases Finset.mem_image.mp he.1 with ⟨s, hs, rfl⟩
+    simp only [Finset.mem_powersetCard] at he
+    refine Finset.mem_image.mpr ⟨s, Finset.mem_filter.mpr ⟨hs, ?_⟩, rfl⟩
+    exact Finset.insert_subset (he.2.2.1 hxv) he.2.1.1
+  calc
+    codeg E u v ≤
+        ((((Finset.univ : Finset (Fin n)).powersetCard k).filter (fun s => w ⊆ s)).image
+          (fun s => s.powersetCard r)).card := Finset.card_le_card hcodeg_sub
+    _ = (((Finset.univ : Finset (Fin n)).powersetCard k).filter (fun s => w ⊆ s)).card :=
+      Finset.card_image_of_injOn (hinj.mono (fun s hs =>
+        Finset.mem_coe.mpr (Finset.mem_filter.mp (Finset.mem_coe.mp hs)).1))
+    _ = (n - (r + 1)).choose (k - (r + 1)) :=
+      card_filter_subset_powersetCard n k (r + 1) w hwcard (by omega)
+
+/-- The Erdős-Hanani hypergraph on `r`-subsets of `Fin n`, whose edges are the `r`-subset
+shadows of `k`-subsets, is a regular `C(k, r)`-uniform `GoodHypergraph` with degree
+`C(n - r, k - r)` and codegree ratio `(k - r) / (n - r)`. -/
+lemma eh_good_hypergraph (n k r : ℕ) (hr : 2 ≤ r) (hk : r < k) (hn : k ≤ n) :
     let V := (Finset.univ : Finset (Fin n)).powersetCard r
     let E := ((Finset.univ : Finset (Fin n)).powersetCard k).image (fun s => s.powersetCard r)
     GoodHypergraph V E (k.choose r) (((n - r).choose (k - r) : ℕ) : ℝ) 0
@@ -2535,39 +3007,11 @@ private lemma eh_good_hypergraph (n k r : ℕ) (hr : 2 ≤ r) (hk : r < k) (hn :
   · intro u hu v hv huv
     have hucard : u.card = r := (Finset.mem_powersetCard.mp hu).2
     have hvcard : v.card = r := (Finset.mem_powersetCard.mp hv).2
-    have hnot_sub : ¬ v ⊆ u := fun hsub_vu => huv (Finset.eq_of_subset_of_card_le hsub_vu (by omega)).symm
-    rw [not_subset_iff_exists] at hnot_sub
-    rcases hnot_sub with ⟨x, hxv, hxu⟩
-    let w := insert x u
-    have hwcard : w.card = r + 1 := by rw [Finset.card_insert_of_notMem hxu, hucard]
-    have hcodeg_sub : E.filter (fun e => u ∈ e ∧ v ∈ e) ⊆
-        (((Finset.univ : Finset (Fin n)).powersetCard k).filter (fun s => w ⊆ s)).image
-          (fun s => s.powersetCard r) := by
-      intro e he
-      rw [Finset.mem_filter] at he
-      rcases Finset.mem_image.mp he.1 with ⟨s, hs, rfl⟩
-      simp only [Finset.mem_powersetCard] at he
-      refine Finset.mem_image.mpr ⟨s, Finset.mem_filter.mpr ⟨hs, ?_⟩, rfl⟩
-      exact Finset.insert_subset (he.2.2.1 hxv) he.2.1.1
-    have hcodeg_le_nat : codeg E u v ≤ (n - (r + 1)).choose (k - (r + 1)) := by
-      calc
-        codeg E u v ≤
-            ((((Finset.univ : Finset (Fin n)).powersetCard k).filter (fun s => w ⊆ s)).image
-              (fun s => s.powersetCard r)).card := Finset.card_le_card hcodeg_sub
-        _ = (((Finset.univ : Finset (Fin n)).powersetCard k).filter (fun s => w ⊆ s)).card :=
-          Finset.card_image_of_injOn (hinj.mono (fun s hs =>
-            Finset.mem_coe.mpr (Finset.mem_filter.mp (Finset.mem_coe.mp hs)).1))
-        _ = (n - (r + 1)).choose (k - (r + 1)) :=
-          card_filter_subset_powersetCard n k (r + 1) w hwcard (by omega)
-    have hident : (n - r) * (n - (r + 1)).choose (k - (r + 1)) =
-        (k - r) * (n - r).choose (k - r) := by
-      have ha : (n - (r + 1)) + 1 = n - r := by omega
-      have hb : (k - (r + 1)) + 1 = k - r := by omega
-      have h := succ_mul_choose_succ (n - (r + 1)) (k - (r + 1))
-      rw [ha, hb] at h
-      exact h
+    have hcodeg_le_nat : codeg E u v ≤ (n - (r + 1)).choose (k - (r + 1)) :=
+      eh_hypergraph_codeg_le n k r (by omega) hk hucard hvcard huv
     have hident_r : ((n - r : ℕ) : ℝ) * ((n - (r + 1)).choose (k - (r + 1)) : ℝ) =
-        ((k - r : ℕ) : ℝ) * ((n - r).choose (k - r) : ℝ) := by exact_mod_cast hident
+        ((k - r : ℕ) : ℝ) * ((n - r).choose (k - r) : ℝ) := by
+      exact_mod_cast sub_mul_choose_sub_succ hk hn
     have hnr_pos : (0 : ℝ) < ((n - r : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < n - r)
     have hcodeg_r : (codeg E u v : ℝ) ≤ ((n - (r + 1)).choose (k - (r + 1)) : ℝ) := by
       exact_mod_cast hcodeg_le_nat
@@ -2586,7 +3030,9 @@ private lemma eh_good_hypergraph (n k r : ℕ) (hr : 2 ≤ r) (hk : r < k) (hn :
     simp only [sub_zero, one_mul]
     exact hreal.le
 
-private lemma packing_of_matching (n k r : ℕ) (hr : 2 ≤ r) (hk : r < k)
+/-- Any matching `M` in the Erdős-Hanani hypergraph lifts back to an `(n, k, r)`-packing `F`
+of the same cardinality. -/
+lemma packing_of_matching (n k r : ℕ) (hr : 2 ≤ r) (hk : r < k)
     (M : Finset (Finset (Finset (Fin n))))
     (hM : IsMatching
       (((Finset.univ : Finset (Fin n)).powersetCard k).image (fun s => s.powersetCard r)) M) :
@@ -2686,28 +3132,7 @@ lemma minCovering_le_from_maxPacking (n k r : ℕ) (hk : r ≤ k) (hn : k ≤ n)
     rcases Finset.mem_biUnion.mp ht with ⟨s, _, hts⟩
     rw [Finset.mem_powersetCard] at hts ⊢
     exact ⟨Finset.subset_univ t, hts.2⟩
-  have hdisj : (F : Set (Finset (Fin n))).PairwiseDisjoint (fun s => s.powersetCard r) := by
-    intro s₁ hs₁ s₂ hs₂ hne
-    change Disjoint (s₁.powersetCard r) (s₂.powersetCard r)
-    rw [Finset.disjoint_left]
-    intro t ht₁ ht₂
-    rw [Finset.mem_powersetCard] at ht₁ ht₂
-    have hcard := hF.2 t ht₁.2
-    have h1 : s₁ ∈ F.filter (fun s => t ⊆ s) := Finset.mem_filter.mpr ⟨Finset.mem_coe.mp hs₁, ht₁.1⟩
-    have h2 : s₂ ∈ F.filter (fun s => t ⊆ s) := Finset.mem_filter.mpr ⟨Finset.mem_coe.mp hs₂, ht₂.1⟩
-    have hpair : ({s₁, s₂} : Finset (Finset (Fin n))) ⊆ F.filter (fun s => t ⊆ s) := by
-      intro x hx
-      rcases Finset.mem_insert.mp hx with rfl | hx
-      · exact h1
-      · rw [Finset.mem_singleton.mp hx]; exact h2
-    have hle := Finset.card_le_card hpair
-    rw [Finset.card_pair hne] at hle
-    omega
-  have hcov_card : cov.card = F.card * k.choose r := by
-    rw [Finset.card_biUnion hdisj]
-    have hconst : ∀ s ∈ F, (s.powersetCard r).card = k.choose r := fun s hs => by
-      rw [Finset.card_powersetCard, hF.1 s hs]
-    rw [Finset.sum_congr rfl hconst, Finset.sum_const, smul_eq_mul]
+  have hcov_card : cov.card = F.card * k.choose r := isPacking_biUnion_card n k r F hF
   have huncov_card : uncov.card = n.choose r - F.card * k.choose r := by
     rw [card_sdiff_eq_sub_of_subset hcov_sub, hcov_card]
     simp [V, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
@@ -2776,13 +3201,7 @@ theorem erdos_hanani_packing (k r : ℕ) (hr : 2 ≤ r) (hk : r < k) :
     rw [div_lt_iff₀ hβ₀, mul_comm] at h3
     exact h3.le
   have hD_ge : D₀ ≤ ((n - r).choose (k - r) : ℝ) := by
-    have hident : (n - r) * (n - (r + 1)).choose (k - (r + 1)) =
-        (k - r) * (n - r).choose (k - r) := by
-      have ha : (n - (r + 1)) + 1 = n - r := by omega
-      have hb : (k - (r + 1)) + 1 = k - r := by omega
-      have h := succ_mul_choose_succ (n - (r + 1)) (k - (r + 1))
-      rw [ha, hb] at h
-      exact h
+    have hident := sub_mul_choose_sub_succ hk hkn
     have hpos_ch : 1 ≤ (n - (r + 1)).choose (k - (r + 1)) := Nat.choose_pos (by omega)
     have hle_nat : n - r ≤ (k - r) * (n - r).choose (k - r) := by
       calc
