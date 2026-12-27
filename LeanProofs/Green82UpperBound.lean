@@ -750,6 +750,51 @@ lemma iterated_derivative_monic_prod {ℓ : ℕ} (r : Fin ℓ → ℝ) (x : ℝ)
     rw [← hdeg]; exact hmonic.leadingCoeff
   rw [hlead, map_one, one_mul, Polynomial.eval_C]
 
+/-- Prepending a value strictly smaller than all entries of a strictly increasing `Fin ℓ → ℝ`
+produces a strictly increasing `Fin (ℓ + 1) → ℝ`. -/
+lemma strictMono_fin_cons {ℓ : ℕ} {a : ℝ} {r : Fin ℓ → ℝ}
+    (hr : StrictMono r) (ha : ∀ i : Fin ℓ, a < r i) :
+    StrictMono (Fin.cons a r) := by
+  intro i j hij
+  cases i using Fin.cases with
+  | zero =>
+    cases j using Fin.cases with
+    | zero => exact absurd hij (lt_irrefl _)
+    | succ j => exact ha j
+  | succ i =>
+    cases j using Fin.cases with
+    | zero => exact absurd hij (Nat.not_lt_zero _)
+    | succ j => exact hr (Fin.succ_lt_succ_iff.mp hij)
+
+/-- If every root `r i` satisfies `|r i| ≤ R`, then the monic polynomial
+`∏ i, (X - C (r i))` evaluated at `0` satisfies `|P.eval 0| ≤ R ^ ℓ`. -/
+lemma abs_eval_zero_monic_prod_le {ℓ : ℕ} {R : ℝ} (r : Fin ℓ → ℝ)
+    (hr : ∀ i : Fin ℓ, |r i| ≤ R) :
+    |(∏ i : Fin ℓ, (Polynomial.X - Polynomial.C (r i))).eval 0| ≤ R ^ ℓ := by
+  simp only [Polynomial.eval_prod, Polynomial.eval_sub, Polynomial.eval_X,
+    Polynomial.eval_C, zero_sub, Finset.abs_prod, abs_neg]
+  calc ∏ i : Fin ℓ, |r i|
+      ≤ ∏ _i : Fin ℓ, R := finset_prod_le_prod (fun i _ => abs_nonneg _) (fun i _ => hr i)
+    _ = R ^ ℓ := by simp
+
+/-- Uniform bound on the `ℓ`-th derivative of a finite cosine sum with frequencies `a ≤ M`:
+`|∑ a ∈ A, cosSeq a ℓ x| ≤ A.card * M ^ ℓ`. -/
+lemma abs_sum_cosSeq_le {A : Finset ℕ} {M : ℕ} (hA_sub : ∀ a ∈ A, a ≤ M) (ℓ : ℕ) (x : ℝ) :
+    |∑ a ∈ A, cosSeq (a : ℝ) ℓ x| ≤ (A.card : ℝ) * (M : ℝ) ^ ℓ := by
+  unfold cosSeq
+  calc |∑ a ∈ A, (a : ℝ) ^ ℓ * Real.cos ((a : ℝ) * x + (ℓ : ℝ) * (π / 2))|
+      ≤ ∑ a ∈ A, |(a : ℝ) ^ ℓ * Real.cos ((a : ℝ) * x + (ℓ : ℝ) * (π / 2))| :=
+        Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _a ∈ A, (M : ℝ) ^ ℓ := by
+        refine Finset.sum_le_sum fun a ha => ?_
+        rw [abs_mul, abs_of_nonneg (by positivity)]
+        have haM : (a : ℝ) ≤ (M : ℝ) := by exact_mod_cast hA_sub a ha
+        calc (a : ℝ) ^ ℓ * |Real.cos _| ≤ (a : ℝ) ^ ℓ * 1 :=
+              mul_le_mul_of_nonneg_left (Real.abs_cos_le_one _) (by positivity)
+          _ = (a : ℝ) ^ ℓ := mul_one _
+          _ ≤ (M : ℝ) ^ ℓ := pow_le_pow_left₀ (by positivity) haM ℓ
+    _ = (A.card : ℝ) * (M : ℝ) ^ ℓ := by simp
+
 lemma cosine_sum_zeros_near_zero_bound {A : Finset ℕ} {M C₀ : ℕ}
     (hA_pos : 1 ≤ A.card) (hA_sub : ∀ a ∈ A, a ≤ M) (hM : 1 ≤ M) (hC₀ : 1 ≤ C₀) :
     ({x : ℝ | x ∈ Icc 0 ((C₀ : ℝ) / (M : ℝ)) ∧ ∑ a ∈ A, Real.cos ((a : ℝ) * x) = 0} : Set ℝ).Finite ∧
@@ -769,8 +814,7 @@ lemma cosine_sum_zeros_near_zero_bound {A : Finset ℕ} {M C₀ : ℕ}
     rw [hf0]; exact Nat.cast_pos.mpr (by omega)
   have hz_pos : ∀ i : Fin (ℓ + 1), 0 < z i := by
     intro i
-    have hge : 0 ≤ z i := (hz_mem i).1.1
-    rcases eq_or_lt_of_le hge with h0 | hlt
+    rcases eq_or_lt_of_le (hz_mem i).1.1 with h0 | hlt
     · exfalso
       have hzi : fSeq 0 (z i) = 0 := by
         simpa [fSeq, cosSeq] using (hz_mem i).2
@@ -786,18 +830,9 @@ lemma cosine_sum_zeros_near_zero_bound {A : Finset ℕ} {M C₀ : ℕ}
       (hasDerivSeq_const_mul (fSeq 0 0) (fun k x _ => hasDerivSeq_poly P k x (Set.mem_univ _)))
   -- Build ℓ + 1 strictly increasing zeros of H 0: 0 < r 0 < r 1 < ... < r (ℓ - 1)
   let w : Fin (ℓ + 1) → ℝ := Fin.cons 0 r
-  have hw_mono : StrictMono w := by
-    intro i j hij
-    cases i using Fin.cases with
-    | zero =>
-      cases j using Fin.cases with
-      | zero => exact absurd hij (lt_irrefl _)
-      | succ j => exact hz_pos j.castSucc
-    | succ i =>
-      cases j using Fin.cases with
-      | zero => exact absurd hij (Nat.not_lt_zero _)
-      | succ j =>
-        exact hz_mono (Fin.castSucc_lt_castSucc_iff.mpr (Fin.succ_lt_succ_iff.mp hij))
+  have hw_mono : StrictMono w :=
+    strictMono_fin_cons (fun _ _ hij => hz_mono (Fin.castSucc_lt_castSucc_iff.mpr hij))
+      (fun i => hz_pos i.castSucc)
   have hw_mem : ∀ i : Fin (ℓ + 1), w i ∈ Icc 0 R := by
     intro i
     cases i using Fin.cases with
@@ -817,36 +852,19 @@ lemma cosine_sum_zeros_near_zero_bound {A : Finset ℕ} {M C₀ : ℕ}
       simp [H, w, polySeq, hfz, hPz]
   obtain ⟨ξs, _, _, hξ_zero⟩ :=
     hasDerivSeq_exists_strictMono_zeros hH ℓ (m := 1) (by omega) w hw_mono hw_mem hw_zero
-  let ξ := ξs 0
-  have hHξ : H ℓ ξ = 0 := hξ_zero 0
+  set ξ := ξs 0
   have hPℓ : polySeq P ℓ ξ = (ℓ.factorial : ℝ) := iterated_derivative_monic_prod r ξ
   have heq : (fSeq 0 0) * (ℓ.factorial : ℝ) = (P.eval 0) * fSeq ℓ ξ := by
+    have h0 : (P.eval 0) * fSeq ℓ ξ - (fSeq 0 0) * polySeq P ℓ ξ = 0 := hξ_zero 0
     have h1 : (P.eval 0) * fSeq ℓ ξ - (fSeq 0 0) * (ℓ.factorial : ℝ) = 0 := by
-      simpa [H, hPℓ] using hHξ
+      rwa [hPℓ] at h0
     linarith
-  have hP0_abs : |P.eval 0| ≤ R ^ ℓ := by
-    simp only [P, Polynomial.eval_prod, Polynomial.eval_sub, Polynomial.eval_X,
-      Polynomial.eval_C, zero_sub, Finset.abs_prod, abs_neg]
-    calc ∏ i : Fin ℓ, |r i|
-        ≤ ∏ _i : Fin ℓ, R := by
-          refine finset_prod_le_prod (fun i _ => abs_nonneg _) fun i _ => ?_
-          dsimp only [r]
-          rw [abs_of_pos (hz_pos i.castSucc)]
-          exact (hz_mem i.castSucc).1.2
-      _ = R ^ ℓ := by simp
-  have hfℓ_abs : |fSeq ℓ ξ| ≤ (A.card : ℝ) * (M : ℝ) ^ ℓ := by
-    calc |∑ a ∈ A, (a : ℝ) ^ ℓ * Real.cos ((a : ℝ) * ξ + (ℓ : ℝ) * (π / 2))|
-        ≤ ∑ a ∈ A, |(a : ℝ) ^ ℓ * Real.cos ((a : ℝ) * ξ + (ℓ : ℝ) * (π / 2))| :=
-          Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _a ∈ A, (M : ℝ) ^ ℓ := by
-          refine Finset.sum_le_sum fun a ha => ?_
-          rw [abs_mul, abs_of_nonneg (by positivity)]
-          have haM : (a : ℝ) ≤ (M : ℝ) := by exact_mod_cast hA_sub a ha
-          calc (a : ℝ) ^ ℓ * |Real.cos _| ≤ (a : ℝ) ^ ℓ * 1 :=
-                mul_le_mul_of_nonneg_left (Real.abs_cos_le_one _) (by positivity)
-            _ = (a : ℝ) ^ ℓ := mul_one _
-            _ ≤ (M : ℝ) ^ ℓ := pow_le_pow_left₀ (by positivity) haM ℓ
-      _ = (A.card : ℝ) * (M : ℝ) ^ ℓ := by simp
+  have hP0_abs : |P.eval 0| ≤ R ^ ℓ :=
+    abs_eval_zero_monic_prod_le r fun i => by
+      dsimp only [r]
+      rw [abs_of_pos (hz_pos i.castSucc)]
+      exact (hz_mem i.castSucc).1.2
+  have hfℓ_abs : |fSeq ℓ ξ| ≤ (A.card : ℝ) * (M : ℝ) ^ ℓ := abs_sum_cosSeq_le hA_sub ℓ ξ
   have hprod_le : (A.card : ℝ) * (ℓ.factorial : ℝ) ≤ (A.card : ℝ) * (C₀ : ℝ) ^ ℓ := by
     have habs : (A.card : ℝ) * (ℓ.factorial : ℝ) = |P.eval 0| * |fSeq ℓ ξ| := by
       have hpos : (0 : ℝ) ≤ (A.card : ℝ) * (ℓ.factorial : ℝ) := by positivity
@@ -1009,22 +1027,99 @@ lemma dirichlet_zeros_Ico_bound {n : ℕ} (hn : 1 ≤ n) :
     rw [← Complex.ofReal_sum, hy.2, Complex.ofReal_zero]
   rw [hzero, mul_zero]
 
-private noncomputable def gPoly (m : ℕ) (ε : Fin (m + 1) → Bool) (x : ℝ) : ℝ :=
+/-- Binary-coefficient cosine polynomial `g_ε(x) = ∑_{k=0}^m ε_k cos(k x)`. -/
+noncomputable def gPoly (m : ℕ) (ε : Fin (m + 1) → Bool) (x : ℝ) : ℝ :=
   ∑ k : Fin (m + 1), (if ε k then (1 : ℝ) else 0) * Real.cos ((k.val : ℝ) * x)
 
-private noncomputable def sinEnv (x : ℝ) : ℝ :=
+/-- Dirichlet sine envelope `x ↦ 1 / (2 sin(x / 2))`. -/
+noncomputable def sinEnv (x : ℝ) : ℝ :=
   1 / (2 * Real.sin (x / 2))
 
-private lemma boundary_zeros_half_bound (m : ℕ) (ε : Fin (m + 1) → Bool) (sgn : ℝ)
+/-- Euler identity in polynomial form: for `z = exp (i y)`, `z ^ 2 - 1 = 2 i z sin y`. -/
+lemma complex_exp_mul_I_sq_sub_one (y : ℝ) :
+    (Complex.exp ((y : ℂ) * Complex.I)) ^ 2 - 1 =
+      2 * Complex.I * Complex.exp ((y : ℂ) * Complex.I) * ((Real.sin y : ℝ) : ℂ) := by
+  set z : ℂ := Complex.exp ((y : ℂ) * Complex.I)
+  have hz_ne : z ≠ 0 := Complex.exp_ne_zero _
+  have hz_inv : z⁻¹ = Complex.exp (-((y : ℂ) * Complex.I)) := by
+    simp only [z, ← Complex.exp_neg]
+  have hdiff : z - z⁻¹ = 2 * Complex.I * ((Real.sin y : ℝ) : ℂ) := by
+    rw [hz_inv]
+    simp only [z]
+    rw [Complex.exp_mul_I]
+    have hneg : Complex.exp (-((y : ℂ) * Complex.I)) =
+        Complex.cos (y : ℂ) - Complex.sin (y : ℂ) * Complex.I := by
+      rw [show -((y : ℂ) * Complex.I) = (-(y : ℂ)) * Complex.I by ring,
+        Complex.exp_mul_I, Complex.cos_neg, Complex.sin_neg]
+      ring
+    rw [hneg, Complex.ofReal_sin]
+    ring
+  calc z ^ 2 - 1 = z * (z - z⁻¹) := by field_simp [hz_ne]
+    _ = z * (2 * Complex.I * ((Real.sin y : ℝ) : ℂ)) := by rw [hdiff]
+    _ = 2 * Complex.I * z * ((Real.sin y : ℝ) : ℂ) := by ring
+
+/-- Degree bound for the complex Laurent polynomial representing `2 * gPoly m ε (2 * y) - 1`. -/
+lemma gPoly_complex_poly_natDegree_le (m : ℕ) (ε : Fin (m + 1) → Bool) :
+    ((∑ k : Fin (m + 1), Polynomial.C (if ε k then (1 : ℂ) else 0) *
+        (Polynomial.X ^ (2 * m + 2 * k.val) + Polynomial.X ^ (2 * m - 2 * k.val))) -
+      Polynomial.X ^ (2 * m)).natDegree ≤ 4 * m := by
+  refine (Polynomial.natDegree_sub_le _ _).trans (max_le ?_ ?_)
+  · refine (Polynomial.natDegree_sum_le _ _).trans ?_
+    rw [Finset.fold_max_le]
+    refine ⟨Nat.zero_le _, fun k _ => ?_⟩
+    refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
+    refine (Polynomial.natDegree_add_le _ _).trans (max_le ?_ ?_)
+    · rw [Polynomial.natDegree_X_pow]; omega
+    · rw [Polynomial.natDegree_X_pow]; omega
+  · rw [Polynomial.natDegree_X_pow]; omega
+
+/-- Evaluation of the complex Laurent polynomial for `2 * gPoly m ε (2 * y) - 1` on the unit
+circle `z = exp (i y)`. -/
+lemma gPoly_complex_poly_eval_exp (m : ℕ) (ε : Fin (m + 1) → Bool) (y : ℝ) :
+    ((∑ k : Fin (m + 1), Polynomial.C (if ε k then (1 : ℂ) else 0) *
+        (Polynomial.X ^ (2 * m + 2 * k.val) + Polynomial.X ^ (2 * m - 2 * k.val))) -
+      Polynomial.X ^ (2 * m)).eval (Complex.exp ((y : ℂ) * Complex.I)) =
+    (Complex.exp ((y : ℂ) * Complex.I)) ^ (2 * m) * ((2 * gPoly m ε (2 * y) - 1 : ℝ) : ℂ) := by
+  set z : ℂ := Complex.exp ((y : ℂ) * Complex.I)
+  let c : Fin (m + 1) → ℂ := fun k => if ε k then (1 : ℂ) else 0
+  simp only [Polynomial.eval_sub, Polynomial.eval_finsetSum, Polynomial.eval_mul,
+    Polynomial.eval_C, Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X]
+  have hterm : ∀ k : Fin (m + 1),
+      c k * (z ^ (2 * m + 2 * k.val) + z ^ (2 * m - 2 * k.val)) =
+      z ^ (2 * m) * (2 * (c k * ((Real.cos ((k.val : ℝ) * (2 * y)) : ℝ) : ℂ))) := by
+    intro k
+    have hk : 2 * k.val ≤ 2 * m := by omega
+    have h1 := poly_X_pow_add_sub_eval_exp (2 * m) (2 * k.val) hk y
+    change c k * (z ^ (2 * m + 2 * k.val) + z ^ (2 * m - 2 * k.val)) = _
+    rw [h1]
+    have harg : ((2 * k.val : ℕ) : ℝ) * y = (k.val : ℝ) * (2 * y) := by push_cast; ring
+    rw [harg]
+    ring
+  change (∑ k : Fin (m + 1), c k * (z ^ (2 * m + 2 * k.val) + z ^ (2 * m - 2 * k.val))) -
+    z ^ (2 * m) = _
+  rw [Finset.sum_congr rfl (fun k _ => hterm k), ← Finset.mul_sum]
+  have hg : (∑ k : Fin (m + 1), c k * ((Real.cos ((k.val : ℝ) * (2 * y)) : ℝ) : ℂ)) =
+      ((gPoly m ε (2 * y) : ℝ) : ℂ) := by
+    unfold gPoly
+    rw [Complex.ofReal_sum]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    dsimp only [c]
+    split_ifs <;> simp
+  rw [← Finset.mul_sum, hg]
+  push_cast
+  ring
+
+/-- Complex-polynomial zero bound for the signed envelope equation
+`sin y * (2 * gPoly m ε (2 * y) - 1) = ±1` on `(0, π / 2]`. -/
+lemma boundary_zeros_half_bound (m : ℕ) (ε : Fin (m + 1) → Bool) (sgn : ℝ)
     (hsgn : sgn = 1 ∨ sgn = -1) :
     ({y : ℝ | y ∈ Ioc 0 (π / 2) ∧ Real.sin y * (2 * gPoly m ε (2 * y) - 1) - sgn = 0} : Set ℝ).Finite ∧
     ({y : ℝ | y ∈ Ioc 0 (π / 2) ∧ Real.sin y * (2 * gPoly m ε (2 * y) - 1) - sgn = 0} : Set ℝ).ncard ≤
       4 * m + 2 := by
   let S := {y : ℝ | y ∈ Ioc 0 (π / 2) ∧ Real.sin y * (2 * gPoly m ε (2 * y) - 1) - sgn = 0}
   change S.Finite ∧ S.ncard ≤ 4 * m + 2
-  let c : Fin (m + 1) → ℂ := fun k => if ε k then (1 : ℂ) else 0
   let G : Polynomial ℂ :=
-    (∑ k : Fin (m + 1), Polynomial.C (c k) *
+    (∑ k : Fin (m + 1), Polynomial.C (if ε k then (1 : ℂ) else 0) *
       (Polynomial.X ^ (2 * m + 2 * k.val) + Polynomial.X ^ (2 * m - 2 * k.val))) -
     Polynomial.X ^ (2 * m)
   let P : Polynomial ℂ :=
@@ -1039,16 +1134,7 @@ private lemma boundary_zeros_half_bound (m : ℕ) (ε : Fin (m + 1) → Bool) (s
     have hne : -(2 * Complex.I * (sgn : ℂ)) ≠ 0 := by
       simp [Complex.I_ne_zero, hsgn_ne]
     exact hne hP_eval1.symm
-  have hG_deg : G.natDegree ≤ 4 * m := by
-    refine (Polynomial.natDegree_sub_le _ _).trans (max_le ?_ ?_)
-    · refine (Polynomial.natDegree_sum_le _ _).trans ?_
-      rw [Finset.fold_max_le]
-      refine ⟨Nat.zero_le _, fun k _ => ?_⟩
-      refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
-      refine (Polynomial.natDegree_add_le _ _).trans (max_le ?_ ?_)
-      · rw [Polynomial.natDegree_X_pow]; omega
-      · rw [Polynomial.natDegree_X_pow]; omega
-    · rw [Polynomial.natDegree_X_pow]; omega
+  have hG_deg : G.natDegree ≤ 4 * m := gPoly_complex_poly_natDegree_le m ε
   have hP_deg : P.natDegree ≤ 4 * m + 2 := by
     refine (Polynomial.natDegree_sub_le _ _).trans (max_le ?_ ?_)
     · refine (Polynomial.natDegree_mul_le).trans ?_
@@ -1063,49 +1149,10 @@ private lemma boundary_zeros_half_bound (m : ℕ) (ε : Fin (m + 1) → Bool) (s
   refine ncard_le_of_complex_poly (P := P) (d := 4 * m + 2) hS_sub hP_ne hP_deg ?_
   intro y hy
   set z : ℂ := Complex.exp ((y : ℂ) * Complex.I)
-  have hG_eval : G.eval z = z ^ (2 * m) * ((2 * gPoly m ε (2 * y) - 1 : ℝ) : ℂ) := by
-    simp only [G, Polynomial.eval_sub, Polynomial.eval_finsetSum, Polynomial.eval_mul,
-      Polynomial.eval_C, Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X]
-    have hterm : ∀ k : Fin (m + 1),
-        c k * (z ^ (2 * m + 2 * k.val) + z ^ (2 * m - 2 * k.val)) =
-        z ^ (2 * m) * (2 * (c k * ((Real.cos ((k.val : ℝ) * (2 * y)) : ℝ) : ℂ))) := by
-      intro k
-      have hk : 2 * k.val ≤ 2 * m := by omega
-      have h1 := poly_X_pow_add_sub_eval_exp (2 * m) (2 * k.val) hk y
-      change c k * (z ^ (2 * m + 2 * k.val) + z ^ (2 * m - 2 * k.val)) = _
-      rw [h1]
-      have harg : ((2 * k.val : ℕ) : ℝ) * y = (k.val : ℝ) * (2 * y) := by push_cast; ring
-      rw [harg]
-      ring
-    rw [Finset.sum_congr rfl (fun k _ => hterm k), ← Finset.mul_sum]
-    have hg : (∑ k : Fin (m + 1), c k * ((Real.cos ((k.val : ℝ) * (2 * y)) : ℝ) : ℂ)) =
-        ((gPoly m ε (2 * y) : ℝ) : ℂ) := by
-      unfold gPoly
-      rw [Complex.ofReal_sum]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      dsimp only [c]
-      split_ifs <;> simp
-    rw [← Finset.mul_sum, hg]
-    push_cast
-    ring
-  have hsin_eq : z ^ 2 - 1 = 2 * Complex.I * z * ((Real.sin y : ℝ) : ℂ) := by
-    have hz_ne : z ≠ 0 := Complex.exp_ne_zero _
-    have hz_inv : z⁻¹ = Complex.exp (-((y : ℂ) * Complex.I)) := by
-      simp only [z, ← Complex.exp_neg]
-    have hdiff : z - z⁻¹ = 2 * Complex.I * ((Real.sin y : ℝ) : ℂ) := by
-      rw [hz_inv]
-      simp only [z]
-      rw [Complex.exp_mul_I]
-      have hneg : Complex.exp (-((y : ℂ) * Complex.I)) =
-          Complex.cos (y : ℂ) - Complex.sin (y : ℂ) * Complex.I := by
-        rw [show -((y : ℂ) * Complex.I) = (-(y : ℂ)) * Complex.I by ring,
-          Complex.exp_mul_I, Complex.cos_neg, Complex.sin_neg]
-        ring
-      rw [hneg, Complex.ofReal_sin]
-      ring
-    calc z ^ 2 - 1 = z * (z - z⁻¹) := by field_simp [hz_ne]
-      _ = z * (2 * Complex.I * ((Real.sin y : ℝ) : ℂ)) := by rw [hdiff]
-      _ = 2 * Complex.I * z * ((Real.sin y : ℝ) : ℂ) := by ring
+  have hG_eval : G.eval z = z ^ (2 * m) * ((2 * gPoly m ε (2 * y) - 1 : ℝ) : ℂ) :=
+    gPoly_complex_poly_eval_exp m ε y
+  have hsin_eq : z ^ 2 - 1 = 2 * Complex.I * z * ((Real.sin y : ℝ) : ℂ) :=
+    complex_exp_mul_I_sq_sub_one y
   have hP_eval : P.eval z =
       2 * Complex.I * z ^ (2 * m + 1) *
         ((Real.sin y * (2 * gPoly m ε (2 * y) - 1) - sgn : ℝ) : ℂ) := by
@@ -1116,7 +1163,8 @@ private lemma boundary_zeros_half_bound (m : ℕ) (ε : Fin (m + 1) → Bool) (s
     ring
   rw [hP_eval, hy.2, Complex.ofReal_zero, mul_zero]
 
-private lemma boundary_zeros_bound (m : ℕ) (ε : Fin (m + 1) → Bool) :
+/-- At most `8 * m + 4` boundary points in `(0, π]` satisfy `|gPoly m ε x - 1 / 2| = sinEnv x`. -/
+lemma boundary_zeros_bound (m : ℕ) (ε : Fin (m + 1) → Bool) :
     ({x : ℝ | x ∈ Ioc 0 π ∧ |gPoly m ε x - 1 / 2| = sinEnv x} : Set ℝ).Finite ∧
     ({x : ℝ | x ∈ Ioc 0 π ∧ |gPoly m ε x - 1 / 2| = sinEnv x} : Set ℝ).ncard ≤ 8 * m + 4 := by
   let B := {x : ℝ | x ∈ Ioc 0 π ∧ |gPoly m ε x - 1 / 2| = sinEnv x}
@@ -1537,6 +1585,36 @@ lemma choose_mul_factorial_le_pow (r i : ℕ) (hi : i ≤ r) :
       exact Nat.mul_le_mul (ih (Nat.le_of_succ_le hi)) (Nat.sub_le r i)
   exact_mod_cast hnat
 
+/-- Uniform bound on the `k`-th derivative of `sin (T * x)`: for `0 ≤ T`,
+`|sinSeq T k x| ≤ T ^ k`. -/
+lemma abs_sinSeq_le {T : ℝ} (hT : 0 ≤ T) (k : ℕ) (x : ℝ) :
+    |sinSeq T k x| ≤ T ^ k := by
+  unfold sinSeq
+  rw [abs_mul, abs_of_nonneg (pow_nonneg hT _)]
+  calc T ^ k * |Real.sin _| ≤ T ^ k * 1 :=
+        mul_le_mul_of_nonneg_left (Real.abs_sin_le_one _) (pow_nonneg hT _)
+    _ = T ^ k := mul_one _
+
+/-- Finite geometric series bound: for `0 ≤ q ≤ 1 / 2`, `∑_{i=0}^{r-1} q^(i+1) ≤ 2 * q`. -/
+lemma sum_pow_succ_le_two_mul_of_le_half {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 2) (r : ℕ) :
+    ∑ i ∈ Finset.range r, q ^ (i + 1) ≤ 2 * q := by
+  have hpow : ∀ i : ℕ, q ^ (i + 1) ≤ q * (1 / 2 : ℝ) ^ i := by
+    intro i
+    rw [pow_succ']
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hq0 hq i) hq0
+  have hhalf_sum : ∑ i ∈ Finset.range r, (1 / 2 : ℝ) ^ i ≤ 2 := by
+    have hgeom_eq := geom_sum_eq (by norm_num : (1 / 2 : ℝ) ≠ 1) r
+    rw [hgeom_eq]
+    have hsimp : ((1 / 2 : ℝ) ^ r - 1) / (1 / 2 - 1) = 2 - 2 * (1 / 2 : ℝ) ^ r := by ring
+    rw [hsimp]
+    have hnn : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ r := by positivity
+    linarith
+  calc ∑ i ∈ Finset.range r, q ^ (i + 1)
+      ≤ ∑ i ∈ Finset.range r, q * (1 / 2 : ℝ) ^ i := Finset.sum_le_sum fun i _ => hpow i
+    _ = q * ∑ i ∈ Finset.range r, (1 / 2 : ℝ) ^ i := (Finset.mul_sum _ _ _).symm
+    _ ≤ q * 2 := mul_le_mul_of_nonneg_left hhalf_sum hq0
+    _ = 2 * q := by ring
+
 lemma dirichletDeriv_approx (M : ℕ) {r : ℕ} (hr : 1 ≤ r) {x : ℝ}
     (hx0 : 0 < x) (hxpi : x ≤ π) (hTx : 16 * (r : ℝ) ≤ ((M : ℝ) + 1 / 2) * x) :
     |dirichletSeq M r x -
@@ -1571,12 +1649,8 @@ lemma dirichletDeriv_approx (M : ℕ) {r : ℕ} (hr : 1 ≤ r) {x : ℝ}
     rw [abs_mul, abs_mul, abs_mul]
     have hch : |(r.choose (i + 1) : ℝ)| = (r.choose (i + 1) : ℝ) := abs_of_nonneg (by positivity)
     have hhalf : |(1 / 2 : ℝ)| = 1 / 2 := by norm_num
-    have hsin : |sinSeq T (r - (i + 1)) x| ≤ T ^ (r - (i + 1)) := by
-      unfold sinSeq
-      rw [abs_mul, abs_of_nonneg (pow_nonneg hT_pos.le _)]
-      calc T ^ (r - (i + 1)) * |Real.sin _| ≤ T ^ (r - (i + 1)) * 1 :=
-            mul_le_mul_of_nonneg_left (Real.abs_sin_le_one _) (pow_nonneg hT_pos.le _)
-        _ = T ^ (r - (i + 1)) := mul_one _
+    have hsin : |sinSeq T (r - (i + 1)) x| ≤ T ^ (r - (i + 1)) :=
+      abs_sinSeq_le hT_pos.le (r - (i + 1)) x
     have hB := invSinHalfSeq_abs_le (i + 1) hx0 hxpi
     rw [hch, hhalf]
     have h1 : (r.choose (i + 1) : ℝ) * (1 / 2 * |sinSeq T (r - (i + 1)) x|) *
@@ -1600,23 +1674,8 @@ lemma dirichletDeriv_approx (M : ℕ) {r : ℕ} (hr : 1 ≤ r) {x : ℝ}
     simp only [q, div_pow, mul_pow]
     rw [hTsplit, pow_succ x (i + 1)]
     field_simp [hT_pos.ne', hx0.ne']
-  have hgeom : ∑ i ∈ Finset.range r, q ^ (i + 1) ≤ 2 * q := by
-    have hpow : ∀ i : ℕ, q ^ (i + 1) ≤ q * (1 / 2 : ℝ) ^ i := by
-      intro i
-      rw [pow_succ']
-      exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hq_nonneg hq_le i) hq_nonneg
-    have hhalf_sum : ∑ i ∈ Finset.range r, (1 / 2 : ℝ) ^ i ≤ 2 := by
-      have hgeom_eq := geom_sum_eq (by norm_num : (1 / 2 : ℝ) ≠ 1) r
-      rw [hgeom_eq]
-      have hsimp : ((1 / 2 : ℝ) ^ r - 1) / (1 / 2 - 1) = 2 - 2 * (1 / 2 : ℝ) ^ r := by ring
-      rw [hsimp]
-      have hnn : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ r := by positivity
-      linarith
-    calc ∑ i ∈ Finset.range r, q ^ (i + 1)
-        ≤ ∑ i ∈ Finset.range r, q * (1 / 2 : ℝ) ^ i := Finset.sum_le_sum fun i _ => hpow i
-      _ = q * ∑ i ∈ Finset.range r, (1 / 2 : ℝ) ^ i := (Finset.mul_sum _ _ _).symm
-      _ ≤ q * 2 := mul_le_mul_of_nonneg_left hhalf_sum hq_nonneg
-      _ = 2 * q := by ring
+  have hgeom : ∑ i ∈ Finset.range r, q ^ (i + 1) ≤ 2 * q :=
+    sum_pow_succ_le_two_mul_of_le_half hq_nonneg hq_le r
   refine hsum_abs.trans ?_
   calc (2 * T ^ r / x) * ∑ i ∈ Finset.range r, q ^ (i + 1)
       ≤ (2 * T ^ r / x) * (2 * q) := mul_le_mul_of_nonneg_left hgeom (by positivity)
@@ -1704,7 +1763,9 @@ lemma fact_2_4 {M : ℕ} (hM : 1 ≤ M) (r : ℕ) {δ : ℝ} (hδ0 : 0 < δ) (h�
     rw [harg]
     linarith [show δ / 4 ≤ h / 2 by simp only [h]; linarith]
 
-private lemma lemma_2_5_upper (M : ℕ) {r : ℕ} (hr : 1 ≤ r) {x : ℝ}
+/-- Upper bound on the `r`-th derivative of the Dirichlet kernel:
+`|dirichletSeq M r x| ≤ 4 * (M + 1 / 2) ^ r / x` for `16 * r ≤ (M + 1 / 2) * x` and `x ∈ (0, π]`. -/
+lemma lemma_2_5_upper (M : ℕ) {r : ℕ} (hr : 1 ≤ r) {x : ℝ}
     (hx0 : 0 < x) (hxpi : x ≤ π) (hTx : 16 * (r : ℝ) ≤ ((M : ℝ) + 1 / 2) * x) :
     |dirichletSeq M r x| ≤ 4 * ((M : ℝ) + 1 / 2) ^ r / x := by
   set T : ℝ := (M : ℝ) + 1 / 2
@@ -1738,7 +1799,9 @@ private lemma lemma_2_5_upper (M : ℕ) {r : ℕ} (hr : 1 ≤ r) {x : ℝ}
   have h4 : 2 * T ^ r / x + 2 * T ^ r / x = 4 * T ^ r / x := by ring
   linarith
 
-private lemma lemma_2_5_lower {M : ℕ} (hM : 1 ≤ M) {r : ℕ} (hr : 1 ≤ r)
+/-- Lower bound on the `r`-th derivative of the Dirichlet kernel on `[a, a + δ / M]`:
+there exists `x₀ ∈ [a, a + δ / M]` with `δ / 8 * (M + 1 / 2) ^ r / x₀ ≤ |dirichletSeq M r x₀|`. -/
+lemma lemma_2_5_lower {M : ℕ} (hM : 1 ≤ M) {r : ℕ} (hr : 1 ≤ r)
     {δ a : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 1)
     (ha_lo : 256 * (r : ℝ) / (δ * (M : ℝ)) ≤ a) (ha_hi : a + δ / (M : ℝ) ≤ π) :
     ∃ x₀ ∈ Icc a (a + δ / (M : ℝ)), δ / 8 * ((M : ℝ) + 1 / 2) ^ r / x₀ ≤ |dirichletSeq M r x₀| := by
@@ -1796,15 +1859,19 @@ private lemma lemma_2_5_lower {M : ℕ} (hM : 1 ≤ M) {r : ℕ} (hr : 1 ≤ r)
   have hsub : δ / 4 * T ^ r / x₀ - δ / 8 * T ^ r / x₀ = δ / 8 * T ^ r / x₀ := by ring
   linarith
 
-private noncomputable def gPolySeq (m : ℕ) (ε : Fin (m + 1) → Bool) (k : ℕ) (x : ℝ) : ℝ :=
+/-- Sequence of iterated derivatives of `gPoly m ε`. -/
+noncomputable def gPolySeq (m : ℕ) (ε : Fin (m + 1) → Bool) (k : ℕ) (x : ℝ) : ℝ :=
   ∑ j : Fin (m + 1), (if ε j then (1 : ℝ) else 0) * cosSeq (j.val : ℝ) k x
 
-private lemma hasDerivSeq_gPoly (m : ℕ) (ε : Fin (m + 1) → Bool) :
+/-- `gPolySeq m ε` is a valid derivative sequence on `ℝ`. -/
+lemma hasDerivSeq_gPoly (m : ℕ) (ε : Fin (m + 1) → Bool) :
     HasDerivSeq (gPolySeq m ε) Set.univ :=
   hasDerivSeq_sum Finset.univ (fun j _ =>
     hasDerivSeq_const_mul (if ε j then (1 : ℝ) else 0) (hasDerivSeq_cos (j.val : ℝ)))
 
-private lemma gPolySeq_abs_le (m : ℕ) (ε : Fin (m + 1) → Bool) (r : ℕ) (x : ℝ) :
+/-- Uniform bound on the `r`-th derivative of `gPoly m ε`:
+`|gPolySeq m ε r x| ≤ (m + 1) ^ (r + 1)`. -/
+lemma gPolySeq_abs_le (m : ℕ) (ε : Fin (m + 1) → Bool) (r : ℕ) (x : ℝ) :
     |gPolySeq m ε r x| ≤ ((m : ℝ) + 1) ^ (r + 1) := by
   unfold gPolySeq cosSeq
   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
@@ -1832,7 +1899,86 @@ private lemma gPolySeq_abs_le (m : ℕ) (ε : Fin (m + 1) → Bool) (r : ℕ) (x
     _ = ((m : ℝ) + 1) ^ (r + 1) := by
         simp [pow_succ']
 
-private lemma short_interval_zeros_le_five {M m : ℕ} (ε : Fin (m + 1) → Bool)
+/-- If `x₀, y ∈ [u, u + s]` with `0 < u` and `s ≤ u`, then `1 / y ≤ 2 / x₀`. -/
+lemma one_div_le_two_div_of_mem_Icc {u s x₀ y : ℝ} (hu : 0 < u) (hs : s ≤ u)
+    (hx₀ : x₀ ∈ Icc u (u + s)) (hy : y ∈ Icc u (u + s)) :
+    1 / y ≤ 2 / x₀ := by
+  have hx₀_pos : 0 < x₀ := lt_of_lt_of_le hu hx₀.1
+  have hy_pos : 0 < y := lt_of_lt_of_le hu hy.1
+  rw [div_le_div_iff₀ hy_pos hx₀_pos]
+  linarith only [hx₀.2, hy.1, hs]
+
+/-- Scaled 6th-derivative Dirichlet bound: if `1 ≤ M`, `1 / y ≤ 2 / x₀`, and
+`|dirichletSeq M 6 y| ≤ 4 * (M + 1 / 2) ^ 6 / y`, then
+`(δ / M) ^ 2 * |dirichletSeq M 6 y| ≤ 24 * δ ^ 2 * (M + 1 / 2) ^ 4 / x₀`. -/
+lemma scaled_dirichletSeq_six_le {M : ℕ} (hM : 1 ≤ M) {δ x₀ y : ℝ}
+    (hx₀ : 0 < x₀) (hinv : 1 / y ≤ 2 / x₀)
+    (hD6 : |dirichletSeq M 6 y| ≤ 4 * ((M : ℝ) + 1 / 2) ^ 6 / y) :
+    (δ / (M : ℝ)) ^ 2 * |dirichletSeq M 6 y| ≤
+      24 * δ ^ 2 * ((M : ℝ) + 1 / 2) ^ 4 / x₀ := by
+  set T : ℝ := (M : ℝ) + 1 / 2
+  have hMpos : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.mpr (by omega)
+  have hTpos : 0 < T := by positivity
+  have hTM_sq : T ^ 2 ≤ 3 * (M : ℝ) ^ 2 := by
+    have hM1 : (1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM
+    have hTM : T ≤ 3 / 2 * (M : ℝ) := by simp only [T]; linarith only [hM1]
+    nlinarith only [hTM, hMpos, hTpos]
+  have h1 : (δ / (M : ℝ)) ^ 2 * |dirichletSeq M 6 y| ≤ (δ / (M : ℝ)) ^ 2 * (4 * T ^ 6 / y) :=
+    mul_le_mul_of_nonneg_left hD6 (sq_nonneg _)
+  have h2 : (δ / (M : ℝ)) ^ 2 * (4 * T ^ 6 / y) = (4 * δ ^ 2 * T ^ 6 / (M : ℝ) ^ 2) * (1 / y) := by
+    ring
+  have h3 : (4 * δ ^ 2 * T ^ 6 / (M : ℝ) ^ 2) * (1 / y) ≤
+      (4 * δ ^ 2 * T ^ 6 / (M : ℝ) ^ 2) * (2 / x₀) :=
+    mul_le_mul_of_nonneg_left hinv (by positivity)
+  have h4 : (4 * δ ^ 2 * T ^ 6 / (M : ℝ) ^ 2) * (2 / x₀) ≤ 24 * δ ^ 2 * T ^ 4 / x₀ := by
+    rw [div_mul_div_comm, div_le_div_iff₀ (mul_pos (sq_pos_of_pos hMpos) hx₀) hx₀]
+    have hT6 : T ^ 6 = T ^ 4 * T ^ 2 := by ring
+    rw [hT6]
+    have hcoeff : 0 ≤ 8 * δ ^ 2 * T ^ 4 * x₀ := by positivity
+    have hmul := mul_le_mul_of_nonneg_left hTM_sq hcoeff
+    linarith only [hmul]
+  exact h1.trans (h2 ▸ h3.trans h4)
+
+/-- Scaled 6th-derivative bound for `gPoly`: if `0 < M`, `m + 1 ≤ M`, and `0 ≤ δ ≤ 1`, then
+`(δ / M) ^ 2 * |gPolySeq m ε 6 y| ≤ (m + 1) ^ 5`. -/
+lemma scaled_gPolySeq_six_le {M m : ℕ} (ε : Fin (m + 1) → Bool)
+    (hM : 0 < (M : ℝ)) (hmM : (m : ℝ) + 1 ≤ (M : ℝ)) {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1)
+    (y : ℝ) :
+    (δ / (M : ℝ)) ^ 2 * |gPolySeq m ε 6 y| ≤ ((m : ℝ) + 1) ^ 5 := by
+  have h6 := gPolySeq_abs_le m ε 6 y
+  have hδM : (δ / (M : ℝ)) ^ 2 ≤ (1 / (M : ℝ)) ^ 2 := by
+    refine pow_le_pow_left₀ (div_nonneg hδ0 hM.le) ?_ 2
+    exact div_le_div_of_nonneg_right hδ1 hM.le
+  have h1 : (δ / (M : ℝ)) ^ 2 * |gPolySeq m ε 6 y| ≤ (1 / (M : ℝ)) ^ 2 * ((m : ℝ) + 1) ^ 7 :=
+    mul_le_mul hδM h6 (abs_nonneg _) (by positivity)
+  have h2 : (1 / (M : ℝ)) ^ 2 * ((m : ℝ) + 1) ^ 7 ≤ ((m : ℝ) + 1) ^ 5 := by
+    rw [div_pow, one_pow, one_div, inv_mul_le_iff₀ (sq_pos_of_pos hM)]
+    have hsq : ((m : ℝ) + 1) ^ 2 ≤ (M : ℝ) ^ 2 := pow_le_pow_left₀ (by positivity) hmM 2
+    have h7 : ((m : ℝ) + 1) ^ 7 = ((m : ℝ) + 1) ^ 5 * ((m : ℝ) + 1) ^ 2 := by ring
+    rw [h7]
+    calc ((m : ℝ) + 1) ^ 5 * ((m : ℝ) + 1) ^ 2
+        ≤ ((m : ℝ) + 1) ^ 5 * (M : ℝ) ^ 2 :=
+          mul_le_mul_of_nonneg_left hsq (by positivity)
+      _ = (M : ℝ) ^ 2 * ((m : ℝ) + 1) ^ 5 := mul_comm _ _
+  exact h1.trans h2
+
+/-- Lower bound on the scaled 4th-derivative Dirichlet amplitude on `(0, π]`:
+for `1 ≤ M` and `0 < x₀ ≤ π`, `(M : ℝ) ^ 4 / 32768 < (1 / 512) / 16 * (M + 1 / 2) ^ 4 / x₀`. -/
+lemma dirichlet_fourth_amp_lower {M : ℕ} (hM : 1 ≤ M) {x₀ : ℝ} (hx₀ : 0 < x₀) (hx₀_pi : x₀ ≤ π) :
+    (M : ℝ) ^ 4 / 32768 < ((1 / 512 : ℝ) / 16) * ((M : ℝ) + 1 / 2) ^ 4 / x₀ := by
+  have hMpos : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.mpr (by omega)
+  have hMT : (M : ℝ) ^ 4 ≤ ((M : ℝ) + 1 / 2) ^ 4 :=
+    pow_le_pow_left₀ hMpos.le (by linarith only []) 4
+  have hpi4 : x₀ < 4 := lt_of_le_of_lt hx₀_pi Real.pi_lt_four
+  calc (M : ℝ) ^ 4 / 32768 = ((1 / 512 : ℝ) / 16 * (M : ℝ) ^ 4) / 4 := by ring
+    _ < ((1 / 512 : ℝ) / 16 * (M : ℝ) ^ 4) / x₀ :=
+        div_lt_div_of_pos_left (by positivity) hx₀ hpi4
+    _ ≤ ((1 / 512 : ℝ) / 16 * ((M : ℝ) + 1 / 2) ^ 4) / x₀ :=
+        div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hMT (by positivity)) hx₀.le
+
+/-- Short-interval zero bound (`Lemma 2.1`): `dirichletSum M - gPoly m ε` has at most `5` zeros
+in any closed interval `[u, u + 1 / (512 * M)] ⊆ [786432 / M, π]`. -/
+lemma short_interval_zeros_le_five {M m : ℕ} (ε : Fin (m + 1) → Bool)
     (hM : 2 ≤ M) (hmM : (m : ℝ) + 1 ≤ (M : ℝ))
     (hm_small : 65536 * ((m : ℝ) + 1) ^ 5 ≤ (M : ℝ) ^ 4)
     {u : ℝ} (hu_lo : (786432 : ℝ) / (M : ℝ) ≤ u) (hu_hi : u + (1 / 512 : ℝ) / (M : ℝ) ≤ π) :
@@ -1856,14 +2002,10 @@ private lemma short_interval_zeros_le_five {M m : ℕ} (ε : Fin (m + 1) → Boo
   have hfSeq : HasDerivSeq fSeq I :=
     hasDerivSeq_sub (fun k x _ => hasDerivSeq_dirichlet M k x (Set.mem_univ _))
       (fun k x _ => hasDerivSeq_gPoly m ε k x (Set.mem_univ _))
-  have hz_f : ∀ i : Fin 6, fSeq 0 (z i) = 0 := by
-    intro i
-    have h1 := (hz_mem i).2
-    simpa [fSeq, dirichletSeq, dirichletSum, gPolySeq, gPoly, cosSeq] using h1
-  -- Apply Rolle 4 times to obtain 2 zeros of fSeq 4 in I
+  have hz_f : ∀ i : Fin 6, fSeq 0 (z i) = 0 := fun i => by
+    simpa [fSeq, dirichletSeq, dirichletSum, gPolySeq, gPoly, cosSeq] using (hz_mem i).2
   obtain ⟨w, hw_mono, hw_mem, hw_zero⟩ :=
     hasDerivSeq_exists_strictMono_zeros hfSeq 4 (m := 2) rfl z hz_mono (fun i => (hz_mem i).1) hz_f
-  -- Apply Lemma 2.5 (lower bound) with r = 4 on I
   have hu_lo4 : 256 * (4 : ℝ) / (δ * (M : ℝ)) ≤ u := by
     have : 256 * (4 : ℝ) / (δ * (M : ℝ)) ≤ (786432 : ℝ) / (M : ℝ) := by
       simp only [δ]
@@ -1873,13 +2015,11 @@ private lemma short_interval_zeros_le_five {M m : ℕ} (ε : Fin (m + 1) → Boo
   obtain ⟨x₀, hx₀_mem, hD4_ge⟩ := lemma_2_5_lower (by omega : 1 ≤ M) (by omega : 1 ≤ 4)
     hδ0 hδ1 hu_lo4 hu_hi
   change δ / 8 * T ^ 4 / x₀ ≤ |dirichletSeq M 4 x₀| at hD4_ge
-  -- Apply Lemma 2.2 with ℓ = 2 to fSeq 4 at x₀
   obtain ⟨y, hy_mem, hf4_le⟩ := hasDerivSeq_abs_le_of_zeros hI_le 2 (fun k t => fSeq (k + 4) t)
     (hasDerivSeq_shift 4 hfSeq) ⟨w, hw_mono, hw_mem, hw_zero⟩ x₀ hx₀_mem
   have hlen : u + δ / (M : ℝ) - u = δ / (M : ℝ) := by ring
   rw [hlen] at hf4_le
   change |fSeq 4 x₀| ≤ (δ / (M : ℝ)) ^ 2 * |fSeq 6 y| at hf4_le
-  -- Bound |D_M^(6)(y)| via Lemma 2.5 (upper bound) with r = 6
   have hu_pos : 0 < u := lt_of_lt_of_le (by positivity) hu_lo
   have hy_pos : 0 < y := lt_of_lt_of_le hu_pos hy_mem.1
   have hy_pi : y ≤ π := hy_mem.2.trans hu_hi
@@ -1893,38 +2033,11 @@ private lemma short_interval_zeros_le_five {M m : ℕ} (ε : Fin (m + 1) → Boo
       linarith only [hmul, hcancel]
     exact h1.trans (mul_le_mul hTM hy_mem.1 hu_pos.le hTpos.le)
   have hD6_le := lemma_2_5_upper M (r := 6) (by omega) hy_pos hy_pi hTy
-  change |dirichletSeq M 6 y| ≤ 4 * T ^ 6 / y at hD6_le
-  -- Compare 1/y ≤ 2/x₀
-  have hx₀_le_2y : x₀ ≤ 2 * y := by
-    have hstep : δ / (M : ℝ) ≤ u := by
-      have : δ / (M : ℝ) ≤ (786432 : ℝ) / (M : ℝ) :=
-        div_le_div_of_nonneg_right (by norm_num [δ]) hMpos.le
-      exact this.trans hu_lo
-    linarith only [hx₀_mem.2, hy_mem.1, hstep]
-  have hinv_le : 1 / y ≤ 2 / x₀ := by
-    rw [div_le_div_iff₀ hy_pos hx₀_pos]; linarith only [hx₀_le_2y]
-  -- Bound (δ / M)^2 * |D_M^(6)(y)| ≤ 24 * δ^2 * T^4 / x₀
-  have hTM_sq : T ^ 2 ≤ 3 * (M : ℝ) ^ 2 := by
-    have hM1 : (1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast (by omega : 1 ≤ M)
-    have hTM : T ≤ 3 / 2 * (M : ℝ) := by simp only [T]; linarith only [hM1]
-    nlinarith only [hTM, hMpos, hTpos]
-  have hD6_term : (δ / (M : ℝ)) ^ 2 * |dirichletSeq M 6 y| ≤ 24 * δ ^ 2 * T ^ 4 / x₀ := by
-    have h1 : (δ / (M : ℝ)) ^ 2 * |dirichletSeq M 6 y| ≤ (δ / (M : ℝ)) ^ 2 * (4 * T ^ 6 / y) :=
-      mul_le_mul_of_nonneg_left hD6_le (sq_nonneg _)
-    have h2 : (δ / (M : ℝ)) ^ 2 * (4 * T ^ 6 / y) = (4 * δ ^ 2 * T ^ 6 / (M : ℝ) ^ 2) * (1 / y) := by
-      ring
-    have h3 : (4 * δ ^ 2 * T ^ 6 / (M : ℝ) ^ 2) * (1 / y) ≤
-        (4 * δ ^ 2 * T ^ 6 / (M : ℝ) ^ 2) * (2 / x₀) :=
-      mul_le_mul_of_nonneg_left hinv_le (by positivity)
-    have h4 : (4 * δ ^ 2 * T ^ 6 / (M : ℝ) ^ 2) * (2 / x₀) ≤ 24 * δ ^ 2 * T ^ 4 / x₀ := by
-      rw [div_mul_div_comm, div_le_div_iff₀ (mul_pos (sq_pos_of_pos hMpos) hx₀_pos) hx₀_pos]
-      have hT6 : T ^ 6 = T ^ 4 * T ^ 2 := by ring
-      rw [hT6]
-      have hcoeff : 0 ≤ 8 * δ ^ 2 * T ^ 4 * x₀ := by positivity
-      have hmul := mul_le_mul_of_nonneg_left hTM_sq hcoeff
-      linarith only [hmul]
-    exact h1.trans (h2 ▸ h3.trans h4)
-  -- Triangle inequality on fSeq 4 and fSeq 6
+  have hstep : δ / (M : ℝ) ≤ u :=
+    (div_le_div_of_nonneg_right (by norm_num [δ]) hMpos.le).trans hu_lo
+  have hinv_le : 1 / y ≤ 2 / x₀ := one_div_le_two_div_of_mem_Icc hu_pos hstep hx₀_mem hy_mem
+  have hD6_term : (δ / (M : ℝ)) ^ 2 * |dirichletSeq M 6 y| ≤ 24 * δ ^ 2 * T ^ 4 / x₀ :=
+    scaled_dirichletSeq_six_le (by omega) hx₀_pos hinv_le hD6_le
   have hf4_ge : |dirichletSeq M 4 x₀| - |gPolySeq m ε 4 x₀| ≤ |fSeq 4 x₀| :=
     abs_sub_abs_le_abs_sub (dirichletSeq M 4 x₀) (gPolySeq m ε 4 x₀)
   have hf6_le : |fSeq 6 y| ≤ |dirichletSeq M 6 y| + |gPolySeq m ε 6 y| :=
@@ -1941,38 +2054,68 @@ private lemma short_interval_zeros_le_five {M m : ℕ} (ε : Fin (m + 1) → Boo
       linarith only [h]
     have hhalf : δ / 8 * T ^ 4 / x₀ - δ / 16 * T ^ 4 / x₀ = δ / 16 * T ^ 4 / x₀ := by ring
     linarith only [hD4_ge, hf4_ge, hf4_le, hmul6, hD6_term, h24, hhalf]
-  -- Upper bound on g terms: ≤ 2 * (m + 1)^5
   have hg4_ub : |gPolySeq m ε 4 x₀| ≤ ((m : ℝ) + 1) ^ 5 := gPolySeq_abs_le m ε 4 x₀
-  have hg6_ub : (δ / (M : ℝ)) ^ 2 * |gPolySeq m ε 6 y| ≤ ((m : ℝ) + 1) ^ 5 := by
-    have h6 := gPolySeq_abs_le m ε 6 y
-    have hδM : (δ / (M : ℝ)) ^ 2 ≤ (1 / (M : ℝ)) ^ 2 := by
-      refine pow_le_pow_left₀ (by positivity) ?_ 2
-      exact div_le_div_of_nonneg_right hδ1 hMpos.le
-    have h1 : (δ / (M : ℝ)) ^ 2 * |gPolySeq m ε 6 y| ≤ (1 / (M : ℝ)) ^ 2 * ((m : ℝ) + 1) ^ 7 :=
-      mul_le_mul hδM h6 (abs_nonneg _) (by positivity)
-    have h2 : (1 / (M : ℝ)) ^ 2 * ((m : ℝ) + 1) ^ 7 ≤ ((m : ℝ) + 1) ^ 5 := by
-      rw [div_pow, one_pow, one_div, inv_mul_le_iff₀ (sq_pos_of_pos hMpos)]
-      have hsq : ((m : ℝ) + 1) ^ 2 ≤ (M : ℝ) ^ 2 := pow_le_pow_left₀ (by positivity) hmM 2
-      have h7 : ((m : ℝ) + 1) ^ 7 = ((m : ℝ) + 1) ^ 5 * ((m : ℝ) + 1) ^ 2 := by ring
-      rw [h7]
-      calc ((m : ℝ) + 1) ^ 5 * ((m : ℝ) + 1) ^ 2
-          ≤ ((m : ℝ) + 1) ^ 5 * (M : ℝ) ^ 2 :=
-            mul_le_mul_of_nonneg_left hsq (by positivity)
-        _ = (M : ℝ) ^ 2 * ((m : ℝ) + 1) ^ 5 := mul_comm _ _
-    exact h1.trans h2
-  -- Lower bound on LHS: M^4 / 32768 < δ / 16 * T^4 / x₀
-  have hLHS_gt : (M : ℝ) ^ 4 / 32768 < δ / 16 * T ^ 4 / x₀ := by
-    have hMT : (M : ℝ) ^ 4 ≤ T ^ 4 :=
-      pow_le_pow_left₀ hMpos.le (by simp only [T]; linarith only []) 4
-    have hpi4 : x₀ < 4 := lt_of_le_of_lt hx₀_pi Real.pi_lt_four
-    calc (M : ℝ) ^ 4 / 32768 = (δ / 16 * (M : ℝ) ^ 4) / 4 := by norm_num [δ]; ring
-      _ < (δ / 16 * (M : ℝ) ^ 4) / x₀ :=
-          div_lt_div_of_pos_left (by positivity) hx₀_pos hpi4
-      _ ≤ (δ / 16 * T ^ 4) / x₀ :=
-          div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hMT (by positivity)) hx₀_pos.le
+  have hg6_ub : (δ / (M : ℝ)) ^ 2 * |gPolySeq m ε 6 y| ≤ ((m : ℝ) + 1) ^ 5 :=
+    scaled_gPolySeq_six_le ε hMpos hmM hδ0.le hδ1 y
+  have hLHS_gt : (M : ℝ) ^ 4 / 32768 < δ / 16 * T ^ 4 / x₀ :=
+    dirichlet_fourth_amp_lower (by omega) hx₀_pos hx₀_pi
   linarith only [hm_small, hg_comb, hg4_ub, hg6_ub, hLHS_gt]
 
-private lemma open_interval_zeros_bound {M m : ℕ} (ε : Fin (m + 1) → Bool)
+/-- Finite union subadditivity for `Set.ncard`. -/
+lemma ncard_biUnion_finset_le_sum {ι α : Type*} (s : Finset ι) (Z : ι → Set α) :
+    (⋃ j ∈ s, Z j).ncard ≤ ∑ j ∈ s, (Z j).ncard := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a s ha ih =>
+    rw [Finset.sum_insert ha]
+    have hEq : (⋃ j ∈ insert a s, Z j) = Z a ∪ ⋃ j ∈ s, Z j := by
+      ext x; simp [Finset.mem_insert]
+    rw [hEq]
+    exact (Set.ncard_union_le _ _).trans (Nat.add_le_add_left ih _)
+
+/-- Covering an open interval `(u, v)` (`v ≤ R`) by `k = ⌊(v - u) / h⌋₊` contiguous closed
+blocks of width `h > 0` plus one tail block of width `h` ending at most at `R`. -/
+lemma Ioo_subset_tile_union {u v h R : ℝ} (hh : 0 < h) (hvR : v ≤ R) :
+    Ioo u v ⊆
+      Icc (if u + (⌊(v - u) / h⌋₊ : ℝ) * h + h ≤ R
+           then u + (⌊(v - u) / h⌋₊ : ℝ) * h else R - h)
+          ((if u + (⌊(v - u) / h⌋₊ : ℝ) * h + h ≤ R
+            then u + (⌊(v - u) / h⌋₊ : ℝ) * h else R - h) + h) ∪
+      ⋃ j : Fin ⌊(v - u) / h⌋₊, Icc (u + (j.val : ℝ) * h) (u + ((j.val : ℝ) + 1) * h) := by
+  set k : ℕ := ⌊(v - u) / h⌋₊
+  let tailStart : ℝ := if u + (k : ℝ) * h + h ≤ R then u + (k : ℝ) * h else R - h
+  change Ioo u v ⊆ Icc tailStart (tailStart + h) ∪
+    ⋃ j : Fin k, Icc (u + (j.val : ℝ) * h) (u + ((j.val : ℝ) + 1) * h)
+  intro x hx
+  rcases le_or_gt (u + (k : ℝ) * h) x with hge | hlt
+  · left
+    dsimp only [tailStart]
+    split_ifs with hle
+    · refine ⟨hge, ?_⟩
+      have hfl : (v - u) / h < (k : ℝ) + 1 := Nat.lt_floor_add_one _
+      rw [div_lt_iff₀ hh] at hfl
+      linarith [hx.2]
+    · have hgt : R < u + (k : ℝ) * h + h := not_le.mp hle
+      refine ⟨by linarith, by linarith [hx.2, hvR]⟩
+  · right
+    have hidx_nonneg : 0 ≤ (x - u) / h := div_nonneg (by linarith [hx.1]) hh.le
+    let jnat : ℕ := ⌊(x - u) / h⌋₊
+    have hj_lt_k : jnat < k := by
+      have hlt1 : (x - u) / h < (k : ℝ) := by
+        rw [div_lt_iff₀ hh]; linarith
+      exact (Nat.floor_lt hidx_nonneg).mpr hlt1
+    refine Set.mem_iUnion.mpr ⟨⟨jnat, hj_lt_k⟩, ⟨?_, ?_⟩⟩
+    · have hfl : (jnat : ℝ) ≤ (x - u) / h := Nat.floor_le hidx_nonneg
+      rw [le_div_iff₀ hh] at hfl
+      linarith
+    · have hfl : (x - u) / h < (jnat : ℝ) + 1 := Nat.lt_floor_add_one _
+      rw [div_lt_iff₀ hh] at hfl
+      linarith
+
+/-- Open-interval zero bound by tiling `(u, v) ⊆ [786432 / M, π]` with short intervals of width
+`1 / (512 * M)`. -/
+lemma open_interval_zeros_bound {M m : ℕ} (ε : Fin (m + 1) → Bool)
     (hM : 2 ^ 20 ≤ M) (hmM : (m : ℝ) + 1 ≤ (M : ℝ))
     (hm_small : 65536 * ((m : ℝ) + 1) ^ 5 ≤ (M : ℝ) ^ 4)
     {u v : ℝ} (huv : u < v) (hu_lo : (786432 : ℝ) / (M : ℝ) ≤ u) (hv_hi : v ≤ π) :
@@ -2028,52 +2171,18 @@ private lemma open_interval_zeros_bound {M m : ℕ} (ε : Fin (m + 1) → Bool)
     exact short_interval_zeros_le_five ε (by omega) hmM hm_small hstart hend
   have hcov : S ⊆ Z Jtail ∪ ⋃ j : Fin k, Z (J j) := by
     intro x hx
-    have hxk : u + (k : ℝ) * h ≤ x ∨ x < u + (k : ℝ) * h := le_or_gt _ _
-    rcases hxk with hge | hlt
-    · left
-      refine ⟨?_, hx.2⟩
-      dsimp only [Jtail, tailStart]
-      split_ifs with hle
-      · refine ⟨hge, ?_⟩
-        have hfl : (v - u) / h < (k : ℝ) + 1 := Nat.lt_floor_add_one _
-        rw [div_lt_iff₀ hh_pos] at hfl
-        linarith [hx.1.2]
-      · have hgt : π < u + (k : ℝ) * h + h := not_le.mp hle
-        refine ⟨by linarith, by linarith [hx.1.2]⟩
-    · right
-      have hidx_nonneg : 0 ≤ (x - u) / h := div_nonneg (by linarith [hx.1.1]) hh_pos.le
-      let jnat : ℕ := ⌊(x - u) / h⌋₊
-      have hj_lt_k : jnat < k := by
-        have hlt1 : (x - u) / h < (k : ℝ) := by
-          rw [div_lt_iff₀ hh_pos]; linarith
-        exact (Nat.floor_lt hidx_nonneg).mpr hlt1
-      refine Set.mem_iUnion.mpr ⟨⟨jnat, hj_lt_k⟩, ⟨⟨?_, ?_⟩, hx.2⟩⟩
-      · have hfl : (jnat : ℝ) ≤ (x - u) / h := Nat.floor_le hidx_nonneg
-        rw [le_div_iff₀ hh_pos] at hfl
-        linarith
-      · have hfl : (x - u) / h < (jnat : ℝ) + 1 := Nat.lt_floor_add_one _
-        rw [div_lt_iff₀ hh_pos] at hfl
-        linarith
+    rcases Ioo_subset_tile_union hh_pos hv_hi hx.1 with htail | hblk
+    · exact Or.inl ⟨htail, hx.2⟩
+    · obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hblk
+      exact Or.inr (Set.mem_iUnion.mpr ⟨j, hj, hx.2⟩)
   have hunion_fin : (Z Jtail ∪ ⋃ j : Fin k, Z (J j)).Finite :=
     htail_bound.1.union (Set.finite_iUnion fun j => (hJ_bound j).1)
   have hS_fin : S.Finite := hunion_fin.subset hcov
   have hbi_ncard : (⋃ j : Fin k, Z (J j)).ncard ≤ ∑ j : Fin k, (Z (J j)).ncard := by
-    have hrec : ∀ s : Finset (Fin k),
-        (⋃ j ∈ s, Z (J j)).ncard ≤ ∑ j ∈ s, (Z (J j)).ncard := by
-      intro s
-      classical
-      induction s using Finset.induction_on with
-      | empty => simp
-      | @insert a s ha ih =>
-        rw [Finset.sum_insert ha]
-        have hEq : (⋃ j ∈ insert a s, Z (J j)) = Z (J a) ∪ ⋃ j ∈ s, Z (J j) := by
-          ext x; simp [Finset.mem_insert]
-        rw [hEq]
-        exact (Set.ncard_union_le _ _).trans (Nat.add_le_add_left ih _)
     have hall : (⋃ j : Fin k, Z (J j)) = ⋃ j ∈ (Finset.univ : Finset (Fin k)), Z (J j) := by
       ext x; simp
     rw [hall]
-    exact hrec Finset.univ
+    exact ncard_biUnion_finset_le_sum Finset.univ (fun j => Z (J j))
   have hcard_nat : S.ncard ≤ 5 * k + 5 := by
     calc S.ncard ≤ (Z Jtail ∪ ⋃ j : Fin k, Z (J j)).ncard := Set.ncard_le_ncard hcov hunion_fin
       _ ≤ (Z Jtail).ncard + (⋃ j : Fin k, Z (J j)).ncard := Set.ncard_union_le _ _
@@ -2093,7 +2202,9 @@ private lemma open_interval_zeros_bound {M m : ℕ} (ε : Fin (m + 1) → Bool)
 
 /-! ### Section 6: Deterministic Zero Bound in Terms of `volume (E m ε)` (`Lemma 3.1`) -/
 
-private noncomputable def badSet (m : ℕ) (ε : Fin (m + 1) → Bool) : Set ℝ :=
+/-- Set of `x ∈ (0, π]` where `|gPoly m ε x - 1 / 2| < sinEnv x`, on which `dirichletSum M - gPoly m ε`
+can vanish. -/
+noncomputable def badSet (m : ℕ) (ε : Fin (m + 1) → Bool) : Set ℝ :=
   {x : ℝ | x ∈ Ioc 0 π ∧ |gPoly m ε x - 1 / 2| < sinEnv x}
 
 lemma exists_mem_Ioo_of_sorted {K : ℕ} {u : Fin (K + 1) → ℝ}
@@ -2129,7 +2240,8 @@ lemma exists_mem_Ioo_of_sorted {K : ℕ} {u : Fin (K + 1) → ℝ}
       exact hnot_mem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, not_le.mp hlt⟩)
     exact lt_of_le_of_ne hge (hnot j.succ)
 
-private lemma continuousOn_gPoly_sub_sinEnv (m : ℕ) (ε : Fin (m + 1) → Bool)
+/-- Continuity of `x ↦ |gPoly m ε x - 1 / 2| - sinEnv x` on any closed subinterval `[a, b] ⊆ (0, π]`. -/
+lemma continuousOn_gPoly_sub_sinEnv (m : ℕ) (ε : Fin (m + 1) → Bool)
     {a b : ℝ} (ha : 0 < a) (hb : b ≤ π) :
     ContinuousOn (fun x => |gPoly m ε x - 1 / 2| - sinEnv x) (Icc a b) := by
   have hg : Continuous (gPoly m ε) := by
@@ -2208,20 +2320,181 @@ lemma sum_sorted_Ioo_lengths_le_volume_toReal {K : ℕ} {u : Fin (K + 1) → ℝ
   rw [hsum_eq] at hmeas_sum
   exact (ENNReal.ofReal_le_iff_le_toReal hB_lt_top).mp hmeas_sum
 
-/-- Finite union subadditivity for `Set.ncard`. -/
-lemma ncard_biUnion_finset_le_sum {ι α : Type*} (s : Finset ι) (Z : ι → Set α) :
-    (⋃ j ∈ s, Z j).ncard ≤ ∑ j ∈ s, (Z j).ncard := by
+/-- Any finite set `F ⊆ [a, b]` containing both endpoints `a < b` admits a strictly increasing
+enumeration `u : Fin (K + 1) → ℝ` with `F.card = K + 1`, `u 0 = a`, `u (Fin.last K) = b`,
+image `F`, and no points of `F` in any open subinterval `(u j.castSucc, u j.succ)`. -/
+lemma finset_Icc_orderEmb_props {F : Finset ℝ} {a b : ℝ} (hab : a < b)
+    (ha : a ∈ F) (hb : b ∈ F) (hF_sub : ∀ x ∈ F, x ∈ Icc a b) :
+    ∃ (K : ℕ) (u : Fin (K + 1) → ℝ),
+      F.card = K + 1 ∧ StrictMono u ∧ (∀ i, u i ∈ F) ∧
+      (∀ y ∈ F, ∃ i, u i = y) ∧ u 0 = a ∧ u (Fin.last K) = b ∧
+      (∀ j : Fin K, ∀ x ∈ Ioo (u j.castSucc) (u j.succ), x ∉ F) := by
   classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    have hEq : (⋃ j ∈ insert a s, Z j) = Z a ∪ ⋃ j ∈ s, Z j := by
-      ext x; simp [Finset.mem_insert]
-    rw [hEq]
-    exact (Set.ncard_union_le _ _).trans (Nat.add_le_add_left ih _)
+  have hF_card_ge2 : 2 ≤ F.card := by
+    have hne : a ≠ b := hab.ne
+    have hsub : ({a, b} : Finset ℝ) ⊆ F := by
+      intro x hx
+      rcases Finset.mem_insert.mp hx with rfl | hx1
+      · exact ha
+      · rw [Finset.mem_singleton.mp hx1]; exact hb
+    have h2 : ({a, b} : Finset ℝ).card = 2 := Finset.card_pair hne
+    exact h2 ▸ Finset.card_le_card hsub
+  set K : ℕ := F.card - 1
+  have hK_eq : F.card = K + 1 := by omega
+  let u : Fin (K + 1) → ℝ := F.orderEmbOfFin hK_eq
+  have hu_mono : StrictMono u := (F.orderEmbOfFin hK_eq).strictMono
+  have hu_mem : ∀ i, u i ∈ F := fun i => Finset.orderEmbOfFin_mem F hK_eq i
+  have hu_surj : ∀ y ∈ F, ∃ i : Fin (K + 1), u i = y := by
+    have himg : Finset.univ.image u = F := by
+      refine Finset.eq_of_subset_of_card_le ?_ ?_
+      · intro y hy
+        obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hy
+        exact hu_mem i
+      · rw [Finset.card_image_of_injective _ hu_mono.injective, Finset.card_univ, Fintype.card_fin]
+        omega
+    intro y hy
+    rw [← himg] at hy
+    obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hy
+    exact ⟨i, hi⟩
+  have hu_0 : u 0 = a := by
+    have hle1 : a ≤ u 0 := (hF_sub (u 0) (hu_mem 0)).1
+    have hle2 : u 0 ≤ a := by
+      obtain ⟨i, hi⟩ := hu_surj a ha
+      rw [← hi]
+      exact hu_mono.monotone (Fin.zero_le i)
+    exact le_antisymm hle2 hle1
+  have hu_last : u (Fin.last K) = b := by
+    have hle1 : u (Fin.last K) ≤ b := (hF_sub (u (Fin.last K)) (hu_mem (Fin.last K))).2
+    have hle2 : b ≤ u (Fin.last K) := by
+      obtain ⟨i, hi⟩ := hu_surj b hb
+      rw [← hi]
+      exact hu_mono.monotone (Fin.le_last i)
+    exact le_antisymm hle1 hle2
+  have hno_in : ∀ j : Fin K, ∀ x ∈ Ioo (u j.castSucc) (u j.succ), x ∉ F := by
+    intro j x hx hxF
+    obtain ⟨i, hi'⟩ := hu_surj x hxF
+    have hlt1 : j.castSucc < i := hu_mono.lt_iff_lt.mp (hi'.symm ▸ hx.1)
+    have hlt2 : i < j.succ := hu_mono.lt_iff_lt.mp (hi'.symm ▸ hx.2)
+    have : j.val < i.val ∧ i.val < j.val + 1 := ⟨hlt1, hlt2⟩
+    omega
+  exact ⟨K, u, hK_eq, hu_mono, hu_mem, hu_surj, hu_0, hu_last, hno_in⟩
 
-private lemma zeros_Icc_a0_pi_bound {M m : ℕ} (ε : Fin (m + 1) → Bool)
+/-- Envelope exclusion: if `x ∈ (0, π]` and `sinEnv x < |gPoly m ε x - 1 / 2|`, then
+`dirichletSum M x - gPoly m ε x ≠ 0`. -/
+lemma dirichlet_sub_gPoly_ne_zero_of_sinEnv_lt (M m : ℕ) (ε : Fin (m + 1) → Bool)
+    {x : ℝ} (hx0 : 0 < x) (hxpi : x ≤ π) (hgt : sinEnv x < |gPoly m ε x - 1 / 2|) :
+    dirichletSum M x - gPoly m ε x ≠ 0 := by
+  intro hfz
+  have hsin_pos : 0 < Real.sin (x / 2) :=
+    Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith [Real.pi_pos])
+  have hD := dirichlet_eq_half_add_div M hsin_pos.ne'
+  have hg_eq : gPoly m ε x - 1 / 2 =
+      Real.sin (((M : ℝ) + 1 / 2) * x) / (2 * Real.sin (x / 2)) := by
+    linarith
+  have habs_le : |gPoly m ε x - 1 / 2| ≤ sinEnv x := by
+    rw [hg_eq, abs_div, abs_of_pos (by linarith : (0 : ℝ) < 2 * Real.sin (x / 2))]
+    exact div_le_div_of_nonneg_right (Real.abs_sin_le_one _) (by linarith)
+  linarith
+
+/-- The bad set `badSet m ε ⊆ (0, π]` has finite Lebesgue measure. -/
+lemma volume_badSet_ne_top (m : ℕ) (ε : Fin (m + 1) → Bool) :
+    volume (badSet m ε) ≠ ⊤ := by
+  refine ne_top_of_le_ne_top (b := volume (Ioc (0 : ℝ) π)) ?_ (measure_mono fun _ hx => hx.1)
+  rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top
+
+/-- Combining a finite boundary set `F` with per-interval affine zero bounds
+`((Zj j).ncard : ℝ) ≤ C * (u j.succ - u j.castSucc) + D` over `j ∈ s ⊆ Fin K`. -/
+lemma ncard_le_of_cover_finset_and_intervals {K : ℕ} {u : Fin (K + 1) → ℝ}
+    {F : Finset ℝ} {s : Finset (Fin K)} {S : Set ℝ} {Zj : Fin K → Set ℝ}
+    {C D V : ℝ} (hC : 0 ≤ C)
+    (hcov : S ⊆ (F : Set ℝ) ∪ ⋃ j ∈ s, Zj j)
+    (hZj : ∀ j ∈ s, (Zj j).Finite ∧ ((Zj j).ncard : ℝ) ≤ C * (u j.succ - u j.castSucc) + D)
+    (hvol : ∑ j ∈ s, (u j.succ - u j.castSucc) ≤ V) :
+    S.Finite ∧ (S.ncard : ℝ) ≤ (F.card : ℝ) + C * V + D * (s.card : ℝ) := by
+  have hunion_fin : ((F : Set ℝ) ∪ ⋃ j ∈ s, Zj j).Finite :=
+    F.finite_toSet.union (s.finite_toSet.biUnion fun j hj => (hZj j hj).1)
+  have hS_fin : S.Finite := hunion_fin.subset hcov
+  have hbi_ncard : (⋃ j ∈ s, Zj j).ncard ≤ ∑ j ∈ s, (Zj j).ncard :=
+    ncard_biUnion_finset_le_sum s Zj
+  have hS_ncard : S.ncard ≤ F.card + ∑ j ∈ s, (Zj j).ncard := by
+    calc S.ncard ≤ ((F : Set ℝ) ∪ ⋃ j ∈ s, Zj j).ncard := Set.ncard_le_ncard hcov hunion_fin
+      _ ≤ (F : Set ℝ).ncard + (⋃ j ∈ s, Zj j).ncard := Set.ncard_union_le _ _
+      _ = F.card + (⋃ j ∈ s, Zj j).ncard := by rw [Set.ncard_coe_finset]
+      _ ≤ F.card + ∑ j ∈ s, (Zj j).ncard := Nat.add_le_add_left hbi_ncard _
+  refine ⟨hS_fin, ?_⟩
+  have hreal : (S.ncard : ℝ) ≤ (F.card : ℝ) + ∑ j ∈ s, ((Zj j).ncard : ℝ) := by
+    exact_mod_cast hS_ncard
+  have hsum_real : ∑ j ∈ s, ((Zj j).ncard : ℝ) ≤
+      C * ∑ j ∈ s, (u j.succ - u j.castSucc) + D * (s.card : ℝ) := by
+    calc ∑ j ∈ s, ((Zj j).ncard : ℝ)
+        ≤ ∑ j ∈ s, (C * (u j.succ - u j.castSucc) + D) :=
+          Finset.sum_le_sum fun j hj => (hZj j hj).2
+      _ = C * (∑ j ∈ s, (u j.succ - u j.castSucc)) + D * (s.card : ℝ) := by
+          rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul]; ring
+  have hmul_vol : C * (∑ j ∈ s, (u j.succ - u j.castSucc)) ≤ C * V :=
+    mul_le_mul_of_nonneg_left hvol hC
+  linarith
+
+/-- Adjoining endpoints `a < b` to `B ∩ (a, b)` for a finite set `B : Set ℝ` yields a finite set
+`F ⊆ [a, b]` containing `a`, `b`, and every point of `B ∩ (a, b)`, with `F.card ≤ B.ncard + 2`. -/
+lemma finset_adjoin_endpoints_inter_Ioo {B : Set ℝ} {a b : ℝ} (hab : a < b) (hB : B.Finite) :
+    ∃ F : Finset ℝ,
+      a ∈ F ∧ b ∈ F ∧ (∀ x ∈ F, x ∈ Icc a b) ∧
+      (∀ x ∈ B ∩ Ioo a b, x ∈ F) ∧ F.card ≤ B.ncard + 2 := by
+  classical
+  let B_in := B ∩ Ioo a b
+  have hBin_fin : B_in.Finite := hB.subset Set.inter_subset_left
+  let F : Finset ℝ := insert a (insert b hBin_fin.toFinset)
+  refine ⟨F, Finset.mem_insert_self a _, Finset.mem_insert_of_mem (Finset.mem_insert_self b _),
+    ?_, ?_, ?_⟩
+  · intro x hx
+    rcases Finset.mem_insert.mp hx with rfl | hx1
+    · exact ⟨le_rfl, hab.le⟩
+    · rcases Finset.mem_insert.mp hx1 with rfl | hx2
+      · exact ⟨hab.le, le_rfl⟩
+      · have hmem := (hBin_fin.mem_toFinset.mp hx2).2
+        exact ⟨hmem.1.le, hmem.2.le⟩
+  · intro x hx
+    exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (hBin_fin.mem_toFinset.mpr hx))
+  · have h1 : F.card ≤ hBin_fin.toFinset.card + 2 := by
+      have hc1 := Finset.card_insert_le a (insert b hBin_fin.toFinset)
+      have hc2 := Finset.card_insert_le b hBin_fin.toFinset
+      dsimp only [F]
+      omega
+    have h2 : hBin_fin.toFinset.card ≤ B.ncard := by
+      have hnc : hBin_fin.toFinset.card = B_in.ncard := by
+        rw [← Set.ncard_coe_finset, hBin_fin.coe_toFinset]
+      rw [hnc]
+      exact Set.ncard_le_ncard Set.inter_subset_left hB
+    omega
+
+/-- Covering a subset `S ⊆ [a, b]` by a finite grid `F` enumerated by `u : Fin (K + 1) → ℝ`
+(`u 0 = a`, `u (Fin.last K) = b`) together with per-interval subsets `Zj j` over `j ∈ s`,
+whenever `Zj j = ∅` for all `j ∉ s`. -/
+lemma subset_finset_union_biUnion_of_empty {K : ℕ} {u : Fin (K + 1) → ℝ}
+    {F : Finset ℝ} {s : Finset (Fin K)} {S : Set ℝ} {Zj : Fin K → Set ℝ} {a b : ℝ}
+    (hu_mem : ∀ i, u i ∈ F) (hu_0 : u 0 = a) (hu_last : u (Fin.last K) = b)
+    (hS_sub : S ⊆ Icc a b)
+    (hmem_Zj : ∀ j x, x ∈ S → x ∈ Ioo (u j.castSucc) (u j.succ) → x ∈ Zj j)
+    (hempty : ∀ j : Fin K, j ∉ s → Zj j = ∅) :
+    S ⊆ (F : Set ℝ) ∪ ⋃ j ∈ s, Zj j := by
+  intro x hx
+  by_cases hxF : x ∈ F
+  · exact Or.inl hxF
+  · right
+    have hnot : ∀ i : Fin (K + 1), x ≠ u i := fun i heq => hxF (heq ▸ hu_mem i)
+    obtain ⟨j, hj⟩ := exists_mem_Ioo_of_sorted (hu_0.symm ▸ (hS_sub hx).1)
+      (hu_last.symm ▸ (hS_sub hx).2) hnot
+    have hxZ : x ∈ Zj j := hmem_Zj j x hx hj
+    have hj_s : j ∈ s := by
+      by_contra hns
+      rw [hempty j hns] at hxZ
+      exact hxZ
+    exact Set.mem_biUnion hj_s hxZ
+
+/-- Deterministic zero bound on `[786432 / M, π]` (`Lemma 3.1`) in terms of `m` and
+`(volume (badSet m ε)).toReal`. -/
+lemma zeros_Icc_a0_pi_bound {M m : ℕ} (ε : Fin (m + 1) → Bool)
     (hM : 2 ^ 20 ≤ M) (hmM : (m : ℝ) + 1 ≤ (M : ℝ))
     (hm_small : 65536 * ((m : ℝ) + 1) ^ 5 ≤ (M : ℝ) ^ 4) :
     ({x : ℝ | x ∈ Icc ((786432 : ℝ) / (M : ℝ)) π ∧
@@ -2241,76 +2514,14 @@ private lemma zeros_Icc_a0_pi_bound {M m : ℕ} (ε : Fin (m + 1) → Bool)
       simp only [a₀]
       rw [div_lt_one hMpos]; linarith
     linarith [Real.pi_gt_three]
-  -- Boundary points in (a₀, π)
   let B := {x : ℝ | x ∈ Ioc 0 π ∧ |gPoly m ε x - 1 / 2| = sinEnv x}
-  obtain ⟨hB_fin, hB_card⟩ := boundary_zeros_bound m ε
-  let B_in := B ∩ Ioo a₀ π
-  have hBin_fin : B_in.Finite := hB_fin.subset Set.inter_subset_left
-  let F : Finset ℝ := insert a₀ (insert π hBin_fin.toFinset)
-  have ha₀_mem : a₀ ∈ F := Finset.mem_insert_self a₀ _
-  have hpi_mem : π ∈ F := Finset.mem_insert_of_mem (Finset.mem_insert_self π _)
-  have hF_sub : ∀ x ∈ F, x ∈ Icc a₀ π := by
-    intro x hx
-    rcases Finset.mem_insert.mp hx with rfl | hx1
-    · exact ⟨le_rfl, ha₀_lt_pi.le⟩
-    · rcases Finset.mem_insert.mp hx1 with rfl | hx2
-      · exact ⟨ha₀_lt_pi.le, le_rfl⟩
-      · have hmem := (hBin_fin.mem_toFinset.mp hx2).2
-        exact ⟨hmem.1.le, hmem.2.le⟩
-  have hF_card_ge2 : 2 ≤ F.card := by
-    have hne : a₀ ≠ π := ha₀_lt_pi.ne
-    have hsub : ({a₀, π} : Finset ℝ) ⊆ F := by
-      intro x hx
-      rcases Finset.mem_insert.mp hx with rfl | hx1
-      · exact ha₀_mem
-      · rw [Finset.mem_singleton.mp hx1]; exact hpi_mem
-    have h2 : ({a₀, π} : Finset ℝ).card = 2 := Finset.card_pair hne
-    exact h2 ▸ Finset.card_le_card hsub
-  have hF_card_le : F.card ≤ 8 * m + 6 := by
-    have h1 : F.card ≤ hBin_fin.toFinset.card + 2 := by
-      have hc1 := Finset.card_insert_le a₀ (insert π hBin_fin.toFinset)
-      have hc2 := Finset.card_insert_le π hBin_fin.toFinset
-      dsimp only [F]
-      omega
-    have h2 : hBin_fin.toFinset.card ≤ 8 * m + 4 := by
-      have hnc : hBin_fin.toFinset.card = B_in.ncard := by
-        rw [← Set.ncard_coe_finset, hBin_fin.coe_toFinset]
-      rw [hnc]
-      exact (Set.ncard_le_ncard Set.inter_subset_left hB_fin).trans hB_card
-    omega
-  set K : ℕ := F.card - 1
-  have hK_eq : F.card = K + 1 := by omega
+  obtain ⟨hB_fin, hB_card⟩ : B.Finite ∧ B.ncard ≤ 8 * m + 4 := boundary_zeros_bound m ε
+  obtain ⟨F, ha₀_mem, hpi_mem, hF_sub, hBin_sub, hF_card_B⟩ :=
+    finset_adjoin_endpoints_inter_Ioo ha₀_lt_pi hB_fin
+  have hF_card_le : F.card ≤ 8 * m + 6 := hF_card_B.trans (Nat.add_le_add_right hB_card 2)
+  obtain ⟨K, u, hK_eq, hu_mono, hu_mem, _, hu_0, hu_last, hno_in⟩ :=
+    finset_Icc_orderEmb_props ha₀_lt_pi ha₀_mem hpi_mem hF_sub
   have hK_le : K ≤ 8 * m + 5 := by omega
-  let u : Fin (K + 1) → ℝ := F.orderEmbOfFin hK_eq
-  have hu_mono : StrictMono u := (F.orderEmbOfFin hK_eq).strictMono
-  have hu_mem : ∀ i, u i ∈ F := fun i => Finset.orderEmbOfFin_mem F hK_eq i
-  have hu_surj : ∀ y ∈ F, ∃ i : Fin (K + 1), u i = y := by
-    have himg : Finset.univ.image u = F := by
-      refine Finset.eq_of_subset_of_card_le ?_ ?_
-      · intro y hy
-        obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hy
-        exact hu_mem i
-      · rw [Finset.card_image_of_injective _ hu_mono.injective, Finset.card_univ, Fintype.card_fin]
-        omega
-    intro y hy
-    rw [← himg] at hy
-    obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hy
-    exact ⟨i, hi⟩
-  have hu_0 : u 0 = a₀ := by
-    have hle1 : a₀ ≤ u 0 := (hF_sub (u 0) (hu_mem 0)).1
-    have hle2 : u 0 ≤ a₀ := by
-      obtain ⟨i, hi⟩ := hu_surj a₀ ha₀_mem
-      rw [← hi]
-      exact hu_mono.monotone (Fin.zero_le i)
-    exact le_antisymm hle2 hle1
-  have hu_last : u (Fin.last K) = π := by
-    have hle1 : u (Fin.last K) ≤ π := (hF_sub (u (Fin.last K)) (hu_mem (Fin.last K))).2
-    have hle2 : π ≤ u (Fin.last K) := by
-      obtain ⟨i, hi⟩ := hu_surj π hpi_mem
-      rw [← hi]
-      exact hu_mono.monotone (Fin.le_last i)
-    exact le_antisymm hle1 hle2
-  -- Classify each open interval I_j = (u j.castSucc, u j.succ)
   let I : Fin K → Set ℝ := fun j => Ioo (u j.castSucc) (u j.succ)
   let φ : ℝ → ℝ := fun x => |gPoly m ε x - 1 / 2| - sinEnv x
   have hI_no_bd : ∀ j : Fin K, ∀ x ∈ I j, φ x ≠ 0 := by
@@ -2318,14 +2529,7 @@ private lemma zeros_Icc_a0_pi_bound {M m : ℕ} (ε : Fin (m + 1) → Bool)
     have hx_oo : x ∈ Ioo a₀ π :=
       ⟨(hF_sub _ (hu_mem j.castSucc)).1.trans_lt hx.1,
        hx.2.trans_le (hF_sub _ (hu_mem j.succ)).2⟩
-    have hx_Bin : x ∈ B_in := ⟨⟨⟨ha₀_pos.trans hx_oo.1, hx_oo.2.le⟩, sub_eq_zero.mp hφ0⟩, hx_oo⟩
-    have hx_F : x ∈ F :=
-      Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (hBin_fin.mem_toFinset.mpr hx_Bin))
-    obtain ⟨i, hi'⟩ := hu_surj x hx_F
-    have hlt1 : j.castSucc < i := hu_mono.lt_iff_lt.mp (hi'.symm ▸ hx.1)
-    have hlt2 : i < j.succ := hu_mono.lt_iff_lt.mp (hi'.symm ▸ hx.2)
-    have : j.val < i.val ∧ i.val < j.val + 1 := ⟨hlt1, hlt2⟩
-    omega
+    exact hno_in j x hx (hBin_sub x ⟨⟨⟨ha₀_pos.trans hx_oo.1, hx_oo.2.le⟩, sub_eq_zero.mp hφ0⟩, hx_oo⟩)
   have hI_dichot : ∀ j : Fin K, (∀ x ∈ I j, 0 < φ x) ∨ (∀ x ∈ I j, φ x < 0) := fun j =>
     continuousOn_sign_dichotomy_Ioo (hu_mono (Fin.castSucc_lt_succ (i := j)))
       (continuousOn_gPoly_sub_sinEnv m ε
@@ -2336,53 +2540,18 @@ private lemma zeros_Icc_a0_pi_bound {M m : ℕ} (ε : Fin (m + 1) → Bool)
   let Zj : Fin K → Set ℝ := fun j => {x : ℝ | x ∈ I j ∧ dirichletSum M x - gPoly m ε x = 0}
   have hZj_empty : ∀ j : Fin K, j ∉ goodIdx → Zj j = ∅ := by
     intro j hj
-    have hnot : ¬ ∀ x ∈ I j, φ x < 0 := by
-      simpa [goodIdx] using hj
-    have hpos : ∀ x ∈ I j, 0 < φ x := (hI_dichot j).resolve_right hnot
+    have hpos : ∀ x ∈ I j, 0 < φ x := (hI_dichot j).resolve_right (by simpa [goodIdx] using hj)
     ext x
     simp only [Zj, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
     rintro ⟨hxI, hfz⟩
     have hx_oo : x ∈ Ioo a₀ π :=
       ⟨(hF_sub _ (hu_mem j.castSucc)).1.trans_lt hxI.1,
        hxI.2.trans_le (hF_sub _ (hu_mem j.succ)).2⟩
-    have hsin_pos : 0 < Real.sin (x / 2) :=
-      Real.sin_pos_of_pos_of_lt_pi (by linarith [ha₀_pos, hx_oo.1]) (by linarith [hx_oo.2, Real.pi_pos])
-    have hD := dirichlet_eq_half_add_div M hsin_pos.ne'
-    have hg_eq : gPoly m ε x - 1 / 2 =
-        Real.sin (((M : ℝ) + 1 / 2) * x) / (2 * Real.sin (x / 2)) := by
-      linarith
-    have habs_le : |gPoly m ε x - 1 / 2| ≤ sinEnv x := by
-      rw [hg_eq, abs_div, abs_of_pos (by linarith : (0 : ℝ) < 2 * Real.sin (x / 2))]
-      exact div_le_div_of_nonneg_right (Real.abs_sin_le_one _) (by linarith)
-    have hφ_pos := hpos x hxI
-    dsimp only [φ] at hφ_pos
-    linarith
-  have hcov : S ⊆ (F : Set ℝ) ∪ ⋃ j ∈ goodIdx, Zj j := by
-    intro x hx
-    by_cases hxF : x ∈ F
-    · left; exact hxF
-    · right
-      have hnot : ∀ i : Fin (K + 1), x ≠ u i := fun i heq => hxF (heq ▸ hu_mem i)
-      obtain ⟨j, hj⟩ := exists_mem_Ioo_of_sorted (hu_0.symm ▸ hx.1.1)
-        (hu_last.symm ▸ hx.1.2) hnot
-      have hj_good : j ∈ goodIdx := by
-        by_contra hng
-        have hempty := hZj_empty j hng
-        have hxZ : x ∈ Zj j := ⟨hj, hx.2⟩
-        rw [hempty] at hxZ
-        exact hxZ
-      exact Set.mem_biUnion hj_good ⟨hj, hx.2⟩
-  have hZj_bound : ∀ j : Fin K,
-      (Zj j).Finite ∧ ((Zj j).ncard : ℝ) ≤ 2560 * (M : ℝ) * (u j.succ - u j.castSucc) + 5 := by
-    intro j
-    exact open_interval_zeros_bound ε hM hmM hm_small
-      (hu_mono (Fin.castSucc_lt_succ (i := j)))
-      (hF_sub _ (hu_mem j.castSucc)).1
-      (hF_sub _ (hu_mem j.succ)).2
-  have hunion_fin : ((F : Set ℝ) ∪ ⋃ j ∈ goodIdx, Zj j).Finite :=
-    F.finite_toSet.union (goodIdx.finite_toSet.biUnion fun j _ => (hZj_bound j).1)
-  have hS_fin : S.Finite := hunion_fin.subset hcov
-  -- Sum of lengths of goodIdx intervals ≤ (volume (badSet m ε)).toReal
+    exact dirichlet_sub_gPoly_ne_zero_of_sinEnv_lt M m ε
+      (ha₀_pos.trans hx_oo.1) hx_oo.2.le (sub_pos.mp (hpos x hxI)) hfz
+  have hcov : S ⊆ (F : Set ℝ) ∪ ⋃ j ∈ goodIdx, Zj j :=
+    subset_finset_union_biUnion_of_empty hu_mem hu_0 hu_last (fun _ hx => hx.1)
+      (fun _ _ hx hj => ⟨hj, hx.2⟩) hZj_empty
   have hvol_sum : ∑ j ∈ goodIdx, (u j.succ - u j.castSucc) ≤ (volume (badSet m ε)).toReal := by
     have hsub_bad : (⋃ j ∈ goodIdx, I j) ⊆ badSet m ε := by
       intro x hx
@@ -2391,38 +2560,22 @@ private lemma zeros_Icc_a0_pi_bound {M m : ℕ} (ε : Fin (m + 1) → Bool)
       have hx_lo : a₀ < x := (hF_sub _ (hu_mem j.castSucc)).1.trans_lt hxI.1
       have hx_hi : x ≤ π := hxI.2.le.trans (hF_sub _ (hu_mem j.succ)).2
       exact ⟨⟨ha₀_pos.trans hx_lo, hx_hi⟩, sub_neg.mp hφ_neg⟩
-    have hbad_lt_top : volume (badSet m ε) ≠ ⊤ := by
-      refine ne_top_of_le_ne_top (b := volume (Ioc (0 : ℝ) π)) ?_ (measure_mono fun _ hx => hx.1)
-      rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top
-    exact sum_sorted_Ioo_lengths_le_volume_toReal hu_mono goodIdx hbad_lt_top hsub_bad
-  -- Sum ncard over goodIdx
-  have hbi_ncard : (⋃ j ∈ goodIdx, Zj j).ncard ≤ ∑ j ∈ goodIdx, (Zj j).ncard :=
-    ncard_biUnion_finset_le_sum goodIdx Zj
-  have hS_ncard : S.ncard ≤ F.card + ∑ j ∈ goodIdx, (Zj j).ncard := by
-    calc S.ncard ≤ ((F : Set ℝ) ∪ ⋃ j ∈ goodIdx, Zj j).ncard := Set.ncard_le_ncard hcov hunion_fin
-      _ ≤ (F : Set ℝ).ncard + (⋃ j ∈ goodIdx, Zj j).ncard := Set.ncard_union_le _ _
-      _ = F.card + (⋃ j ∈ goodIdx, Zj j).ncard := by rw [Set.ncard_coe_finset]
-      _ ≤ F.card + ∑ j ∈ goodIdx, (Zj j).ncard := Nat.add_le_add_left hbi_ncard _
-  refine ⟨hS_fin, ?_⟩
-  have hreal : (S.ncard : ℝ) ≤ (F.card : ℝ) + ∑ j ∈ goodIdx, ((Zj j).ncard : ℝ) := by
-    exact_mod_cast hS_ncard
-  have hsum_real : ∑ j ∈ goodIdx, ((Zj j).ncard : ℝ) ≤
-      2560 * (M : ℝ) * ∑ j ∈ goodIdx, (u j.succ - u j.castSucc) + 5 * (goodIdx.card : ℝ) := by
-    calc ∑ j ∈ goodIdx, ((Zj j).ncard : ℝ)
-        ≤ ∑ j ∈ goodIdx, (2560 * (M : ℝ) * (u j.succ - u j.castSucc) + 5) :=
-          Finset.sum_le_sum fun j _ => (hZj_bound j).2
-      _ = 2560 * (M : ℝ) * (∑ j ∈ goodIdx, (u j.succ - u j.castSucc)) + 5 * (goodIdx.card : ℝ) := by
-          rw [Finset.sum_add_distrib, ← Finset.mul_sum]; simp [mul_comm]
+    exact sum_sorted_Ioo_lengths_le_volume_toReal hu_mono goodIdx (volume_badSet_ne_top m ε) hsub_bad
+  obtain ⟨hS_fin, hS_bound⟩ :=
+    ncard_le_of_cover_finset_and_intervals (C := 2560 * (M : ℝ)) (D := 5)
+      (V := (volume (badSet m ε)).toReal) (by positivity) hcov
+      (fun j _ => open_interval_zeros_bound ε hM hmM hm_small
+        (hu_mono (Fin.castSucc_lt_succ (i := j)))
+        (hF_sub _ (hu_mem j.castSucc)).1
+        (hF_sub _ (hu_mem j.succ)).2)
+      hvol_sum
   have hgood_le : (goodIdx.card : ℝ) ≤ (K : ℝ) := by
     have : goodIdx.card ≤ Fintype.card (Fin K) := Finset.card_le_univ goodIdx
     rw [Fintype.card_fin] at this
     exact_mod_cast this
   have hF_real : (F.card : ℝ) ≤ 8 * (m : ℝ) + 6 := by exact_mod_cast hF_card_le
   have hK_real : (K : ℝ) ≤ 8 * (m : ℝ) + 5 := by exact_mod_cast hK_le
-  have hmul_vol : 2560 * (M : ℝ) * (∑ j ∈ goodIdx, (u j.succ - u j.castSucc)) ≤
-      2560 * (M : ℝ) * (volume (badSet m ε)).toReal :=
-    mul_le_mul_of_nonneg_left hvol_sum (by positivity)
-  linarith
+  exact ⟨hS_fin, by linarith⟩
 
 /-! ### Section 7: Elementary 1D Esseen Anti-Concentration (`Lemma 4.1` Upper Bound) -/
 
@@ -2720,7 +2873,147 @@ lemma integral_exp_neg_mul_sq_le {a : ℝ} (ha : 0 < a) :
     have h2c : c + c = 2 / Real.sqrt a := by simp only [c]; ring
     linarith
 
-private lemma pointwise_avg_indicator_E_le {m : ℕ} (hm : 16 ≤ m) {x : ℝ}
+/-- Two-sided envelope bounds on `sinEnv x = 1 / (2 sin(x / 2))` for `x ∈ (0, π]`:
+`1 / 2 ≤ sinEnv x` and `sinEnv x ≤ 2 / x`. -/
+lemma sinEnv_bounds {x : ℝ} (hx0 : 0 < x) (hxpi : x ≤ π) :
+    1 / 2 ≤ sinEnv x ∧ sinEnv x ≤ 2 / x := by
+  have hsin_ge : x / 4 ≤ Real.sin (x / 2) := quarter_le_sin_half hx0.le hxpi
+  have hsin_pos : 0 < Real.sin (x / 2) := lt_of_lt_of_le (by linarith) hsin_ge
+  refine ⟨?_, ?_⟩
+  · simp only [sinEnv]
+    rw [le_div_iff₀ (by linarith)]
+    linarith [Real.sin_le_one (x / 2)]
+  · simp only [sinEnv]
+    rw [div_le_div_iff₀ (by linarith) hx0]
+    linarith
+
+/-- Centered Rademacher representation of `gPoly m ε x - 1 / 2` via `±1` signs. -/
+lemma gPoly_sub_half_eq_rademacher (m : ℕ) (ε : Fin (m + 1) → Bool) (x : ℝ) :
+    gPoly m ε x - 1 / 2 =
+      ((1 / 2 : ℝ) * (∑ k : Fin (m + 1), Real.cos ((k.val : ℝ) * x)) - 1 / 2) +
+      ∑ k : Fin (m + 1), (if ε k then (1 : ℝ) else -1) * (Real.cos ((k.val : ℝ) * x) / 2) := by
+  unfold gPoly
+  rw [Finset.mul_sum, sub_add_eq_add_sub, ← Finset.sum_add_distrib]
+  congr 1
+  refine Finset.sum_congr rfl fun k _ => ?_
+  split_ifs <;> ring
+
+/-- Product cosine Gaussian upper bound: if `|α k| ≤ 1` for all `k ∈ s`, then
+`∏ k ∈ s, |Real.cos (α k)| ≤ Real.exp (-(∑ k ∈ s, α k ^ 2) / 2)`. -/
+lemma prod_abs_cos_le_exp_neg_half_sum_sq {ι : Type*} (s : Finset ι) {α : ι → ℝ}
+    (hα : ∀ k ∈ s, |α k| ≤ 1) :
+    ∏ k ∈ s, |Real.cos (α k)| ≤ Real.exp (-(∑ k ∈ s, α k ^ 2) / 2) := by
+  calc ∏ k ∈ s, |Real.cos (α k)|
+      ≤ ∏ k ∈ s, Real.exp (-(α k ^ 2 / 2)) :=
+        finset_prod_le_prod (fun k _ => abs_nonneg _)
+          (fun k hk => abs_cos_le_exp_neg_sq_div_two (hα k hk))
+    _ = Real.exp (∑ k ∈ s, -(α k ^ 2 / 2)) := (Real.exp_sum _ _).symm
+    _ = Real.exp (-(∑ k ∈ s, α k ^ 2) / 2) := by
+        congr 1
+        rw [Finset.sum_neg_distrib, ← Finset.sum_div, neg_div]
+
+/-- Pointwise Rademacher-Fourier Gaussian bound for `gPoly`: for `16 ≤ m`,
+`x ∈ [2π / m, π - 2π / m]`, `1 / 2 ≤ L`, and `t ∈ [-1, 1]`,
+`(1 - |t|) * ∑ ε, cos (t * ((gPoly m ε x - 1/2) / L)) ≤ 2^(m+1) * exp (-(m / (32 * L^2) * t^2))`. -/
+lemma triangle_mul_sum_bool_cos_gPoly_le {m : ℕ} (hm : 16 ≤ m) {x L t : ℝ}
+    (hx1 : 2 * π / (m : ℝ) ≤ x) (hx2 : x ≤ π - 2 * π / (m : ℝ))
+    (hL : 1 / 2 ≤ L) (ht : t ∈ Icc (-1 : ℝ) 1) :
+    (1 - |t|) * ∑ ε : Fin (m + 1) → Bool, Real.cos (t * ((gPoly m ε x - 1 / 2) / L)) ≤
+      (2 : ℝ) ^ (m + 1) * Real.exp (-((m : ℝ) / (32 * L ^ 2) * t ^ 2)) := by
+  have ht_abs : |t| ≤ 1 := abs_le.mpr ht
+  have h1mt : 0 ≤ 1 - |t| := by linarith
+  have h1mt_le : 1 - |t| ≤ 1 := by linarith [abs_nonneg t]
+  let μ : ℝ := (1 / 2 : ℝ) * (∑ k : Fin (m + 1), Real.cos ((k.val : ℝ) * x)) - 1 / 2
+  let φ₀ : ℝ := t * (μ / L)
+  let α : Fin (m + 1) → ℝ := fun k => t * Real.cos ((k.val : ℝ) * x) / (2 * L)
+  have hrewrite : ∀ ε : Fin (m + 1) → Bool,
+      t * ((gPoly m ε x - 1 / 2) / L) =
+        φ₀ + ∑ k : Fin (m + 1), (if ε k then (1 : ℝ) else -1) * α k := by
+    intro ε
+    rw [gPoly_sub_half_eq_rademacher m ε x, add_div, mul_add]
+    simp only [φ₀, μ, α]
+    congr 1
+    rw [Finset.sum_div, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ => by ring
+  simp_rw [hrewrite]
+  rw [sum_bool_cos_eq_prod (m + 1) φ₀ α]
+  have hα_abs : ∀ k ∈ (Finset.univ : Finset (Fin (m + 1))), |α k| ≤ 1 := by
+    intro k _
+    simp only [α]
+    rw [abs_div, abs_mul, abs_of_pos (by linarith : (0 : ℝ) < 2 * L)]
+    have hnum : |t| * |Real.cos ((k.val : ℝ) * x)| ≤ 1 := by
+      calc |t| * |Real.cos _| ≤ 1 * 1 :=
+            mul_le_mul ht_abs (Real.abs_cos_le_one _) (abs_nonneg _) (by norm_num)
+        _ = 1 := one_mul 1
+    rw [div_le_one (by linarith)]
+    linarith
+  have hprod_exp : ∏ k : Fin (m + 1), |Real.cos (α k)| ≤
+      Real.exp (-((m : ℝ) / (32 * L ^ 2) * t ^ 2)) := by
+    refine (prod_abs_cos_le_exp_neg_half_sum_sq Finset.univ hα_abs).trans ?_
+    refine Real.exp_le_exp.mpr ?_
+    have hsum_sq := sum_cos_sq_ge hm hx1 hx2
+    have hsum_eq : -(∑ k : Fin (m + 1), α k ^ 2) / 2 =
+        -(t ^ 2 / (8 * L ^ 2)) * ∑ k : Fin (m + 1), Real.cos ((k.val : ℝ) * x) ^ 2 := by
+      have hsq : ∑ k : Fin (m + 1), α k ^ 2 =
+          (t ^ 2 / (4 * L ^ 2)) * ∑ k : Fin (m + 1), Real.cos ((k.val : ℝ) * x) ^ 2 := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun k _ => ?_
+        simp only [α]; ring
+      rw [hsq]; ring
+    rw [hsum_eq]
+    have hcoeff : 0 ≤ t ^ 2 / (8 * L ^ 2) := by positivity
+    have hmul := mul_le_mul_of_nonneg_left hsum_sq hcoeff
+    have heq_rhs : t ^ 2 / (8 * L ^ 2) * ((m : ℝ) / 4) =
+        (m : ℝ) / (32 * L ^ 2) * t ^ 2 := by ring
+    linarith
+  have hprod_le : (2 : ℝ) ^ (m + 1) * Real.cos φ₀ * ∏ k : Fin (m + 1), Real.cos (α k) ≤
+      (2 : ℝ) ^ (m + 1) * Real.exp (-((m : ℝ) / (32 * L ^ 2) * t ^ 2)) := by
+    refine (le_abs_self _).trans ?_
+    rw [abs_mul, abs_mul, abs_of_nonneg (by positivity), Finset.abs_prod]
+    have hcosφ : |Real.cos φ₀| ≤ 1 := Real.abs_cos_le_one φ₀
+    have h1 : (2 : ℝ) ^ (m + 1) * |Real.cos φ₀| ≤ (2 : ℝ) ^ (m + 1) := by
+      nlinarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 2) (m + 1)]
+    exact mul_le_mul h1 hprod_exp (Finset.prod_nonneg fun _ _ => abs_nonneg _) (by positivity)
+  have hnn_exp : 0 ≤ (2 : ℝ) ^ (m + 1) * Real.exp (-((m : ℝ) / (32 * L ^ 2) * t ^ 2)) := by
+    positivity
+  calc (1 - |t|) * ((2 : ℝ) ^ (m + 1) * Real.cos φ₀ * ∏ k : Fin (m + 1), Real.cos (α k))
+      ≤ (1 - |t|) * ((2 : ℝ) ^ (m + 1) * Real.exp (-((m : ℝ) / (32 * L ^ 2) * t ^ 2))) :=
+        mul_le_mul_of_nonneg_left hprod_le h1mt
+    _ ≤ 1 * ((2 : ℝ) ^ (m + 1) * Real.exp (-((m : ℝ) / (32 * L ^ 2) * t ^ 2))) :=
+        mul_le_mul_of_nonneg_right h1mt_le hnn_exp
+    _ = (2 : ℝ) ^ (m + 1) * Real.exp (-((m : ℝ) / (32 * L ^ 2) * t ^ 2)) := one_mul _
+
+/-- Elementary Gaussian-width bound: for `0 < m_r`, `0 < x`, `0 < L`, and `L ≤ 2 / x`,
+`8 / Real.sqrt (m_r / (32 * L ^ 2)) ≤ 96 / (x * Real.sqrt m_r)`. -/
+lemma eight_div_sqrt_gaussian_param_le {m_r x L : ℝ} (hm : 0 < m_r) (hx : 0 < x)
+    (hL0 : 0 < L) (hLx : L ≤ 2 / x) :
+    8 / Real.sqrt (m_r / (32 * L ^ 2)) ≤ 96 / (x * Real.sqrt m_r) := by
+  have hsqa : Real.sqrt m_r / (6 * L) ≤ Real.sqrt (m_r / (32 * L ^ 2)) := by
+    rw [Real.sqrt_div hm.le, Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 32),
+      Real.sqrt_sq hL0.le]
+    refine div_le_div_of_nonneg_left (Real.sqrt_nonneg _) (by positivity) ?_
+    have h32 : Real.sqrt 32 ≤ 6 := by
+      have : Real.sqrt 32 ≤ Real.sqrt 36 := Real.sqrt_le_sqrt (by norm_num)
+      have h36 : Real.sqrt 36 = 6 := by
+        rw [show (36 : ℝ) = 6 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+      linarith
+    nlinarith
+  have h1 : 8 / Real.sqrt (m_r / (32 * L ^ 2)) ≤ 8 / (Real.sqrt m_r / (6 * L)) :=
+    div_le_div_of_nonneg_left (by norm_num) (by positivity) hsqa
+  have h2 : 8 / (Real.sqrt m_r / (6 * L)) = 48 * L / Real.sqrt m_r := by
+    field_simp [hL0.ne', (Real.sqrt_pos.mpr hm).ne']
+    ring
+  have h3 : 48 * L / Real.sqrt m_r ≤ 96 / (x * Real.sqrt m_r) := by
+    rw [div_le_div_iff₀ (Real.sqrt_pos.mpr hm) (mul_pos hx (Real.sqrt_pos.mpr hm))]
+    have hLx' : L * x ≤ 2 := by
+      rwa [le_div_iff₀ hx] at hLx
+    nlinarith [Real.sqrt_pos.mpr hm]
+  exact h1.trans (h2 ▸ h3)
+
+/-- Pointwise 1D Esseen anti-concentration bound (`Lemma 4.1`): for `16 ≤ m` and
+`x ∈ [2π / m, π - 2π / m]`, the sum of indicators of `badSet m ε` over all `ε : Fin (m + 1) → Bool`
+is at most `2^(m + 1) * (96 / (x * √m))`. -/
+lemma pointwise_avg_indicator_E_le {m : ℕ} (hm : 16 ≤ m) {x : ℝ}
     (hx1 : 2 * π / (m : ℝ) ≤ x) (hx2 : x ≤ π - 2 * π / (m : ℝ)) :
     ∑ ε : Fin (m + 1) → Bool, (badSet m ε).indicator (fun _ => (1 : ℝ)) x ≤
       (2 : ℝ) ^ (m + 1) * (96 / (x * Real.sqrt (m : ℝ))) := by
@@ -2729,20 +3022,9 @@ private lemma pointwise_avg_indicator_E_le {m : ℕ} (hm : 16 ≤ m) {x : ℝ}
   have hxpi : x ≤ π := by
     have hpos_frac : 0 ≤ 2 * π / (m : ℝ) := by positivity
     linarith
-  have hsin_ge : x / 4 ≤ Real.sin (x / 2) := quarter_le_sin_half hx0.le hxpi
-  have hsin_pos : 0 < Real.sin (x / 2) := lt_of_lt_of_le (by linarith) hsin_ge
   let L : ℝ := sinEnv x
-  have hL_pos : 0 < L := by
-    simp only [L, sinEnv]; positivity
-  have hL_ge : 1 / 2 ≤ L := by
-    simp only [L, sinEnv]
-    rw [le_div_iff₀ (by linarith)]
-    linarith [Real.sin_le_one (x / 2)]
-  have hL_le : L ≤ 2 / x := by
-    simp only [L, sinEnv]
-    rw [div_le_div_iff₀ (by linarith) hx0]
-    linarith
-  -- Step 1: bound each indicator by triangle kernel integral
+  obtain ⟨hL_ge, hL_le⟩ : 1 / 2 ≤ L ∧ L ≤ 2 / x := sinEnv_bounds hx0 hxpi
+  have hL_pos : 0 < L := lt_of_lt_of_le (by norm_num) hL_ge
   have hind : ∀ ε : Fin (m + 1) → Bool,
       (badSet m ε).indicator (fun _ => (1 : ℝ)) x ≤
         2 * ∫ t in (-1 : ℝ)..1, (1 - |t|) * Real.cos (t * ((gPoly m ε x - 1 / 2) / L)) := by
@@ -2757,7 +3039,6 @@ private lemma pointwise_avg_indicator_E_le {m : ℕ} (hm : 16 ≤ m) {x : ℝ}
         · rw [Set.indicator_of_mem hmem]; norm_num
         · rw [Set.indicator_of_notMem hmem]
     exact h1.trans (indicator_abs_le_triangle_kernel hL_pos (gPoly m ε x - 1 / 2))
-  -- Step 2: swap sum and integral
   have hcont_t : ∀ ε : Fin (m + 1) → Bool,
       IntervalIntegrable (fun t : ℝ => (1 - |t|) * Real.cos (t * ((gPoly m ε x - 1 / 2) / L)))
         volume (-1) 1 := fun ε =>
@@ -2779,95 +3060,13 @@ private lemma pointwise_avg_indicator_E_le {m : ℕ} (hm : 16 ≤ m) {x : ℝ}
       _ = 2 * ∫ t in (-1 : ℝ)..1, (1 - |t|) *
             ∑ ε : Fin (m + 1) → Bool, Real.cos (t * ((gPoly m ε x - 1 / 2) / L)) := by
           congr 1; refine intervalIntegral.integral_congr fun t _ => (Finset.mul_sum _ _ _).symm
-  -- Step 3: pointwise bound on the inner sum over ε for t ∈ [-1, 1]
   set a : ℝ := (m : ℝ) / (32 * L ^ 2)
   have ha_pos : 0 < a := by positivity
-  have hinner_le : ∀ t ∈ Icc (-1 : ℝ) 1,
-      (1 - |t|) * ∑ ε : Fin (m + 1) → Bool, Real.cos (t * ((gPoly m ε x - 1 / 2) / L)) ≤
-        (2 : ℝ) ^ (m + 1) * Real.exp (-(a * t ^ 2)) := by
-    intro t ht
-    have ht_abs : |t| ≤ 1 := abs_le.mpr ht
-    have h1mt : 0 ≤ 1 - |t| := by linarith
-    have h1mt_le : 1 - |t| ≤ 1 := by linarith [abs_nonneg t]
-    let μ : ℝ := (1 / 2 : ℝ) * (∑ k : Fin (m + 1), Real.cos ((k.val : ℝ) * x)) - 1 / 2
-    let φ₀ : ℝ := t * (μ / L)
-    let α : Fin (m + 1) → ℝ := fun k => t * Real.cos ((k.val : ℝ) * x) / (2 * L)
-    have hrewrite : ∀ ε : Fin (m + 1) → Bool,
-        t * ((gPoly m ε x - 1 / 2) / L) =
-          φ₀ + ∑ k : Fin (m + 1), (if ε k then (1 : ℝ) else -1) * α k := by
-      intro ε
-      have hg_eq : gPoly m ε x - 1 / 2 =
-          μ + ∑ k : Fin (m + 1), (if ε k then (1 : ℝ) else -1) * (Real.cos ((k.val : ℝ) * x) / 2) := by
-        unfold gPoly
-        simp only [μ, Finset.mul_sum]
-        rw [sub_add_eq_add_sub, ← Finset.sum_add_distrib]
-        congr 1
-        refine Finset.sum_congr rfl fun k _ => ?_
-        split_ifs <;> ring
-      rw [hg_eq, add_div, mul_add]
-      simp only [φ₀, α]
-      congr 1
-      rw [Finset.sum_div, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun k _ => by ring
-    simp_rw [hrewrite]
-    rw [sum_bool_cos_eq_prod (m + 1) φ₀ α]
-    have hprod_le : (2 : ℝ) ^ (m + 1) * Real.cos φ₀ * ∏ k : Fin (m + 1), Real.cos (α k) ≤
-        (2 : ℝ) ^ (m + 1) * Real.exp (-(a * t ^ 2)) := by
-      have habs : |(2 : ℝ) ^ (m + 1) * Real.cos φ₀ * ∏ k : Fin (m + 1), Real.cos (α k)| ≤
-          (2 : ℝ) ^ (m + 1) * Real.exp (-(a * t ^ 2)) := by
-        rw [abs_mul, abs_mul, abs_of_nonneg (by positivity), Finset.abs_prod]
-        have hcosφ : |Real.cos φ₀| ≤ 1 := Real.abs_cos_le_one φ₀
-        have hα_abs : ∀ k : Fin (m + 1), |α k| ≤ 1 := by
-          intro k
-          simp only [α]
-          rw [abs_div, abs_mul, abs_of_pos (by linarith : (0 : ℝ) < 2 * L)]
-          have hnum : |t| * |Real.cos ((k.val : ℝ) * x)| ≤ 1 := by
-            calc |t| * |Real.cos _| ≤ 1 * 1 :=
-                  mul_le_mul ht_abs (Real.abs_cos_le_one _) (abs_nonneg _) (by norm_num)
-              _ = 1 := one_mul 1
-          rw [div_le_one (by linarith)]
-          linarith
-        have hprod_exp : ∏ k : Fin (m + 1), |Real.cos (α k)| ≤ Real.exp (-(a * t ^ 2)) := by
-          calc ∏ k : Fin (m + 1), |Real.cos (α k)|
-              ≤ ∏ k : Fin (m + 1), Real.exp (-(α k ^ 2 / 2)) :=
-                finset_prod_le_prod (fun k _ => abs_nonneg _)
-                  (fun k _ => abs_cos_le_exp_neg_sq_div_two (hα_abs k))
-            _ = Real.exp (∑ k : Fin (m + 1), -(α k ^ 2 / 2)) := (Real.exp_sum _ _).symm
-            _ ≤ Real.exp (-(a * t ^ 2)) := by
-                refine Real.exp_le_exp.mpr ?_
-                have hsum_sq := sum_cos_sq_ge hm hx1 hx2
-                have hsum_eq : ∑ k : Fin (m + 1), -(α k ^ 2 / 2) =
-                    -(t ^ 2 / (8 * L ^ 2)) * ∑ k : Fin (m + 1), Real.cos ((k.val : ℝ) * x) ^ 2 := by
-                  rw [Finset.mul_sum]
-                  refine Finset.sum_congr rfl fun k _ => ?_
-                  simp only [α]; ring
-                rw [hsum_eq]
-                simp only [a]
-                have hcoeff : 0 ≤ t ^ 2 / (8 * L ^ 2) := by positivity
-                have hmul := mul_le_mul_of_nonneg_left hsum_sq hcoeff
-                have heq_rhs : t ^ 2 / (8 * L ^ 2) * ((m : ℝ) / 4) =
-                    (m : ℝ) / (32 * L ^ 2) * t ^ 2 := by ring
-                linarith
-        have h1 : (2 : ℝ) ^ (m + 1) * |Real.cos φ₀| ≤ (2 : ℝ) ^ (m + 1) := by
-          nlinarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 2) (m + 1)]
-        exact mul_le_mul h1 hprod_exp (Finset.prod_nonneg fun _ _ => abs_nonneg _) (by positivity)
-      exact (le_abs_self _).trans habs
-    have hnn_exp : 0 ≤ (2 : ℝ) ^ (m + 1) * Real.exp (-(a * t ^ 2)) := by positivity
-    calc (1 - |t|) * ((2 : ℝ) ^ (m + 1) * Real.cos φ₀ * ∏ k : Fin (m + 1), Real.cos (α k))
-        ≤ (1 - |t|) * ((2 : ℝ) ^ (m + 1) * Real.exp (-(a * t ^ 2))) :=
-          mul_le_mul_of_nonneg_left hprod_le h1mt
-      _ ≤ 1 * ((2 : ℝ) ^ (m + 1) * Real.exp (-(a * t ^ 2))) :=
-          mul_le_mul_of_nonneg_right h1mt_le hnn_exp
-      _ = (2 : ℝ) ^ (m + 1) * Real.exp (-(a * t ^ 2)) := one_mul _
-  -- Step 4: integrate over t ∈ [-1, 1]
   have hint_lhs : IntervalIntegrable (fun t : ℝ => (1 - |t|) *
-      ∑ ε : Fin (m + 1) → Bool, Real.cos (t * ((gPoly m ε x - 1 / 2) / L))) volume (-1) 1 := by
-    have hcont : Continuous (fun t : ℝ => (1 - |t|) *
-        ∑ ε : Fin (m + 1) → Bool, Real.cos (t * ((gPoly m ε x - 1 / 2) / L))) :=
-      (continuous_const.sub continuous_abs).mul
-        (continuous_finsetSum _ fun ε _ =>
-          Real.continuous_cos.comp (continuous_id.mul continuous_const))
-    exact hcont.intervalIntegrable (-1) 1
+      ∑ ε : Fin (m + 1) → Bool, Real.cos (t * ((gPoly m ε x - 1 / 2) / L))) volume (-1) 1 :=
+    ((continuous_const.sub continuous_abs).mul
+      (continuous_finsetSum _ fun _ _ =>
+        Real.continuous_cos.comp (continuous_id.mul continuous_const))).intervalIntegrable (-1) 1
   have hint_rhs : IntervalIntegrable (fun t : ℝ => (2 : ℝ) ^ (m + 1) * Real.exp (-(a * t ^ 2)))
       volume (-1) 1 :=
     (continuous_const.mul
@@ -2877,31 +3076,11 @@ private lemma pointwise_avg_indicator_E_le {m : ℕ} (hm : 16 ≤ m) {x : ℝ}
         ∑ ε : Fin (m + 1) → Bool, Real.cos (t * ((gPoly m ε x - 1 / 2) / L)) ≤
       (2 : ℝ) ^ (m + 1) * ∫ t in (-1 : ℝ)..1, Real.exp (-(a * t ^ 2)) := by
     rw [← intervalIntegral.integral_const_mul]
-    exact intervalIntegral.integral_mono_on (by norm_num) hint_lhs hint_rhs hinner_le
+    exact intervalIntegral.integral_mono_on (by norm_num) hint_lhs hint_rhs
+      (fun t ht => triangle_mul_sum_bool_cos_gPoly_le hm hx1 hx2 hL_ge ht)
   have hgauss := integral_exp_neg_mul_sq_le ha_pos
-  have h8_le : 8 / Real.sqrt a ≤ 96 / (x * Real.sqrt (m : ℝ)) := by
-    have hsqa : Real.sqrt (m : ℝ) / (6 * L) ≤ Real.sqrt a := by
-      simp only [a]
-      rw [Real.sqrt_div hmpos.le, Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 32),
-        Real.sqrt_sq hL_pos.le]
-      refine div_le_div_of_nonneg_left (Real.sqrt_nonneg _) (by positivity) ?_
-      have h32 : Real.sqrt 32 ≤ 6 := by
-        have : Real.sqrt 32 ≤ Real.sqrt 36 := Real.sqrt_le_sqrt (by norm_num)
-        have h36 : Real.sqrt 36 = 6 := by
-          rw [show (36 : ℝ) = 6 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-        linarith
-      nlinarith
-    have h1 : 8 / Real.sqrt a ≤ 8 / (Real.sqrt (m : ℝ) / (6 * L)) :=
-      div_le_div_of_nonneg_left (by norm_num) (by positivity) hsqa
-    have h2 : 8 / (Real.sqrt (m : ℝ) / (6 * L)) = 48 * L / Real.sqrt (m : ℝ) := by
-      field_simp [hL_pos.ne', (Real.sqrt_pos.mpr hmpos).ne']
-      ring
-    have h3 : 48 * L / Real.sqrt (m : ℝ) ≤ 96 / (x * Real.sqrt (m : ℝ)) := by
-      rw [div_le_div_iff₀ (Real.sqrt_pos.mpr hmpos) (mul_pos hx0 (Real.sqrt_pos.mpr hmpos))]
-      have hLx : L * x ≤ 2 := by
-        rwa [le_div_iff₀ hx0] at hL_le
-      nlinarith [Real.sqrt_pos.mpr hmpos]
-    exact h1.trans (h2 ▸ h3)
+  have h8_le : 8 / Real.sqrt a ≤ 96 / (x * Real.sqrt (m : ℝ)) :=
+    eight_div_sqrt_gaussian_param_le hmpos hx0 hL_pos hL_le
   calc ∑ ε : Fin (m + 1) → Bool, (badSet m ε).indicator (fun _ => (1 : ℝ)) x
       ≤ 2 * ((2 : ℝ) ^ (m + 1) * ∫ t in (-1 : ℝ)..1, Real.exp (-(a * t ^ 2))) := by linarith
     _ ≤ 2 * ((2 : ℝ) ^ (m + 1) * (4 / Real.sqrt a)) := by
@@ -2910,7 +3089,8 @@ private lemma pointwise_avg_indicator_E_le {m : ℕ} (hm : 16 ≤ m) {x : ℝ}
     _ ≤ (2 : ℝ) ^ (m + 1) * (96 / (x * Real.sqrt (m : ℝ))) :=
         mul_le_mul_of_nonneg_left h8_le (by positivity)
 
-private lemma measurableSet_badSet (m : ℕ) (ε : Fin (m + 1) → Bool) :
+/-- `badSet m ε` is Lebesgue measurable. -/
+lemma measurableSet_badSet (m : ℕ) (ε : Fin (m + 1) → Bool) :
     MeasurableSet (badSet m ε) := by
   have h1 : Measurable (fun x : ℝ => |gPoly m ε x - 1 / 2|) := by
     have hg : Continuous (gPoly m ε) := by
@@ -2943,9 +3123,81 @@ lemma intervalIntegrable_finset_sum {ι : Type*} (s : Finset ι)
     have h2 := ih (fun j hj => hf j (Finset.mem_insert_of_mem hj))
     simpa only [Finset.sum_insert hi] using h1.add h2
 
-private lemma exists_good_eps {m : ℕ} (hm : 16 ≤ m) :
-    ∃ ε : Fin (m + 1) → Bool,
-      (volume (badSet m ε)).toReal ≤ 100 * Real.log (m : ℝ) / Real.sqrt (m : ℝ) := by
+/-- Edge-trimming upper bound for Lebesgue measure on `(0, π]`: for any measurable `E ⊆ (0, π]`
+and `0 ≤ p`, `q ≤ π`,
+`(volume E).toReal ≤ p + (π - q) + ∫ x in p..q, E.indicator (fun _ => (1 : ℝ)) x`. -/
+lemma volume_toReal_le_edges_add_integral_indicator {E : Set ℝ} (hE_meas : MeasurableSet E)
+    (hE_sub : E ⊆ Ioc 0 π) {p q : ℝ} (hp0 : 0 ≤ p) (hqpi : q ≤ π) :
+    (volume E).toReal ≤
+      p + (π - q) + ∫ x in p..q, E.indicator (fun _ => (1 : ℝ)) x := by
+  have hvol_eq : (volume E).toReal = ∫ x in (0 : ℝ)..π, E.indicator (fun _ => (1 : ℝ)) x := by
+    have hIoc : E ∩ Ioc (0 : ℝ) π = E := Set.inter_eq_left.mpr hE_sub
+    rw [intervalIntegral.integral_of_le Real.pi_pos.le,
+      MeasureTheory.integral_indicator hE_meas, Measure.restrict_restrict hE_meas,
+      MeasureTheory.setIntegral_const, smul_eq_mul, mul_one, Measure.real_def, hIoc]
+  rw [hvol_eq]
+  have h12 := intervalIntegral.integral_add_adjacent_intervals
+    (intervalIntegrable_indicator_one hE_meas 0 p) (intervalIntegrable_indicator_one hE_meas p q)
+  have h123 := intervalIntegral.integral_add_adjacent_intervals
+    (intervalIntegrable_indicator_one hE_meas 0 q) (intervalIntegrable_indicator_one hE_meas q π)
+  rw [← h123, ← h12]
+  have hleft : ∫ x in (0 : ℝ)..p, E.indicator (fun _ => (1 : ℝ)) x ≤ p := by
+    have h := intervalIntegral.integral_mono_on hp0
+      (intervalIntegrable_indicator_one hE_meas 0 p) (intervalIntegrable_const (c := (1 : ℝ)))
+      (fun x _ => by by_cases hx : x ∈ E <;> simp [hx])
+    simpa using h
+  have hright : ∫ x in q..π, E.indicator (fun _ => (1 : ℝ)) x ≤ π - q := by
+    have h := intervalIntegral.integral_mono_on hqpi
+      (intervalIntegrable_indicator_one hE_meas q π) (intervalIntegrable_const (c := (1 : ℝ)))
+      (fun x _ => by by_cases hx : x ∈ E <;> simp [hx])
+    simpa using h
+  linarith
+
+/-- Fundamental theorem of calculus for `x ↦ x⁻¹` on `[p, q] ⊂ (0, ∞)`. -/
+lemma integral_inv_eq_log_sub {p q : ℝ} (hp0 : 0 < p) (hpq : p ≤ q) :
+    ∫ x in p..q, x⁻¹ = Real.log q - Real.log p := by
+  have hcont_log : ContinuousOn Real.log (Icc p q) :=
+    Real.continuousOn_log.mono fun x hx => (lt_of_lt_of_le hp0 hx.1).ne'
+  have hcont_inv : ContinuousOn (fun x : ℝ => x⁻¹) (Icc p q) :=
+    continuousOn_inv₀.mono fun x hx => (lt_of_lt_of_le hp0 hx.1).ne'
+  exact intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hpq hcont_log
+    (fun x hx => Real.hasDerivAt_log (hp0.trans hx.1).ne')
+    (hcont_inv.intervalIntegrable_of_Icc hpq)
+
+/-- Elementary asymptotic comparison: for `m ≥ 16`, `4 * π / m ≤ 4 * log m / √m`. -/
+lemma four_pi_div_le_four_log_div_sqrt {m : ℕ} (hm : 16 ≤ m) :
+    4 * π / (m : ℝ) ≤ 4 * Real.log (m : ℝ) / Real.sqrt (m : ℝ) := by
+  have hmpos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (by omega)
+  have hm16 : (16 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
+  have hlog_ge_one : 1 ≤ Real.log (m : ℝ) := by
+    have h16 : (16 : ℝ) = (2 : ℝ) ^ (4 : ℕ) := by norm_num
+    have h1 : Real.log (16 : ℝ) ≤ Real.log (m : ℝ) := Real.log_le_log (by norm_num) hm16
+    rw [h16, Real.log_pow] at h1
+    push_cast at h1
+    linarith [half_lt_log_two]
+  have hsq_ge : 4 ≤ Real.sqrt (m : ℝ) := by
+    have : Real.sqrt 16 ≤ Real.sqrt (m : ℝ) := Real.sqrt_le_sqrt hm16
+    have h16 : Real.sqrt 16 = 4 := by
+      rw [show (16 : ℝ) = 4 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+    linarith
+  have hsq_pos : 0 < Real.sqrt (m : ℝ) := Real.sqrt_pos.mpr hmpos
+  have h1 : 4 * π / (m : ℝ) ≤ 16 / (m : ℝ) :=
+    div_le_div_of_nonneg_right (by linarith [Real.pi_lt_four]) hmpos.le
+  have h2 : 16 / (m : ℝ) ≤ 4 / Real.sqrt (m : ℝ) := by
+    rw [div_le_div_iff₀ hmpos hsq_pos]
+    have hsq : Real.sqrt (m : ℝ) * Real.sqrt (m : ℝ) = (m : ℝ) := Real.mul_self_sqrt hmpos.le
+    nlinarith
+  have h3 : 4 / Real.sqrt (m : ℝ) ≤ 4 * Real.log (m : ℝ) / Real.sqrt (m : ℝ) :=
+    div_le_div_of_nonneg_right (by linarith) hsq_pos.le
+  exact h1.trans (h2.trans h3)
+
+/-- Integrated 1D Esseen bound on `[2π / m, π - 2π / m]`: for `m ≥ 16`,
+`∑ ε, ∫ x in (2π / m)..(π - 2π / m), (badSet m ε).indicator 1 x ≤ 2^(m + 1) * (96 log m / √m)`. -/
+lemma sum_integral_indicator_badSet_mid_le {m : ℕ} (hm : 16 ≤ m) :
+    ∑ ε : Fin (m + 1) → Bool,
+      ∫ x in (2 * π / (m : ℝ))..(π - 2 * π / (m : ℝ)),
+        (badSet m ε).indicator (fun _ => (1 : ℝ)) x ≤
+    (2 : ℝ) ^ (m + 1) * (96 * Real.log (m : ℝ) / Real.sqrt (m : ℝ)) := by
   have hmpos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (by omega)
   have hm16 : (16 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
   set p : ℝ := 2 * π / (m : ℝ)
@@ -2957,111 +3209,69 @@ private lemma exists_good_eps {m : ℕ} (hm : 16 ≤ m) :
       rw [div_le_iff₀ hmpos]; nlinarith [Real.pi_pos]
     have h2 : 2 * π / (m : ℝ) + 2 * π / (m : ℝ) = 4 * π / (m : ℝ) := by ring
     linarith
+  rw [← intervalIntegral.integral_finsetSum (fun ε _ =>
+    intervalIntegrable_indicator_one (measurableSet_badSet m ε) p q)]
+  have hcont_rhs : ContinuousOn (fun x : ℝ => (2 : ℝ) ^ (m + 1) * (96 / (x * Real.sqrt (m : ℝ))))
+      (Icc p q) := by
+    refine continuousOn_const.mul (continuousOn_const.div
+      (continuousOn_id.mul continuousOn_const) fun x hx => ?_)
+    exact (mul_pos (lt_of_lt_of_le hp0 hx.1) (Real.sqrt_pos.mpr hmpos)).ne'
+  have hint_lhs : IntervalIntegrable
+      (fun x : ℝ => ∑ ε : Fin (m + 1) → Bool, (badSet m ε).indicator (fun _ => (1 : ℝ)) x)
+      volume p q :=
+    intervalIntegrable_finset_sum Finset.univ fun ε _ =>
+      intervalIntegrable_indicator_one (measurableSet_badSet m ε) p q
+  have hmono := intervalIntegral.integral_mono_on hpq hint_lhs
+    (hcont_rhs.intervalIntegrable_of_Icc hpq)
+    (fun x hx => pointwise_avg_indicator_E_le hm hx.1 hx.2)
+  have hpull : ∫ x in p..q, (2 : ℝ) ^ (m + 1) * (96 / (x * Real.sqrt (m : ℝ))) =
+      ((2 : ℝ) ^ (m + 1) * (96 / Real.sqrt (m : ℝ))) * ∫ x in p..q, x⁻¹ := by
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun x _ => by ring
+  have hlog_int : ∫ x in p..q, x⁻¹ = Real.log q - Real.log p :=
+    integral_inv_eq_log_sub hp0 hpq
+  have hlog_le : Real.log q - Real.log p ≤ Real.log (m : ℝ) := by
+    have hq_pos : 0 < q := lt_of_lt_of_le hp0 hpq
+    rw [← Real.log_div hq_pos.ne' hp0.ne']
+    refine Real.log_le_log (div_pos hq_pos hp0) ?_
+    rw [div_le_iff₀ hp0]
+    simp only [p, q]
+    have hpm : (m : ℝ) * (2 * π / (m : ℝ)) = 2 * π := by field_simp [hmpos.ne']
+    linarith [Real.pi_pos]
+  calc ∫ x in p..q, ∑ ε : Fin (m + 1) → Bool, (badSet m ε).indicator (fun _ => (1 : ℝ)) x
+      ≤ ((2 : ℝ) ^ (m + 1) * (96 / Real.sqrt (m : ℝ))) * (Real.log q - Real.log p) := by
+        rw [← hlog_int, ← hpull]; exact hmono
+    _ ≤ ((2 : ℝ) ^ (m + 1) * (96 / Real.sqrt (m : ℝ))) * Real.log (m : ℝ) :=
+        mul_le_mul_of_nonneg_left hlog_le (by positivity)
+    _ = (2 : ℝ) ^ (m + 1) * (96 * Real.log (m : ℝ) / Real.sqrt (m : ℝ)) := by ring
+
+/-- Existence of a deterministic binary vector `ε : Fin (m + 1) → Bool` whose bad set has
+Lebesgue measure at most `100 * log m / √m` (`m ≥ 16`). -/
+lemma exists_good_eps {m : ℕ} (hm : 16 ≤ m) :
+    ∃ ε : Fin (m + 1) → Bool,
+      (volume (badSet m ε)).toReal ≤ 100 * Real.log (m : ℝ) / Real.sqrt (m : ℝ) := by
+  have hmpos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (by omega)
+  set p : ℝ := 2 * π / (m : ℝ)
+  set q : ℝ := π - 2 * π / (m : ℝ)
+  have hp0 : 0 < p := by positivity
   have hqpi : q ≤ π := by simp only [q]; linarith [hp0]
-  have hvol_eq : ∀ ε : Fin (m + 1) → Bool,
-      (volume (badSet m ε)).toReal =
-        ∫ x in (0 : ℝ)..π, (badSet m ε).indicator (fun _ => (1 : ℝ)) x := by
-    intro ε
-    have hmeas := measurableSet_badSet m ε
-    have hIoc : badSet m ε ∩ Ioc (0 : ℝ) π = badSet m ε :=
-      Set.inter_eq_left.mpr fun _ hx => hx.1
-    rw [intervalIntegral.integral_of_le Real.pi_pos.le,
-      MeasureTheory.integral_indicator hmeas, Measure.restrict_restrict hmeas,
-      MeasureTheory.setIntegral_const, smul_eq_mul, mul_one, Measure.real_def, hIoc]
   have hsplit : ∀ ε : Fin (m + 1) → Bool,
       (volume (badSet m ε)).toReal ≤
         4 * π / (m : ℝ) + ∫ x in p..q, (badSet m ε).indicator (fun _ => (1 : ℝ)) x := by
     intro ε
-    rw [hvol_eq ε]
-    have hmeas := measurableSet_badSet m ε
-    have h12 := intervalIntegral.integral_add_adjacent_intervals
-      (intervalIntegrable_indicator_one hmeas 0 p) (intervalIntegrable_indicator_one hmeas p q)
-    have h123 := intervalIntegral.integral_add_adjacent_intervals
-      (intervalIntegrable_indicator_one hmeas 0 q) (intervalIntegrable_indicator_one hmeas q π)
-    rw [← h123, ← h12]
-    have hleft : ∫ x in (0 : ℝ)..p, (badSet m ε).indicator (fun _ => (1 : ℝ)) x ≤ p := by
-      have h := intervalIntegral.integral_mono_on hp0.le
-        (intervalIntegrable_indicator_one hmeas 0 p) (intervalIntegrable_const (c := (1 : ℝ)))
-        (fun x _ => by by_cases hx : x ∈ badSet m ε <;> simp [hx])
-      simpa using h
-    have hright : ∫ x in q..π, (badSet m ε).indicator (fun _ => (1 : ℝ)) x ≤ π - q := by
-      have h := intervalIntegral.integral_mono_on hqpi
-        (intervalIntegrable_indicator_one hmeas q π) (intervalIntegrable_const (c := (1 : ℝ)))
-        (fun x _ => by by_cases hx : x ∈ badSet m ε <;> simp [hx])
-      simpa using h
+    have h1 := volume_toReal_le_edges_add_integral_indicator
+      (measurableSet_badSet m ε) (fun _ hx => hx.1) hp0.le hqpi
     have h2p : p + (π - q) = 4 * π / (m : ℝ) := by simp only [p, q]; ring
     linarith
-  -- Sum over all ε : Fin (m + 1) → Bool
   have hsum_mid :
       ∑ ε : Fin (m + 1) → Bool, ∫ x in p..q, (badSet m ε).indicator (fun _ => (1 : ℝ)) x ≤
-        (2 : ℝ) ^ (m + 1) * (96 * Real.log (m : ℝ) / Real.sqrt (m : ℝ)) := by
-    rw [← intervalIntegral.integral_finsetSum (fun ε _ =>
-      intervalIntegrable_indicator_one (measurableSet_badSet m ε) p q)]
-    have hcont_rhs : ContinuousOn (fun x : ℝ => (2 : ℝ) ^ (m + 1) * (96 / (x * Real.sqrt (m : ℝ))))
-        (Icc p q) := by
-      refine continuousOn_const.mul (continuousOn_const.div
-        (continuousOn_id.mul continuousOn_const) fun x hx => ?_)
-      exact (mul_pos (lt_of_lt_of_le hp0 hx.1) (Real.sqrt_pos.mpr hmpos)).ne'
-    have hint_lhs : IntervalIntegrable
-        (fun x : ℝ => ∑ ε : Fin (m + 1) → Bool, (badSet m ε).indicator (fun _ => (1 : ℝ)) x)
-        volume p q :=
-      intervalIntegrable_finset_sum Finset.univ fun ε _ =>
-        intervalIntegrable_indicator_one (measurableSet_badSet m ε) p q
-    have hmono := intervalIntegral.integral_mono_on hpq hint_lhs
-      (hcont_rhs.intervalIntegrable_of_Icc hpq)
-      (fun x hx => pointwise_avg_indicator_E_le hm hx.1 hx.2)
-    have hpull : ∫ x in p..q, (2 : ℝ) ^ (m + 1) * (96 / (x * Real.sqrt (m : ℝ))) =
-        ((2 : ℝ) ^ (m + 1) * (96 / Real.sqrt (m : ℝ))) * ∫ x in p..q, x⁻¹ := by
-      rw [← intervalIntegral.integral_const_mul]
-      refine intervalIntegral.integral_congr fun x _ => by ring
-    have hlog_int : ∫ x in p..q, x⁻¹ = Real.log q - Real.log p := by
-      have hcont_log : ContinuousOn Real.log (Icc p q) :=
-        Real.continuousOn_log.mono fun x hx => (lt_of_lt_of_le hp0 hx.1).ne'
-      have hcont_inv : ContinuousOn (fun x : ℝ => x⁻¹) (Icc p q) :=
-        continuousOn_inv₀.mono fun x hx => (lt_of_lt_of_le hp0 hx.1).ne'
-      exact intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hpq hcont_log
-        (fun x hx => Real.hasDerivAt_log (hp0.trans hx.1).ne')
-        (hcont_inv.intervalIntegrable_of_Icc hpq)
-    have hlog_le : Real.log q - Real.log p ≤ Real.log (m : ℝ) := by
-      have hq_pos : 0 < q := lt_of_lt_of_le hp0 hpq
-      rw [← Real.log_div hq_pos.ne' hp0.ne']
-      refine Real.log_le_log (div_pos hq_pos hp0) ?_
-      rw [div_le_iff₀ hp0]
-      simp only [p, q]
-      have hpm : (m : ℝ) * (2 * π / (m : ℝ)) = 2 * π := by field_simp [hmpos.ne']
-      linarith [Real.pi_pos]
-    calc ∫ x in p..q, ∑ ε : Fin (m + 1) → Bool, (badSet m ε).indicator (fun _ => (1 : ℝ)) x
-        ≤ ((2 : ℝ) ^ (m + 1) * (96 / Real.sqrt (m : ℝ))) * (Real.log q - Real.log p) := by
-          rw [← hlog_int, ← hpull]; exact hmono
-      _ ≤ ((2 : ℝ) ^ (m + 1) * (96 / Real.sqrt (m : ℝ))) * Real.log (m : ℝ) :=
-          mul_le_mul_of_nonneg_left hlog_le (by positivity)
-      _ = (2 : ℝ) ^ (m + 1) * (96 * Real.log (m : ℝ) / Real.sqrt (m : ℝ)) := by ring
-  -- Total sum bound
+        (2 : ℝ) ^ (m + 1) * (96 * Real.log (m : ℝ) / Real.sqrt (m : ℝ)) :=
+    sum_integral_indicator_badSet_mid_le hm
   have hcard_omega : (Fintype.card (Fin (m + 1) → Bool) : ℝ) = (2 : ℝ) ^ (m + 1) := by
     rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_fin]
     norm_cast
-  have hlog_ge_one : 1 ≤ Real.log (m : ℝ) := by
-    have h16 : (16 : ℝ) = (2 : ℝ) ^ (4 : ℕ) := by norm_num
-    have h1 : Real.log (16 : ℝ) ≤ Real.log (m : ℝ) := Real.log_le_log (by norm_num) hm16
-    rw [h16, Real.log_pow] at h1
-    push_cast at h1
-    linarith [half_lt_log_two]
-  have h4pi_le : 4 * π / (m : ℝ) ≤ 4 * Real.log (m : ℝ) / Real.sqrt (m : ℝ) := by
-    have hsq_ge : 4 ≤ Real.sqrt (m : ℝ) := by
-      have : Real.sqrt 16 ≤ Real.sqrt (m : ℝ) := Real.sqrt_le_sqrt hm16
-      have h16 : Real.sqrt 16 = 4 := by
-        rw [show (16 : ℝ) = 4 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-      linarith
-    have hsq_pos : 0 < Real.sqrt (m : ℝ) := Real.sqrt_pos.mpr hmpos
-    have h1 : 4 * π / (m : ℝ) ≤ 16 / (m : ℝ) :=
-      div_le_div_of_nonneg_right (by linarith [Real.pi_lt_four]) hmpos.le
-    have h2 : 16 / (m : ℝ) ≤ 4 / Real.sqrt (m : ℝ) := by
-      rw [div_le_div_iff₀ hmpos hsq_pos]
-      have hsq : Real.sqrt (m : ℝ) * Real.sqrt (m : ℝ) = (m : ℝ) := Real.mul_self_sqrt hmpos.le
-      nlinarith
-    have h3 : 4 / Real.sqrt (m : ℝ) ≤ 4 * Real.log (m : ℝ) / Real.sqrt (m : ℝ) :=
-      div_le_div_of_nonneg_right (by linarith) hsq_pos.le
-    exact h1.trans (h2.trans h3)
+  have h4pi_le : 4 * π / (m : ℝ) ≤ 4 * Real.log (m : ℝ) / Real.sqrt (m : ℝ) :=
+    four_pi_div_le_four_log_div_sqrt hm
   have hsum_total :
       ∑ ε : Fin (m + 1) → Bool, (volume (badSet m ε)).toReal ≤
         ∑ _ε : Fin (m + 1) → Bool, (100 * Real.log (m : ℝ) / Real.sqrt (m : ℝ)) := by
@@ -3376,6 +3586,109 @@ lemma large_n_vol_bound {n m M : ℕ}
       _ = 400 * X ^ (2 / 3 : ℝ) := by field_simp [hX13_ne]; ring
   exact h1.trans (h2.trans_eq h3)
 
+/-- Support of a binary cosine polynomial `gPoly m ε` as a finite subset of `{0, …, m}`. -/
+def gPolySupport (m : ℕ) (ε : Fin (m + 1) → Bool) : Finset ℕ :=
+  (Finset.univ.filter (fun k : Fin (m + 1) => ε k = true)).map ⟨Fin.val, Fin.val_injective⟩
+
+/-- The support `gPolySupport m ε` has cardinality at most `m + 1`. -/
+lemma gPolySupport_card_le (m : ℕ) (ε : Fin (m + 1) → Bool) :
+    (gPolySupport m ε).card ≤ m + 1 := by
+  simp only [gPolySupport, Finset.card_map]
+  calc (Finset.univ.filter (fun k : Fin (m + 1) => ε k = true)).card
+      ≤ (Finset.univ : Finset (Fin (m + 1))).card := Finset.card_filter_le _ _
+    _ = m + 1 := by simp
+
+/-- Whenever `m ≤ M`, `gPolySupport m ε ⊆ Finset.range (M + 1)`. -/
+lemma gPolySupport_subset_range {m M : ℕ} (ε : Fin (m + 1) → Bool) (hmM : m ≤ M) :
+    gPolySupport m ε ⊆ Finset.range (M + 1) := by
+  intro a ha
+  rw [Finset.mem_range]
+  simp only [gPolySupport, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
+    Function.Embedding.coeFn_mk] at ha
+  obtain ⟨k, _, rfl⟩ := ha
+  have hk := k.isLt
+  omega
+
+/-- Cardinality of `{0, …, M} \ gPolySupport m ε` when `m ≤ M`. -/
+lemma card_range_sdiff_gPolySupport {m M : ℕ} (ε : Fin (m + 1) → Bool) (hmM : m ≤ M) :
+    (Finset.range (M + 1) \ gPolySupport m ε).card = M + 1 - (gPolySupport m ε).card := by
+  have hsub := gPolySupport_subset_range ε hmM
+  have hinter : gPolySupport m ε ∩ Finset.range (M + 1) = gPolySupport m ε := by
+    ext a
+    simp only [Finset.mem_inter, and_iff_left_iff_imp]
+    exact fun ha => hsub ha
+  rw [Finset.card_sdiff, hinter, Finset.card_range]
+
+/-- Deleting `gPolySupport m ε` from `{0, …, M}` yields cosine sum `dirichletSum M x - gPoly m ε x`. -/
+lemma sum_cos_range_sdiff_gPolySupport {m M : ℕ} (ε : Fin (m + 1) → Bool) (hmM : m ≤ M)
+    (x : ℝ) :
+    ∑ a ∈ Finset.range (M + 1) \ gPolySupport m ε, Real.cos ((a : ℝ) * x) =
+      dirichletSum M x - gPoly m ε x := by
+  have hsub := gPolySupport_subset_range ε hmM
+  have h1 : ∑ a ∈ Finset.range (M + 1) \ gPolySupport m ε, Real.cos ((a : ℝ) * x) +
+      ∑ a ∈ gPolySupport m ε, Real.cos ((a : ℝ) * x) =
+      ∑ a ∈ Finset.range (M + 1), Real.cos ((a : ℝ) * x) :=
+    Finset.sum_sdiff hsub
+  have h2 : ∑ a ∈ gPolySupport m ε, Real.cos ((a : ℝ) * x) = gPoly m ε x := by
+    simp only [gPolySupport, gPoly, Finset.sum_map, Function.Embedding.coeFn_mk]
+    rw [Finset.sum_filter]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    split_ifs <;> simp
+  unfold dirichletSum
+  linarith only [h1, h2]
+
+/-- Splitting the zero count of `f : ℝ → ℝ` on `[a, c]` at an intermediate point `b`:
+the zeros in `[a, c]` are covered by those in `[a, b]` and `[b, c]`. -/
+lemma zeros_Icc_split_ncard {f : ℝ → ℝ} {a b c : ℝ}
+    (h1 : ({x : ℝ | x ∈ Icc a b ∧ f x = 0} : Set ℝ).Finite)
+    (h2 : ({x : ℝ | x ∈ Icc b c ∧ f x = 0} : Set ℝ).Finite) :
+    ({x : ℝ | x ∈ Icc a c ∧ f x = 0} : Set ℝ).Finite ∧
+    ({x : ℝ | x ∈ Icc a c ∧ f x = 0} : Set ℝ).ncard ≤
+      ({x : ℝ | x ∈ Icc a b ∧ f x = 0} : Set ℝ).ncard +
+      ({x : ℝ | x ∈ Icc b c ∧ f x = 0} : Set ℝ).ncard := by
+  let Z1 := {x : ℝ | x ∈ Icc a b ∧ f x = 0}
+  let Z2 := {x : ℝ | x ∈ Icc b c ∧ f x = 0}
+  let Z := {x : ℝ | x ∈ Icc a c ∧ f x = 0}
+  have hsub : Z ⊆ Z1 ∪ Z2 := by
+    intro x hx
+    rcases le_total x b with hle | hge
+    · left; exact ⟨⟨hx.1.1, hle⟩, hx.2⟩
+    · right; exact ⟨⟨hge, hx.1.2⟩, hx.2⟩
+  exact ⟨(h1.union h2).subset hsub,
+    (Set.ncard_le_ncard hsub (h1.union h2)).trans (Set.ncard_union_le Z1 Z2)⟩
+
+/-- Final zero-count assembly for large `n`: combines the near-zero bound `≤ 2359296`,
+the outer bound `≤ 48 * m + 31 + 2560 * M_vol`, and the factor-of-2 symmetry to `[0, 1)`
+into `≤ ⌊2^121 * X^(2/3)⌋₊`. -/
+lemma large_n_ncard_assembly {X : ℝ} {m z_unit z1 z2 : ℕ} {M_vol : ℝ}
+    (hX_pos : 0 < X) (hX23_ge : (2 : ℝ) ^ 80 ≤ X ^ (2 / 3 : ℝ))
+    (hm_le : (m : ℝ) ≤ X ^ (2 / 3 : ℝ))
+    (hM_vol : M_vol ≤ 400 * X ^ (2 / 3 : ℝ))
+    (hunit : z_unit ≤ 2 * (z1 + z2))
+    (hz1 : z1 ≤ 2359296)
+    (hz2 : (z2 : ℝ) ≤ 48 * (m : ℝ) + 31 + 2560 * M_vol) :
+    z_unit ≤ ⌊(2 : ℝ) ^ 121 * X ^ (2 / 3 : ℝ)⌋₊ := by
+  have hconst_le : (2359327 : ℝ) ≤ X ^ (2 / 3 : ℝ) :=
+    (by norm_num : (2359327 : ℝ) ≤ (2 : ℝ) ^ 80).trans hX23_ge
+  have hz1_real : (z1 : ℝ) ≤ 2359296 := by exact_mod_cast hz1
+  have hsum_ub : (z1 : ℝ) + (z2 : ℝ) ≤ 1024049 * X ^ (2 / 3 : ℝ) := by
+    calc (z1 : ℝ) + (z2 : ℝ)
+        ≤ 2359296 + (48 * (m : ℝ) + 31 + 2560 * M_vol) := by linarith only [hz1_real, hz2]
+      _ ≤ 2359296 + (48 * X ^ (2 / 3 : ℝ) + 31 + 2560 * (400 * X ^ (2 / 3 : ℝ))) := by
+          linarith only [hm_le, hM_vol]
+      _ = 2359327 + 1024048 * X ^ (2 / 3 : ℝ) := by ring
+      _ ≤ X ^ (2 / 3 : ℝ) + 1024048 * X ^ (2 / 3 : ℝ) := by linarith only [hconst_le]
+      _ = 1024049 * X ^ (2 / 3 : ℝ) := by ring
+  have hunit_real : (z_unit : ℝ) ≤ (2 : ℝ) ^ 121 * X ^ (2 / 3 : ℝ) := by
+    have h1 : (z_unit : ℝ) ≤ 2 * ((z1 : ℝ) + (z2 : ℝ)) := by exact_mod_cast hunit
+    have hcoeff : (2048098 : ℝ) ≤ (2 : ℝ) ^ 121 := by norm_num
+    calc (z_unit : ℝ) ≤ 2 * ((z1 : ℝ) + (z2 : ℝ)) := h1
+      _ ≤ 2 * (1024049 * X ^ (2 / 3 : ℝ)) := by linarith only [hsum_ub]
+      _ = 2048098 * X ^ (2 / 3 : ℝ) := by ring
+      _ ≤ (2 : ℝ) ^ 121 * X ^ (2 / 3 : ℝ) :=
+          mul_le_mul_of_nonneg_right hcoeff (Real.rpow_nonneg hX_pos.le (2 / 3 : ℝ))
+  exact Nat.le_floor hunit_real
+
 lemma green_82_upper_bound_large {n : ℕ} (hn : 2 ^ 120 ≤ n) :
     ∃ A : Finset ℤ, A.card = n ∧
       ({θ : ℝ | θ ∈ Ico 0 1 ∧ ∑ a ∈ A, Real.cos (2 * π * (a : ℝ) * θ) = 0} : Set ℝ).ncard ≤
@@ -3387,16 +3700,10 @@ lemma green_82_upper_bound_large {n : ℕ} (hn : 2 ^ 120 ≤ n) :
   have hn_big21 : 2 ^ 20 + 1 ≤ n := le_trans (by norm_num : 2 ^ 20 + 1 ≤ 2 ^ 120) hn
   have hn_big_real : (2 : ℝ) ^ 20 ≤ (n : ℝ) := by exact_mod_cast (by omega : 2 ^ 20 ≤ n)
   have hm_le_n : (m : ℝ) ≤ (n : ℝ) := by linarith only [hm_succ_le_half_n, hn_pos]
-  -- Choose ε via Section 7 (1D Esseen anti-concentration)
   obtain ⟨ε, hε_vol⟩ := exists_good_eps hm_ge16
-  let S_ε : Finset ℕ :=
-    (Finset.univ.filter (fun k : Fin (m + 1) => ε k = true)).map ⟨Fin.val, Fin.val_injective⟩
+  let S_ε : Finset ℕ := gPolySupport m ε
   set t_ε : ℕ := S_ε.card
-  have ht_le : t_ε ≤ m + 1 := by
-    simp only [t_ε, S_ε, Finset.card_map]
-    calc (Finset.univ.filter (fun k : Fin (m + 1) => ε k = true)).card
-        ≤ (Finset.univ : Finset (Fin (m + 1))).card := Finset.card_filter_le _ _
-      _ = m + 1 := by simp
+  have ht_le : t_ε ≤ m + 1 := gPolySupport_card_le m ε
   set M : ℕ := n + t_ε - 1
   have hM_ge_half : (n : ℝ) / 2 ≤ (M : ℝ) := by
     have h1 : n - 1 ≤ M := by omega
@@ -3411,45 +3718,21 @@ lemma green_82_upper_bound_large {n : ℕ} (hn : 2 ^ 120 ≤ n) :
     have h2 : (M : ℝ) ≤ (n : ℝ) + (m : ℝ) := by exact_mod_cast h1
     linarith only [h2, hm_le_n]
   have hmM : (m : ℝ) + 1 ≤ (M : ℝ) := hm_succ_le_half_n.trans hM_ge_half
-  have hS_sub : S_ε ⊆ Finset.range (M + 1) := by
-    intro a ha
-    rw [Finset.mem_range]
-    simp only [S_ε, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
-      Function.Embedding.coeFn_mk] at ha
-    obtain ⟨k, _, rfl⟩ := ha
-    have hk_le : (k.val : ℝ) < (m : ℝ) + 1 := by exact_mod_cast k.isLt
-    have hlt : (k.val : ℝ) < (M : ℝ) := lt_of_lt_of_le hk_le hmM
-    have hnat : k.val < M := by exact_mod_cast hlt
-    omega
+  have hmM_nat : m ≤ M := by exact_mod_cast (by linarith only [hmM] : (m : ℝ) ≤ (M : ℝ))
   let A_nat : Finset ℕ := Finset.range (M + 1) \ S_ε
   have hA_nat_card : A_nat.card = n := by
-    have hinter : S_ε ∩ Finset.range (M + 1) = S_ε := by
-      ext a
-      simp only [Finset.mem_inter, and_iff_left_iff_imp]
-      exact fun ha => hS_sub ha
-    change (Finset.range (M + 1) \ S_ε).card = n
-    rw [Finset.card_sdiff, hinter, Finset.card_range]
+    change (Finset.range (M + 1) \ gPolySupport m ε).card = n
+    rw [card_range_sdiff_gPolySupport ε hmM_nat]
     change M + 1 - t_ε = n
     omega
   have hA_nat_sub : ∀ a ∈ A_nat, a ≤ M := by
     intro a ha
     have h1 := Finset.mem_range.mp (Finset.mem_sdiff.mp ha).1
     omega
-  have hf_eq : ∀ x : ℝ, ∑ a ∈ A_nat, Real.cos ((a : ℝ) * x) = dirichletSum M x - gPoly m ε x := by
-    intro x
-    have h1 : ∑ a ∈ A_nat, Real.cos ((a : ℝ) * x) + ∑ a ∈ S_ε, Real.cos ((a : ℝ) * x) =
-        ∑ a ∈ Finset.range (M + 1), Real.cos ((a : ℝ) * x) :=
-      Finset.sum_sdiff hS_sub
-    have h2 : ∑ a ∈ S_ε, Real.cos ((a : ℝ) * x) = gPoly m ε x := by
-      simp only [S_ε, gPoly, Finset.sum_map, Function.Embedding.coeFn_mk]
-      rw [Finset.sum_filter]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      split_ifs <;> simp
-    unfold dirichletSum
-    linarith only [h1, h2]
+  have hf_eq : ∀ x : ℝ, ∑ a ∈ A_nat, Real.cos ((a : ℝ) * x) = dirichletSum M x - gPoly m ε x :=
+    sum_cos_range_sdiff_gPolySupport ε hmM_nat
   have hm_small : 65536 * ((m : ℝ) + 1) ^ 5 ≤ (M : ℝ) ^ 4 :=
     large_n_hm_small hn hn_pos hX_pos hm_succ_le hX_ub hM_ge_half
-  -- Combine zero bounds on [0, a₀] and [a₀, π]
   set a₀ : ℝ := (786432 : ℝ) / (M : ℝ)
   let Z1 := {x : ℝ | x ∈ Icc 0 a₀ ∧ ∑ a ∈ A_nat, Real.cos ((a : ℝ) * x) = 0}
   let Z2 := {x : ℝ | x ∈ Icc a₀ π ∧ ∑ a ∈ A_nat, Real.cos ((a : ℝ) * x) = 0}
@@ -3465,51 +3748,17 @@ lemma green_82_upper_bound_large {n : ℕ} (hn : 2 ^ 120 ≤ n) :
       48 * (m : ℝ) + 31 + 2560 * ((M : ℝ) * (volume (badSet m ε)).toReal) := by
     rw [← mul_assoc]
     exact hZ2_eq ▸ hZ2_card'
-  have hZpi_sub : Zpi ⊆ Z1 ∪ Z2 := by
-    intro x hx
-    rcases le_total x a₀ with hle | hge
-    · left; exact ⟨⟨hx.1.1, hle⟩, hx.2⟩
-    · right; exact ⟨⟨hge, hx.1.2⟩, hx.2⟩
-  have hZpi_fin : Zpi.Finite := (hZ1_fin.union hZ2_fin).subset hZpi_sub
-  have hZpi_ncard : Zpi.ncard ≤ Z1.ncard + Z2.ncard :=
-    (Set.ncard_le_ncard hZpi_sub (hZ1_fin.union hZ2_fin)).trans (Set.ncard_union_le Z1 Z2)
+  obtain ⟨hZpi_fin, hZpi_ncard⟩ := zeros_Icc_split_ncard hZ1_fin hZ2_fin
   have hM_vol_le : (M : ℝ) * (volume (badSet m ε)).toReal ≤ 400 * X ^ (2 / 3 : ℝ) :=
     large_n_vol_bound hX_pos (by omega) hm_ge_half hlog_m_le hM_le_2n hε_vol
-  -- Assemble final bound on Zunit
   let A_int : Finset ℤ := A_nat.map ⟨Int.ofNat, Int.ofNat_injective⟩
   refine ⟨A_int, by simp [A_int, hA_nat_card], ?_⟩
-  have hunit_le := unit_zeros_le_two_mul_pi_zeros A_nat hZpi_fin
-  have hZpi_real : (Zpi.ncard : ℝ) ≤ (Z1.ncard : ℝ) + (Z2.ncard : ℝ) := by exact_mod_cast hZpi_ncard
-  have hZ1_real : (Z1.ncard : ℝ) ≤ 2359296 := by
-    have : Z1.ncard ≤ 2359296 := hZ1_card
-    exact_mod_cast this
-  have hconst_le : (2359327 : ℝ) ≤ X ^ (2 / 3 : ℝ) := by
-    have h1 : (2359327 : ℝ) ≤ (2 : ℝ) ^ 80 := by norm_num
-    exact h1.trans hX23_ge
-  have hZpi_ub : (Zpi.ncard : ℝ) ≤ 1024049 * X ^ (2 / 3 : ℝ) := by
-    calc (Zpi.ncard : ℝ)
-        ≤ (Z1.ncard : ℝ) + (Z2.ncard : ℝ) := hZpi_real
-      _ ≤ 2359296 + (48 * (m : ℝ) + 31 + 2560 * ((M : ℝ) * (volume (badSet m ε)).toReal)) := by
-          linarith only [hZ1_real, hZ2_card]
-      _ ≤ 2359296 + (48 * X ^ (2 / 3 : ℝ) + 31 + 2560 * (400 * X ^ (2 / 3 : ℝ))) := by
-          linarith only [hm_le_X23, hM_vol_le]
-      _ = 2359327 + 1024048 * X ^ (2 / 3 : ℝ) := by ring
-      _ ≤ X ^ (2 / 3 : ℝ) + 1024048 * X ^ (2 / 3 : ℝ) := by linarith only [hconst_le]
-      _ = 1024049 * X ^ (2 / 3 : ℝ) := by ring
-  have hunit_real :
-      (({θ : ℝ | θ ∈ Ico 0 1 ∧ ∑ a ∈ A_int, Real.cos (2 * π * (a : ℝ) * θ) = 0} : Set ℝ).ncard : ℝ) ≤
-      (2 : ℝ) ^ 121 * X ^ (2 / 3 : ℝ) := by
-    have h1 :
-        (({θ : ℝ | θ ∈ Ico 0 1 ∧ ∑ a ∈ A_int, Real.cos (2 * π * (a : ℝ) * θ) = 0} : Set ℝ).ncard : ℝ) ≤
-        2 * (Zpi.ncard : ℝ) := by exact_mod_cast hunit_le
-    have hcoeff : (2048098 : ℝ) ≤ (2 : ℝ) ^ 121 := by norm_num
-    calc (({θ : ℝ | θ ∈ Ico 0 1 ∧ ∑ a ∈ A_int, Real.cos (2 * π * (a : ℝ) * θ) = 0} : Set ℝ).ncard : ℝ)
-        ≤ 2 * (Zpi.ncard : ℝ) := h1
-      _ ≤ 2 * (1024049 * X ^ (2 / 3 : ℝ)) := by linarith only [hZpi_ub]
-      _ = 2048098 * X ^ (2 / 3 : ℝ) := by ring
-      _ ≤ (2 : ℝ) ^ 121 * X ^ (2 / 3 : ℝ) :=
-          mul_le_mul_of_nonneg_right hcoeff (Real.rpow_nonneg hX_pos.le (2 / 3 : ℝ))
-  exact Nat.le_floor hunit_real
+  have hunit_le :
+      ({θ : ℝ | θ ∈ Ico 0 1 ∧ ∑ a ∈ A_int, Real.cos (2 * π * (a : ℝ) * θ) = 0} : Set ℝ).ncard ≤
+        2 * Zpi.ncard := unit_zeros_le_two_mul_pi_zeros A_nat hZpi_fin
+  have hunit_sum := hunit_le.trans (Nat.mul_le_mul_left 2 hZpi_ncard)
+  have hz1_le : Z1.ncard ≤ 2359296 := hZ1_card
+  exact large_n_ncard_assembly hX_pos hX23_ge hm_le_X23 hM_vol_le hunit_sum hz1_le hZ2_card
 
 /-- Upper bound: there exists $A$ with at most $C(n \log n)^{2/3}$ zeros. -/
 theorem green_82_upper_bound :
