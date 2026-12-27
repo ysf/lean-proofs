@@ -75,24 +75,24 @@ theorem exists_bfs_parent (G : SimpleGraph α) (hG : G.Connected) (v₀ : α)
     omega
 
 /-- Choice of BFS parent for each vertex relative to root `v₀`. -/
-private noncomputable def bfsParent (G : SimpleGraph α) (hG : G.Connected) (v₀ w : α) : α :=
+noncomputable def bfsParent (G : SimpleGraph α) (hG : G.Connected) (v₀ w : α) : α :=
   open scoped Classical in
   if hw : w ≠ v₀ then (exists_bfs_parent G hG v₀ hw).choose else v₀
 
 omit [Fintype α] in
-private theorem bfsParent_adj (G : SimpleGraph α) (hG : G.Connected) (v₀ : α)
+theorem bfsParent_adj (G : SimpleGraph α) (hG : G.Connected) (v₀ : α)
     {w : α} (hw : w ≠ v₀) : G.Adj w (bfsParent G hG v₀ w) := by
   classical
   simpa [bfsParent, hw] using (exists_bfs_parent G hG v₀ hw).choose_spec.1
 
 omit [Fintype α] in
-private theorem bfsParent_dist (G : SimpleGraph α) (hG : G.Connected) (v₀ : α)
+theorem bfsParent_dist (G : SimpleGraph α) (hG : G.Connected) (v₀ : α)
     {w : α} (hw : w ≠ v₀) : G.dist v₀ (bfsParent G hG v₀ w) + 1 = G.dist v₀ w := by
   classical
   simpa [bfsParent, hw] using (exists_bfs_parent G hG v₀ hw).choose_spec.2
 
 /-- The BFS spanning subgraph rooted at `v₀`: connect each `w ≠ v₀` to `bfsParent w`. -/
-private noncomputable def bfsSubgraph (G : SimpleGraph α) (hG : G.Connected) (v₀ : α) :
+noncomputable def bfsSubgraph (G : SimpleGraph α) (hG : G.Connected) (v₀ : α) :
     G.Subgraph where
   verts := Set.univ
   Adj x y := (x ≠ v₀ ∧ bfsParent G hG v₀ x = y) ∨ (y ≠ v₀ ∧ bfsParent G hG v₀ y = x)
@@ -104,12 +104,12 @@ private noncomputable def bfsSubgraph (G : SimpleGraph α) (hG : G.Connected) (v
   symm := ⟨fun _ _ h => h.symm⟩
 
 omit [Fintype α] in
-private theorem bfsSubgraph_isSpanning (G : SimpleGraph α) (hG : G.Connected) (v₀ : α) :
+theorem bfsSubgraph_isSpanning (G : SimpleGraph α) (hG : G.Connected) (v₀ : α) :
     (bfsSubgraph G hG v₀).IsSpanning :=
   fun _ => Set.mem_univ _
 
 omit [Fintype α] in
-private theorem bfsSubgraph_connected (G : SimpleGraph α) (hG : G.Connected) (v₀ : α) :
+theorem bfsSubgraph_connected (G : SimpleGraph α) (hG : G.Connected) (v₀ : α) :
     (bfsSubgraph G hG v₀).coe.Connected := by
   let T := bfsSubgraph G hG v₀
   have hreach : ∀ d : ℕ, ∀ x : α, G.dist v₀ x = d →
@@ -132,7 +132,7 @@ private theorem bfsSubgraph_connected (G : SimpleGraph α) (hG : G.Connected) (v
 
 omit [Fintype α] in
 /-- Every BFS spanning subgraph is acyclic, hence a tree. -/
-private theorem bfsSubgraph_isTree (G : SimpleGraph α) (hG : G.Connected) (v₀ : α) :
+theorem bfsSubgraph_isTree (G : SimpleGraph α) (hG : G.Connected) (v₀ : α) :
     (bfsSubgraph G hG v₀).coe.IsTree := by
   classical
   let T := bfsSubgraph G hG v₀
@@ -242,7 +242,7 @@ theorem ne_center_of_eq_radius [Nontrivial α] (G : SimpleGraph α) (hG : G.Conn
 
 /-- Every vertex at distance `G.radius` from a center `v₀` has no children in `bfsSubgraph`,
     hence has degree 1 in `bfsSubgraph` whenever `|V| ≥ 2`. -/
-private theorem radius_vertex_bfs_degree_eq_one [Nontrivial α] (G : SimpleGraph α)
+theorem radius_vertex_bfs_degree_eq_one [Nontrivial α] (G : SimpleGraph α)
     (hG : G.Connected) {v₀ : α} (hv₀ : G.eccent v₀ = G.radius)
     {x : α} (hx : (G.dist v₀ x : ℕ∞) = G.radius) :
     open scoped Classical in (bfsSubgraph G hG v₀).degree x = 1 := by

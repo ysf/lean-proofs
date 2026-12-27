@@ -25,25 +25,25 @@ open SimpleGraph
 namespace Erdos23
 
 /-- Cyclic adjacency on the 5 parts of `C_5`. -/
-private def partAdj (p q : Fin 5) : Prop :=
+def partAdj (p q : Fin 5) : Prop :=
   (p.val + 1) % 5 = q.val ∨ (q.val + 1) % 5 = p.val
 
 private instance : DecidableRel partAdj :=
   fun p q => inferInstanceAs (Decidable ((p.val + 1) % 5 = q.val ∨ (q.val + 1) % 5 = p.val))
 
-private def partOf (u : Fin 25) : Fin 5 := ⟨u.val / 5, by omega⟩
+def partOf (u : Fin 25) : Fin 5 := ⟨u.val / 5, by omega⟩
 
-private def mkVertex (p idx : Fin 5) : Fin 25 := ⟨5 * p.val + idx.val, by omega⟩
+def mkVertex (p idx : Fin 5) : Fin 25 := ⟨5 * p.val + idx.val, by omega⟩
 
 /-- The balanced 5-blow-up `C_5[5]` on `Fin 25`: 5 independent parts of size 5,
 with complete bipartite edges between cyclically adjacent parts. -/
-private def blowupC5_25 : SimpleGraph (Fin 25) where
+def blowupC5_25 : SimpleGraph (Fin 25) where
   Adj u v := partAdj (partOf u) (partOf v)
   symm := ⟨fun _ _ h => h.symm⟩
   loopless := ⟨fun u h => by unfold partAdj at h; omega⟩
 
 /-- `C_5[5]` is triangle-free because `C_5` has no triangles. -/
-private theorem blowupC5_25_cliqueFree : blowupC5_25.CliqueFree 3 := by
+theorem blowupC5_25_cliqueFree : blowupC5_25.CliqueFree 3 := by
   have hno3 : ∀ p q r : Fin 5, ¬ (partAdj p q ∧ partAdj q r ∧ partAdj r p) := by decide
   intro s hs
   obtain ⟨u, hu, v, hv, w, hw, huv, huw, hvw⟩ :
@@ -53,7 +53,7 @@ private theorem blowupC5_25_cliqueFree : blowupC5_25.CliqueFree 3 := by
   exact hno3 (partOf u) (partOf v) (partOf w) ⟨hs.1 hu hv huv, hs.1 hv hw hvw, hs.1 hw hu huw.symm⟩
 
 /-- The `i`-th vertex of the `(a, b)`-th 5-cycle in the GF(5) edge-disjoint decomposition of `C_5[5]`. -/
-private def cycleVert (a b i : Fin 5) : Fin 25 :=
+def cycleVert (a b i : Fin 5) : Fin 25 :=
   match i.val with
   | 0 => mkVertex 0 a
   | 1 => mkVertex 1 b
@@ -61,12 +61,12 @@ private def cycleVert (a b i : Fin 5) : Fin 25 :=
   | 3 => mkVertex 3 ⟨(a.val + 2 * b.val) % 5, by omega⟩
   | _ => mkVertex 4 ⟨(a.val + 3 * b.val) % 5, by omega⟩
 
-private def nextIdx (i : Fin 5) : Fin 5 := ⟨(i.val + 1) % 5, by omega⟩
+def nextIdx (i : Fin 5) : Fin 5 := ⟨(i.val + 1) % 5, by omega⟩
 
-private def cycleEdge (a b i : Fin 5) : Sym2 (Fin 25) :=
+def cycleEdge (a b i : Fin 5) : Sym2 (Fin 25) :=
   s(cycleVert a b i, cycleVert a b (nextIdx i))
 
-private theorem cycleEdge_adj (a b i : Fin 5) :
+theorem cycleEdge_adj (a b i : Fin 5) :
     blowupC5_25.Adj (cycleVert a b i) (cycleVert a b (nextIdx i)) := by
   change partAdj (partOf (cycleVert a b i)) (partOf (cycleVert a b (nextIdx i)))
   unfold partAdj partOf
@@ -75,7 +75,7 @@ private theorem cycleEdge_adj (a b i : Fin 5) :
 /-- The 25 5-cycles indexed by `(a, b) ∈ Fin 5 × Fin 5` are pairwise edge-disjoint:
 comparing vertex parts forces `i₁ = i₂`, and solving the invertible `2 × 2` linear system
 over `ℤ/5ℤ` recovers `(a₁, b₁) = (a₂, b₂)`. -/
-private theorem cycleEdge_unique_cycle (a₁ b₁ i₁ a₂ b₂ i₂ : Fin 5)
+theorem cycleEdge_unique_cycle (a₁ b₁ i₁ a₂ b₂ i₂ : Fin 5)
     (h : cycleEdge a₁ b₁ i₁ = cycleEdge a₂ b₂ i₂) : a₁ = a₂ ∧ b₁ = b₂ := by
   have hpart : ∀ a b i : Fin 5, (cycleVert a b i).val / 5 = i.val := by
     intro a b i; fin_cases i <;> simp [cycleVert, mkVertex] <;> omega
@@ -98,7 +98,7 @@ private theorem cycleEdge_unique_cycle (a₁ b₁ i₁ a₂ b₂ i₂ : Fin 5)
 
 /-- Every 2-coloring of `Fin 25` must assign equal colors to the endpoints of at least one
 edge of every 5-cycle. -/
-private theorem exists_monochromatic_cycleEdge (c : Fin 25 → Fin 2) (a b : Fin 5) :
+theorem exists_monochromatic_cycleEdge (c : Fin 25 → Fin 2) (a b : Fin 5) :
     ∃ i : Fin 5, c (cycleVert a b i) = c (cycleVert a b (nextIdx i)) := by
   by_contra h
   push Not at h

@@ -1181,7 +1181,7 @@ lemma abs_eval_monicCheb_ge {c x ε : ℝ} (hc : -1 < c) {d : ℕ} (hd : 1 ≤ d
 
 /-! ### Section 3: Potential `U_int`, Monotonicity, and Subinterval Concavity -/
 
-private noncomputable def cs (j : Fin 9) : ℝ :=
+noncomputable def cs (j : Fin 9) : ℝ :=
   match j.val with
   | 0 => negRat 199 200
   | 1 => negRat 197 200
@@ -1193,7 +1193,7 @@ private noncomputable def cs (j : Fin 9) : ℝ :=
   | 7 => negRat 33 40
   | _ => negRat 161 200
 
-private def ms (j : Fin 9) : ℕ :=
+def ms (j : Fin 9) : ℕ :=
   match j.val with
   | 0 => 91
   | 1 => 137
@@ -1205,7 +1205,7 @@ private def ms (j : Fin 9) : ℕ :=
   | 7 => 2459
   | _ => 4500
 
-private noncomputable def bk (i : Fin 11) : ℝ :=
+noncomputable def bk (i : Fin 11) : ℝ :=
   match i.val with
   | 0 => negRat 1 1
   | 1 => negRat 199 200
@@ -1219,11 +1219,11 @@ private noncomputable def bk (i : Fin 11) : ℝ :=
   | 9 => negRat 161 200
   | _ => negRat 1 40
 
-private lemma bk_step (i : Fin 10) : bk ⟨i.val, by omega⟩ ≤ bk ⟨i.val + 1, by omega⟩ := by
+lemma bk_step (i : Fin 10) : bk ⟨i.val, by omega⟩ ≤ bk ⟨i.val + 1, by omega⟩ := by
   rcases i with ⟨i, hi⟩
   interval_cases i <;> exact negRat_le_negRat (by decide)
 
-private lemma bk_mono_aux : ∀ (n m : ℕ) (hn : n < 11) (hm : m < 11), n ≤ m →
+lemma bk_mono_aux : ∀ (n m : ℕ) (hn : n < 11) (hm : m < 11), n ≤ m →
     bk ⟨n, hn⟩ ≤ bk ⟨m, hm⟩ := by
   intro n m
   induction m with
@@ -1237,32 +1237,32 @@ private lemma bk_mono_aux : ∀ (n m : ℕ) (hn : n < 11) (hm : m < 11), n ≤ m
     · exact le_rfl
     · exact (ih hn (by omega) (by omega)).trans (bk_step ⟨m, by omega⟩)
 
-private lemma cs_eq_bk (j : Fin 9) : cs j = bk ⟨j.val + 1, by omega⟩ := by
+lemma cs_eq_bk (j : Fin 9) : cs j = bk ⟨j.val + 1, by omega⟩ := by
   rcases j with ⟨j, hj⟩
   interval_cases j <;> rfl
 
-private lemma bk_split (i : Fin 10) (j : Fin 9) :
+lemma bk_split (i : Fin 10) (j : Fin 9) :
     bk ⟨i.val + 1, by omega⟩ ≤ cs j ∨ cs j ≤ bk ⟨i.val, by omega⟩ := by
   rw [cs_eq_bk j]
   by_cases h : i.val ≤ j.val
   · exact Or.inl (bk_mono_aux (i.val + 1) (j.val + 1) (by omega) (by omega) (by omega))
   · exact Or.inr (bk_mono_aux (j.val + 1) i.val (by omega) (by omega) (by omega))
 
-private lemma cs_bounds (j : Fin 9) : -1 < cs j ∧ cs j ≤ -161 / 200 := by
+lemma cs_bounds (j : Fin 9) : -1 < cs j ∧ cs j ≤ -161 / 200 := by
   rw [cs_eq_bk j]
   have hlo : (-1 : ℝ) < bk ⟨1, by decide⟩ := by dsimp only [bk, negRat]; norm_num
   have hhi : bk ⟨9, by decide⟩ = (-161 / 200 : ℝ) := by dsimp only [bk, negRat]; norm_num
   exact ⟨lt_of_lt_of_le hlo (bk_mono_aux 1 (j.val + 1) (by decide) (by omega) (by omega)),
     (bk_mono_aux (j.val + 1) 9 (by omega) (by decide) (by omega)).trans_eq hhi⟩
 
-private lemma ms_pos (j : Fin 9) : 1 ≤ ms j := by
+lemma ms_pos (j : Fin 9) : 1 ≤ ms j := by
   revert j
   decide
 
-private noncomputable def U_int (x : ℝ) : ℝ :=
+noncomputable def U_int (x : ℝ) : ℝ :=
   41313 * Real.log |x - 1| + ∑ j : Fin 9, (ms j : ℝ) * chebPot (cs j) x
 
-private lemma U_int_eq (x : ℝ) :
+lemma U_int_eq (x : ℝ) :
     U_int x = 41313 * Real.log |x - 1| +
       91 * chebPot (negRat 199 200) x +
       137 * chebPot (negRat 197 200) x +
@@ -1355,7 +1355,7 @@ lemma chebPot_monotone_right {c x₁ x₂ : ℝ} (hc : -1 < c) (h1 : c ≤ x₁)
     linarith
   exact Real.log_le_log hpos (by linarith only [hd12, hrt])
 
-private lemma U_int_ge_of_le_neg_one {x : ℝ} (hx : x ≤ -1) : U_int (-1) ≤ U_int x := by
+lemma U_int_ge_of_le_neg_one {x : ℝ} (hx : x ≤ -1) : U_int (-1) ≤ U_int x := by
   unfold U_int
   have h1 : Real.log |(-1 : ℝ) - 1| ≤ Real.log |x - 1| := by
     rw [abs_of_neg (by norm_num : (-1 : ℝ) - 1 < 0), abs_of_neg (by linarith : x - 1 < 0)]
@@ -1367,7 +1367,7 @@ private lemma U_int_ge_of_le_neg_one {x : ℝ} (hx : x ≤ -1) : U_int (-1) ≤ 
         (Nat.cast_nonneg _)
   linarith only [h1, h2]
 
-private lemma U_int_ge_of_ge_b {x : ℝ} (hx : 18099 / 10000 ≤ x) :
+lemma U_int_ge_of_ge_b {x : ℝ} (hx : 18099 / 10000 ≤ x) :
     U_int (18099 / 10000) ≤ U_int x := by
   unfold U_int
   have h1 : Real.log |(18099 / 10000 : ℝ) - 1| ≤ Real.log |x - 1| := by
@@ -1500,7 +1500,7 @@ lemma chebPot_derivs_on_Ioo {c u v : ℝ} (hc : -1 < c) (hu : -1 ≤ u)
     · rw [hd2_val]
       exact div_nonpos_of_nonpos_of_nonneg (by linarith only [hxm_pos]) (by positivity)
 
-private lemma U_int_ge_min_on_Icc {u v : ℝ} (hu : -1 ≤ u) (hv : v < 1)
+lemma U_int_ge_min_on_Icc {u v : ℝ} (hu : -1 ≤ u) (hv : v < 1)
     (hsplit : ∀ j : Fin 9, v ≤ cs j ∨ cs j ≤ u)
     {x : ℝ} (hx : x ∈ Icc u v) : min (U_int u) (U_int v) ≤ U_int x := by
   let F' : ℝ → ℝ := fun t =>
@@ -1734,7 +1734,7 @@ lemma chebPot_ge_sq_pos (cn cd xn xd sn sd qn qd : ℕ) {b : ℝ}
   exact chebPot_ge_of_sq_le ((sn : ℝ) / (sd : ℝ)) (posRat qn qd) hc hx hs hsq hq
     (div_pos hqnR hqdR) hlog
 
-private lemma U_int_ge_half_of_bounds_neg {x : ℝ}
+lemma U_int_ge_half_of_bounds_neg {x : ℝ}
     (A_one A0 A1 A2 A3 A4 A5 A6 A7 A8 : ℕ)
     (h_one : posRat A_one 1000000 ≤ Real.log |x - 1|)
     (h0 : negRat A0 1000000 ≤ chebPot (negRat 199 200) x)
@@ -1758,7 +1758,7 @@ private lemma U_int_ge_half_of_bounds_neg {x : ℝ}
     have ht := Nat.cast_le (α := ℝ).mpr hsum; push_cast at ht; exact ht
   linarith only [h_eq, h_one, h0, h1, h2, h3, h4, h5, h6, h7, h8, hsumR]
 
-private lemma U_int_ge_half_of_bounds_pos {x : ℝ}
+lemma U_int_ge_half_of_bounds_pos {x : ℝ}
     (A_one A0 A1 A2 A3 A4 A5 A6 A7 A8 : ℕ)
     (h_one : negRat A_one 1000000 ≤ Real.log |x - 1|)
     (h0 : posRat A0 1000000 ≤ chebPot (negRat 199 200) x)
@@ -1858,7 +1858,7 @@ lemma chebPot_c8_inside (xn xd : ℕ) (h : 0 < xd ∧ xn ≤ xd ∧ 161 * xd ≤
   chebPot_inside_neg_of_log 161 200 xn xd 39 800
     ⟨by decide, h.1, by decide, by decide, h.2.1, h.2.2, by decide⟩ log_R_lo_8
 
-private lemma U_int_ge_half_m1 : (1 / 2 : ℝ) ≤ U_int (negRat 1 1) :=
+lemma U_int_ge_half_m1 : (1 / 2 : ℝ) ≤ U_int (negRat 1 1) :=
   U_int_ge_half_of_bounds_neg 693146 6684621 5586006 4892858 4382032 3976567 3640094 3352412 3129269 3021054
     (log_abs_negRat_sub_one_ge 1 1 2 (by decide)
       (log_div_ge_pos_lo 2 1 1 0 1 0 693146 (by decide)))
@@ -1873,7 +1873,7 @@ private lemma U_int_ge_half_m1 : (1 / 2 : ℝ) ≤ U_int (negRat 1 1) :=
     (chebPot_c8_inside 1 1 (by decide))
     (by decide)
 
-private lemma U_int_ge_half_c0 : (1 / 2 : ℝ) ≤ U_int (negRat 199 200) :=
+lemma U_int_ge_half_c0 : (1 / 2 : ℝ) ≤ U_int (negRat 199 200) :=
   U_int_ge_half_of_bounds_neg 690642 6684621 5586006 4892858 4382032 3976567 3640094 3352412 3129269 3021054
     (log_abs_negRat_sub_one_ge 199 200 399 (by decide)
       (log_div_ge_pos_hi 399 200 1 1 799 2504 690642 (by decide)))
@@ -1888,7 +1888,7 @@ private lemma U_int_ge_half_c0 : (1 / 2 : ℝ) ≤ U_int (negRat 199 200) :=
     (chebPot_c8_inside 199 200 (by decide))
     (by decide)
 
-private lemma U_int_ge_half_c1 : (1 / 2 : ℝ) ≤ U_int (negRat 197 200) :=
+lemma U_int_ge_half_c1 : (1 / 2 : ℝ) ≤ U_int (negRat 197 200) :=
   U_int_ge_half_of_bounds_neg 685617 4392395 5586006 4892858 4382032 3976567 3640094 3352412 3129269 3021054
     (log_abs_negRat_sub_one_ge 197 200 397 (by decide)
       (log_div_ge_pos_hi 397 200 1 3 797 7529 685617 (by decide)))
@@ -1904,7 +1904,7 @@ private lemma U_int_ge_half_c1 : (1 / 2 : ℝ) ≤ U_int (negRat 197 200) :=
     (chebPot_c8_inside 197 200 (by decide))
     (by decide)
 
-private lemma U_int_ge_half_c2 : (1 / 2 : ℝ) ≤ U_int (negRat 97 100) :=
+lemma U_int_ge_half_c2 : (1 / 2 : ℝ) ≤ U_int (negRat 97 100) :=
   U_int_ge_half_of_bounds_neg 678032 3595794 3823459 4892858 4382032 3976567 3640094 3352412 3129269 3021054
     (log_abs_negRat_sub_one_ge 97 100 197 (by decide)
       (log_div_ge_pos_hi 197 100 1 3 397 15114 678032 (by decide)))
@@ -1921,7 +1921,7 @@ private lemma U_int_ge_half_c2 : (1 / 2 : ℝ) ≤ U_int (negRat 97 100) :=
     (chebPot_c8_inside 97 100 (by decide))
     (by decide)
 
-private lemma U_int_ge_half_c3 : (1 / 2 : ℝ) ≤ U_int (negRat 19 20) :=
+lemma U_int_ge_half_c3 : (1 / 2 : ℝ) ≤ U_int (negRat 19 20) :=
   U_int_ge_half_of_bounds_neg 667828 3047775 3166252 3402227 4382032 3976567 3640094 3352412 3129269 3021054
     (log_abs_negRat_sub_one_ge 19 20 39 (by decide)
       (log_div_ge_pos_hi 39 20 1 1 79 25318 667828 (by decide)))
@@ -1939,7 +1939,7 @@ private lemma U_int_ge_half_c3 : (1 / 2 : ℝ) ≤ U_int (negRat 19 20) :=
     (chebPot_c8_inside 19 20 (by decide))
     (by decide)
 
-private lemma U_int_ge_half_c4 : (1 / 2 : ℝ) ≤ U_int (negRat 37 40) :=
+lemma U_int_ge_half_c4 : (1 / 2 : ℝ) ≤ U_int (negRat 37 40) :=
   U_int_ge_half_of_bounds_neg 654924 2624672 2698758 2829455 3065146 3976567 3640094 3352412 3129269 3021054
     (log_abs_negRat_sub_one_ge 37 40 77 (by decide)
       (log_div_ge_pos_hi 77 40 1 3 157 38222 654924 (by decide)))
@@ -1958,7 +1958,7 @@ private lemma U_int_ge_half_c4 : (1 / 2 : ℝ) ≤ U_int (negRat 37 40) :=
     (chebPot_c8_inside 37 40 (by decide))
     (by decide)
 
-private lemma U_int_ge_half_c5 : (1 / 2 : ℝ) ≤ U_int (negRat 179 200) :=
+lemma U_int_ge_half_c5 : (1 / 2 : ℝ) ≤ U_int (negRat 179 200) :=
   U_int_ge_half_of_bounds_neg 639217 2278047 2329496 2414998 2551122 2783691 3640094 3352412 3129269 3021054
     (log_abs_negRat_sub_one_ge 179 200 379 (by decide)
       (log_div_ge_pos_hi 379 200 1 21 779 53929 639217 (by decide)))
@@ -1978,7 +1978,7 @@ private lemma U_int_ge_half_c5 : (1 / 2 : ℝ) ≤ U_int (negRat 179 200) :=
     (chebPot_c8_inside 179 200 (by decide))
     (by decide)
 
-private lemma U_int_ge_half_c6 : (1 / 2 : ℝ) ≤ U_int (negRat 43 50) :=
+lemma U_int_ge_half_c6 : (1 / 2 : ℝ) ≤ U_int (negRat 43 50) :=
   U_int_ge_half_of_bounds_neg 620575 1984233 2022000 2083081 2174962 2313198 2543018 3352412 3129269 3021054
     (log_abs_negRat_sub_one_ge 43 50 93 (by decide)
       (log_div_ge_pos_hi 93 50 1 7 193 72571 620575 (by decide)))
@@ -1999,7 +1999,7 @@ private lemma U_int_ge_half_c6 : (1 / 2 : ℝ) ≤ U_int (negRat 43 50) :=
     (chebPot_c8_inside 43 50 (by decide))
     (by decide)
 
-private lemma U_int_ge_half_c7 : (1 / 2 : ℝ) ≤ U_int (negRat 33 40) :=
+lemma U_int_ge_half_c7 : (1 / 2 : ℝ) ≤ U_int (negRat 33 40) :=
   U_int_ge_half_of_bounds_neg 601578 1757425 1787290 1834811 1904240 2003283 2149124 2390011 3129269 3021054
     (log_abs_negRat_sub_one_ge 33 40 73 (by decide)
       (log_div_ge_pos_hi 73 40 1 7 153 91568 601578 (by decide)))
@@ -2021,7 +2021,7 @@ private lemma U_int_ge_half_c7 : (1 / 2 : ℝ) ≤ U_int (negRat 33 40) :=
     (chebPot_c8_inside 33 40 (by decide))
     (by decide)
 
-private lemma U_int_ge_half_c8 : (1 / 2 : ℝ) ≤ U_int (negRat 161 200) :=
+lemma U_int_ge_half_c8 : (1 / 2 : ℝ) ≤ U_int (negRat 161 200) :=
   U_int_ge_half_of_bounds_neg 590559 1647722 1674392 1716587 1777415 1862848 1984233 2169311 2465493 3021054
     (log_abs_negRat_sub_one_ge 161 200 361 (by decide)
       (log_div_ge_pos_hi 361 200 1 39 761 102587 590559 (by decide)))
@@ -2044,7 +2044,7 @@ private lemma U_int_ge_half_c8 : (1 / 2 : ℝ) ≤ U_int (negRat 161 200) :=
     (chebPot_c8_inside 161 200 (by decide))
     (by decide)
 
-private lemma U_int_ge_half_a : (1 / 2 : ℝ) ≤ U_int (negRat 1 40) :=
+lemma U_int_ge_half_a : (1 / 2 : ℝ) ≤ U_int (negRat 1 40) :=
   U_int_ge_half_of_bounds_neg 24692 27891 33061 40887 51470 64942 81483 101322 121788 133780
     (log_abs_negRat_sub_one_ge 1 40 41 (by decide)
       (log_div_ge_pos_lo 41 40 0 1 81 24692 24692 (by decide)))
@@ -2068,7 +2068,7 @@ private lemma U_int_ge_half_a : (1 / 2 : ℝ) ≤ U_int (negRat 1 40) :=
       (log_div_ge_neg_hi 503 575 0 36 539 133780 133780 (by decide)))
     (by decide)
 
-private lemma U_int_ge_half_b : (1 / 2 : ℝ) ≤ U_int (posRat 18099 10000) :=
+lemma U_int_ge_half_b : (1 / 2 : ℝ) ≤ U_int (posRat 18099 10000) :=
   U_int_ge_half_of_bounds_pos 210850 1032255 1030465 1027784 1024177 1019656 1014193 1007754 1001250 997503
     (log_abs_posRat_sub_one_ge 18099 10000 8099 (by decide)
       (log_div_ge_neg_hi 8099 10000 0 73 695 210850 210850 (by decide)))
@@ -2094,13 +2094,13 @@ private lemma U_int_ge_half_b : (1 / 2 : ℝ) ≤ U_int (posRat 18099 10000) :=
 
 /-! ### Section 5: Global Potential Bound, Explicit Witness, and Main Theorem -/
 
-private lemma U_int_ge_half_Icc {u v x : ℝ} (hu : -1 ≤ u) (hv : v < 1)
+lemma U_int_ge_half_Icc {u v x : ℝ} (hu : -1 ≤ u) (hv : v < 1)
     (hsplit : ∀ j : Fin 9, v ≤ cs j ∨ cs j ≤ u)
     (hUu : (1 / 2 : ℝ) ≤ U_int u) (hUv : (1 / 2 : ℝ) ≤ U_int v)
     (hx : x ∈ Icc u v) : (1 / 2 : ℝ) ≤ U_int x :=
   (le_min hUu hUv).trans (U_int_ge_min_on_Icc hu hv hsplit hx)
 
-private lemma U_int_ge_half_bk (i : Fin 11) : (1 / 2 : ℝ) ≤ U_int (bk i) := by
+lemma U_int_ge_half_bk (i : Fin 11) : (1 / 2 : ℝ) ≤ U_int (bk i) := by
   rcases i with ⟨i, hi⟩
   interval_cases i
   · exact U_int_ge_half_m1
@@ -2115,7 +2115,7 @@ private lemma U_int_ge_half_bk (i : Fin 11) : (1 / 2 : ℝ) ≤ U_int (bk i) := 
   · exact U_int_ge_half_c8
   · exact U_int_ge_half_a
 
-private lemma U_int_ge_half_Icc_bk :
+lemma U_int_ge_half_Icc_bk :
     ∀ (n : ℕ) (hn : n < 11) {x : ℝ},
       bk ⟨0, by decide⟩ ≤ x → x ≤ bk ⟨n, hn⟩ → (1 / 2 : ℝ) ≤ U_int x := by
   intro n
@@ -2140,7 +2140,7 @@ private lemma U_int_ge_half_Icc_bk :
       exact U_int_ge_half_Icc hu hv (bk_split ⟨n, by omega⟩)
         (U_int_ge_half_bk ⟨n, by omega⟩) (U_int_ge_half_bk ⟨n + 1, hn⟩) ⟨hge, h2⟩
 
-private lemma U_int_ge_half {x : ℝ} (hx : x ∉ Ioo (-1 / 40 : ℝ) (18099 / 10000)) :
+lemma U_int_ge_half {x : ℝ} (hx : x ∉ Ioo (-1 / 40 : ℝ) (18099 / 10000)) :
     (1 / 2 : ℝ) ≤ U_int x := by
   have hcases : x ≤ -1 / 40 ∨ 18099 / 10000 ≤ x := by
     by_contra h
@@ -2222,11 +2222,11 @@ lemma admissible_finset_prod {ι : Type*} (s : Finset ι) (p : ι → Polynomial
     exact admissible_mul (hm a (Finset.mem_cons_self a s)) ih'.1
       (hr a (Finset.mem_cons_self a s)) ih'.2
 
-private noncomputable def witnessPoly (N : ℕ) : Polynomial ℝ :=
+noncomputable def witnessPoly (N : ℕ) : Polynomial ℝ :=
   (Polynomial.X - Polynomial.C 1) ^ (41313 * N) *
     ∏ j : Fin 9, monicCheb (cs j) (ms j * N)
 
-private lemma witnessPoly_admissible (N : ℕ) :
+lemma witnessPoly_admissible (N : ℕ) :
     (witnessPoly N).Monic ∧
       ((witnessPoly N).roots.filter fun x => x ∈ Icc (-1 : ℝ) 1).card =
         (witnessPoly N).natDegree := by
@@ -2246,7 +2246,7 @@ private lemma witnessPoly_admissible (N : ℕ) :
     (fun j _ => monicCheb_roots_card_Icc (cs_bounds j).1 (by linarith [(cs_bounds j).2]) (ms j * N))
   exact admissible_mul h1m h2.1 h1r h2.2
 
-private lemma witnessPoly_ne_one {N : ℕ} (hN : 1 ≤ N) : witnessPoly N ≠ 1 := by
+lemma witnessPoly_ne_one {N : ℕ} (hN : 1 ≤ N) : witnessPoly N ≠ 1 := by
   have hpow_eq : (Polynomial.X - Polynomial.C (1 : ℝ)) ^ (41313 * N) =
       ∏ _i ∈ Finset.range (41313 * N), (Polynomial.X - Polynomial.C (1 : ℝ)) := by
     rw [Finset.prod_const, Finset.card_range]
@@ -2281,11 +2281,11 @@ lemma finset_prod_le_prod {ι : Type*} (s : Finset ι) {f g : ι → ℝ}
       exact ⟨mul_nonneg ha0 ih'.1, mul_le_mul hag ih'.2 ih'.1 (ha0.trans hag)⟩
   exact h.2
 
-private noncomputable def totalBad (N : ℕ) : Set ℝ :=
+noncomputable def totalBad (N : ℕ) : Set ℝ :=
   Ioo (-1 / 40 : ℝ) (18099 / 10000) ∪
     ⋃ j : Fin 9, badSet (cs j) (ms j * N) (1 / 100000)
 
-private lemma sublevel_subset_totalBad {N : ℕ} (hN : 230 ≤ N) :
+lemma sublevel_subset_totalBad {N : ℕ} (hN : 230 ≤ N) :
     {x : ℝ | |(witnessPoly N).eval x| < 1} ⊆ totalBad N := by
   intro x hx
   by_contra hnot
@@ -2369,7 +2369,7 @@ lemma ofReal_finset_sum {ι : Type*} (s : Finset ι) {f : ι → ℝ}
       ENNReal.ofReal_add (hf a (Finset.mem_cons_self a s))
         (Finset.sum_nonneg fun i hi => hf i (Finset.mem_cons_of_mem hi))]
 
-private lemma sum_R_eq : ∑ j : Fin 9, (cs j + 1) / 2 = (395 / 1000 : ℝ) := by
+lemma sum_R_eq : ∑ j : Fin 9, (cs j + 1) / 2 = (395 / 1000 : ℝ) := by
   rw [Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ,
       Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ,
       Fin.sum_univ_one]
@@ -2387,7 +2387,7 @@ lemma ofReal_lt_1835 :
   push_cast
   norm_num
 
-private lemma volume_witnessPoly_lt {N : ℕ} (hN : 230 ≤ N) :
+lemma volume_witnessPoly_lt {N : ℕ} (hN : 230 ≤ N) :
     volume {x : ℝ | |(witnessPoly N).eval x| < 1} < (1.835 : ℝ≥0∞) := by
   have hunion : (⋃ j : Fin 9, badSet (cs j) (ms j * N) (1 / 100000)) =
       ⋃ j ∈ (Finset.univ : Finset (Fin 9)), badSet (cs j) (ms j * N) (1 / 100000) := by
