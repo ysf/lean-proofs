@@ -267,6 +267,14 @@ lemma two_sqrt_two_lo : (141421 / 50000 : ℝ) < 2 * Real.sqrt 2 := by
 lemma two_sqrt_two_hi : 2 * Real.sqrt 2 < (70711 / 25000 : ℝ) := by
   linarith [sqrt_two_hi]
 
+/-- Rationalization identity `(√2 - 1) / (√2 + 1) = 3 - 2√2`. -/
+lemma sqrt_two_sub_one_div_add_one :
+    (Real.sqrt 2 - 1) / (Real.sqrt 2 + 1) = 3 - 2 * Real.sqrt 2 := by
+  have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hpos : (0 : ℝ) < Real.sqrt 2 + 1 := by linarith [sqrt_two_lo]
+  rw [div_eq_iff hpos.ne']
+  nlinarith
+
 /-- Degree-5 odd Taylor lower-bound polynomial for `log ((1 + y) / (1 - y))` on `[0, 1)`. -/
 noncomputable def logLo3Poly (y : ℝ) : ℝ :=
   2 * (y + y ^ 3 / 3 + y ^ 5 / 5)
@@ -703,6 +711,102 @@ lemma neg_log_symm_penalty_le {L v : ℝ} (hL : 0 ≤ L) (hv0 : 0 ≤ v) (hv1 : 
   rw [hrew]
   exact add_le_add hL_term hprod_v
 
+/-- Derivative of the symmetric log-product kernel
+`s ↦ -log (1 + s) * log (1 - s) + L * log (1 - s ^ 2) - c * s ^ 2` on `(-1, 1)`. -/
+lemma hasDerivAt_symm_log_prod_kernel (L c : ℝ) {t : ℝ} (ht_lo : -1 < t) (ht_hi : t < 1) :
+    HasDerivAt
+      (fun s : ℝ => -Real.log (1 + s) * Real.log (1 - s) + L * Real.log (1 - s ^ 2) - c * s ^ 2)
+      ((-(1 - t) * Real.log (1 - t) + (1 + t) * Real.log (1 + t) -
+        2 * L * t - 2 * c * t * (1 - t ^ 2)) / (1 - t ^ 2)) t := by
+  have h1p : (1 + t : ℝ) ≠ 0 := (by linarith only [ht_lo] : (0 : ℝ) < 1 + t).ne'
+  have h1m : (1 - t : ℝ) ≠ 0 := (by linarith only [ht_hi] : (0 : ℝ) < 1 - t).ne'
+  have h1m2_pos : 0 < 1 - t ^ 2 := by
+    have hmul : 0 < (1 + t) * (1 - t) :=
+      mul_pos (by linarith only [ht_lo]) (by linarith only [ht_hi])
+    have heq : (1 + t) * (1 - t) = 1 - t ^ 2 := by ring
+    linarith only [hmul, heq]
+  have h1m2 : (1 - t ^ 2 : ℝ) ≠ 0 := h1m2_pos.ne'
+  have hsq : HasDerivAt (fun s : ℝ => s ^ 2) (2 * t) t := by
+    rw [show (2 : ℝ) * t = ((2 : ℕ) : ℝ) * t ^ (2 - 1) by simp]
+    exact hasDerivAt_pow 2 t
+  have hd1_neg : HasDerivAt (fun s => -Real.log (1 + s)) (-(1 / (1 + t))) t :=
+    (((hasDerivAt_id' t).const_add 1).log h1p).neg
+  have hd2 : HasDerivAt (fun s => Real.log (1 - s)) (-1 / (1 - t)) t :=
+    hasDerivAt_log_const_sub 1 h1m
+  have hd3 : HasDerivAt (fun s => Real.log (1 - s ^ 2)) (-2 * t / (1 - t ^ 2)) t :=
+    hasDerivAt_log_one_sub_sq h1m2
+  have hd4 : HasDerivAt (fun s => c * s ^ 2) (2 * c * t) t := by
+    rw [show 2 * c * t = c * (2 * t) by ring]
+    exact hsq.const_mul c
+  rw [show (-(1 - t) * Real.log (1 - t) + (1 + t) * Real.log (1 + t) -
+      2 * L * t - 2 * c * t * (1 - t ^ 2)) / (1 - t ^ 2) =
+      ((-(1 / (1 + t)) * Real.log (1 - t) + (-Real.log (1 + t)) * (-1 / (1 - t))) +
+      L * (-2 * t / (1 - t ^ 2))) - 2 * c * t by
+    field_simp [h1p, h1m, h1m2]; ring]
+  exact ((hd1_neg.mul hd2).add (hd3.const_mul L)).sub hd4
+
+/-- First derivative of the numerator
+`s ↦ -(1 - s) * log (1 - s) + (1 + s) * log (1 + s) - 2 * L * s - 2 * c * s * (1 - s ^ 2)`
+of the symmetric log-product kernel derivative on `(-1, 1)`. -/
+lemma hasDerivAt_symm_log_prod_num (L c : ℝ) {t : ℝ} (ht_lo : -1 < t) (ht_hi : t < 1) :
+    HasDerivAt
+      (fun s : ℝ => -(1 - s) * Real.log (1 - s) + (1 + s) * Real.log (1 + s) -
+        2 * L * s - 2 * c * s * (1 - s ^ 2))
+      (Real.log (1 - t ^ 2) + 2 * (1 - L - c) + 6 * c * t ^ 2) t := by
+  have h1p : (0 : ℝ) < 1 + t := by linarith only [ht_lo]
+  have h1m : (0 : ℝ) < 1 - t := by linarith only [ht_hi]
+  have hd1 := hasDerivAt_neg_one_sub_mul_log h1m.ne'
+  have hd2 := hasDerivAt_one_add_mul_log h1p.ne'
+  have hd3 : HasDerivAt (fun s => 2 * L * s) (2 * L) t := by
+    simpa using (hasDerivAt_id' t).const_mul (2 * L)
+  have hd4 : HasDerivAt (fun s => 2 * c * s * (1 - s ^ 2)) (2 * c - 6 * c * t ^ 2) t := by
+    have ha : HasDerivAt (fun s : ℝ => 2 * c * s) (2 * c) t := by
+      simpa using (hasDerivAt_id' t).const_mul (2 * c)
+    rw [show 2 * c - 6 * c * t ^ 2 = 2 * c * (1 - t ^ 2) + 2 * c * t * (-2 * t) by ring]
+    exact ha.mul (hasDerivAt_one_sub_sq t)
+  have hlog_prod : Real.log (1 - t) + Real.log (1 + t) = Real.log (1 - t ^ 2) := by
+    rw [← Real.log_mul h1m.ne' h1p.ne']; congr 1; ring
+  rw [show Real.log (1 - t ^ 2) + 2 * (1 - L - c) + 6 * c * t ^ 2 =
+      ((Real.log (1 - t) + 1) + (Real.log (1 + t) + 1) - 2 * L) - (2 * c - 6 * c * t ^ 2) by
+    linarith only [hlog_prod]]
+  exact ((hd1.add hd2).sub hd3).sub hd4
+
+/-- Second derivative of the numerator of the symmetric log-product kernel derivative whenever
+`1 - t ^ 2 ≠ 0`. -/
+lemma hasDerivAt_symm_log_prod_num_deriv (L c : ℝ) {t : ℝ} (h : (1 - t ^ 2 : ℝ) ≠ 0) :
+    HasDerivAt
+      (fun s : ℝ => Real.log (1 - s ^ 2) + 2 * (1 - L - c) + 6 * c * s ^ 2)
+      (-2 * t / (1 - t ^ 2) + 12 * c * t) t := by
+  have hd1 : HasDerivAt (fun s => Real.log (1 - s ^ 2)) (-2 * t / (1 - t ^ 2)) t :=
+    hasDerivAt_log_one_sub_sq h
+  have hd2 : HasDerivAt (fun s => 6 * c * s ^ 2) (12 * c * t) t := by
+    have hsq : HasDerivAt (fun s : ℝ => s ^ 2) (2 * t) t := by
+      rw [show (2 : ℝ) * t = ((2 : ℕ) : ℝ) * t ^ (2 - 1) by simp]
+      exact hasDerivAt_pow 2 t
+    rw [show 12 * c * t = 6 * c * (2 * t) by ring]
+    exact hsq.const_mul (6 * c)
+  exact (hd1.add_const (2 * (1 - L - c))).add hd2
+
+/-- Concavity inequality for the symmetric log-product numerator: for `c ≤ 1 / 6` and
+`0 < t < 1`, `-2 * t / (1 - t ^ 2) + 12 * c * t < 0`. -/
+lemma neg_two_mul_div_one_sub_sq_add_lt_zero {c t : ℝ}
+    (hc : c ≤ 1 / 6) (ht0 : 0 < t) (ht1 : t < 1) :
+    -2 * t / (1 - t ^ 2) + 12 * c * t < 0 := by
+  have hden : 0 < 1 - t ^ 2 := by
+    have hmul : 0 < (1 + t) * (1 - t) :=
+      mul_pos (by linarith only [ht0]) (by linarith only [ht1])
+    have heq : (1 + t) * (1 - t) = 1 - t ^ 2 := by ring
+    linarith only [hmul, heq]
+  have hnonneg : 0 ≤ (2 - 12 * c) * t * (1 - t ^ 2) :=
+    mul_nonneg (mul_nonneg (by linarith only [hc]) ht0.le) hden.le
+  have ht3 : 0 < t ^ 3 := pow_pos ht0 3
+  have hdiff : 2 * t - 12 * c * t * (1 - t ^ 2) = (2 - 12 * c) * t * (1 - t ^ 2) + 2 * t ^ 3 := by
+    ring
+  have h1 : 12 * c * t * (1 - t ^ 2) < 2 * t := by linarith only [hnonneg, ht3, hdiff]
+  have h2 : 12 * c * t < 2 * t / (1 - t ^ 2) := (lt_div_iff₀ hden).mpr h1
+  rw [show -2 * t / (1 - t ^ 2) = -(2 * t / (1 - t ^ 2)) by ring]
+  linarith only [h2]
+
 /-- Positivity of the symmetric log-product kernel
 `-log (1 + u) * log (1 - u) + L * log (1 - u ^ 2) - c * u ^ 2` on `(0, U]`
 whenever `c ≤ 1 / 6`, `U < 1`, and the endpoint value at `U` is positive. -/
@@ -718,85 +822,97 @@ lemma symm_log_prod_kernel_pos {L c U u : ℝ}
   let p'' : ℝ → ℝ := fun t => -2 * t / (1 - t ^ 2) + 12 * c * t
   have hden_pos : ∀ {t : ℝ}, 0 ≤ t → t ≤ U → 0 < 1 - t ^ 2 := by
     intro t ht0 htU
-    have ha : 0 < 1 + t := by linarith only [ht0]
-    have hb : 0 < 1 - t := by linarith only [htU, hU]
-    have hmul : 0 < (1 + t) * (1 - t) := mul_pos ha hb
+    have hmul : 0 < (1 + t) * (1 - t) :=
+      mul_pos (by linarith only [ht0]) (by linarith only [htU, hU])
     have heq : (1 + t) * (1 - t) = 1 - t ^ 2 := by ring
     linarith only [hmul, heq]
-  have hg_deriv : ∀ t ∈ Icc (0 : ℝ) U, HasDerivAt g (p t / (1 - t ^ 2)) t := by
-    intro t ht
-    have h1p : (1 + t : ℝ) ≠ 0 := by linarith only [ht.1]
-    have h1m : (1 - t : ℝ) ≠ 0 := by linarith only [ht.2, hU]
-    have h1m2 : (1 - t ^ 2 : ℝ) ≠ 0 := (hden_pos ht.1 ht.2).ne'
-    have hsq : HasDerivAt (fun s : ℝ => s ^ 2) (2 * t) t := by
-      rw [show (2 : ℝ) * t = ((2 : ℕ) : ℝ) * t ^ (2 - 1) by simp]
-      exact hasDerivAt_pow 2 t
-    have hd1_neg : HasDerivAt (fun s => -Real.log (1 + s)) (-(1 / (1 + t))) t :=
-      (((hasDerivAt_id' t).const_add 1).log h1p).neg
-    have hd2 : HasDerivAt (fun s => Real.log (1 - s)) (-1 / (1 - t)) t :=
-      hasDerivAt_log_const_sub 1 h1m
-    have hd3 : HasDerivAt (fun s => Real.log (1 - s ^ 2)) (-2 * t / (1 - t ^ 2)) t :=
-      hasDerivAt_log_one_sub_sq h1m2
-    have hd4 : HasDerivAt (fun s => c * s ^ 2) (2 * c * t) t := by
-      rw [show 2 * c * t = c * (2 * t) by ring]
-      exact hsq.const_mul c
-    dsimp only [g, p]
-    rw [show (-(1 - t) * Real.log (1 - t) + (1 + t) * Real.log (1 + t) -
-        2 * L * t - 2 * c * t * (1 - t ^ 2)) / (1 - t ^ 2) =
-        ((-(1 / (1 + t)) * Real.log (1 - t) + (-Real.log (1 + t)) * (-1 / (1 - t))) +
-        L * (-2 * t / (1 - t ^ 2))) - 2 * c * t by
-      field_simp [h1p, h1m, h1m2]; ring]
-    exact ((hd1_neg.mul hd2).add (hd3.const_mul L)).sub hd4
-  have hp_deriv : ∀ t ∈ Icc (0 : ℝ) U, HasDerivAt p (p' t) t := by
-    intro t ht
-    have h1p : (1 + t : ℝ) > 0 := by linarith only [ht.1]
-    have h1m : (1 - t : ℝ) > 0 := by linarith only [ht.2, hU]
-    have hd1 := hasDerivAt_neg_one_sub_mul_log h1m.ne'
-    have hd2 := hasDerivAt_one_add_mul_log h1p.ne'
-    have hd3 : HasDerivAt (fun s => 2 * L * s) (2 * L) t := by
-      simpa using (hasDerivAt_id' t).const_mul (2 * L)
-    have hd4 : HasDerivAt (fun s => 2 * c * s * (1 - s ^ 2)) (2 * c - 6 * c * t ^ 2) t := by
-      have ha : HasDerivAt (fun s : ℝ => 2 * c * s) (2 * c) t := by
-        simpa using (hasDerivAt_id' t).const_mul (2 * c)
-      rw [show 2 * c - 6 * c * t ^ 2 = 2 * c * (1 - t ^ 2) + 2 * c * t * (-2 * t) by ring]
-      exact ha.mul (hasDerivAt_one_sub_sq t)
-    have hlog_prod : Real.log (1 - t) + Real.log (1 + t) = Real.log (1 - t ^ 2) := by
-      rw [← Real.log_mul h1m.ne' h1p.ne']; congr 1; ring
-    dsimp only [p, p']
-    rw [show Real.log (1 - t ^ 2) + 2 * (1 - L - c) + 6 * c * t ^ 2 =
-        ((Real.log (1 - t) + 1) + (Real.log (1 + t) + 1) - 2 * L) - (2 * c - 6 * c * t ^ 2) by
-      linarith only [hlog_prod]]
-    exact ((hd1.add hd2).sub hd3).sub hd4
-  have hp'_deriv : ∀ t ∈ Icc (0 : ℝ) U, HasDerivAt p' (p'' t) t := by
-    intro t ht
-    have hd1 : HasDerivAt (fun s => Real.log (1 - s ^ 2)) (-2 * t / (1 - t ^ 2)) t :=
-      hasDerivAt_log_one_sub_sq (hden_pos ht.1 ht.2).ne'
-    have hd2 : HasDerivAt (fun s => 6 * c * s ^ 2) (12 * c * t) t := by
-      have hsq : HasDerivAt (fun s : ℝ => s ^ 2) (2 * t) t := by
-        rw [show (2 : ℝ) * t = ((2 : ℕ) : ℝ) * t ^ (2 - 1) by simp]
-        exact hasDerivAt_pow 2 t
-      rw [show 12 * c * t = 6 * c * (2 * t) by ring]
-      exact hsq.const_mul (6 * c)
-    dsimp only [p', p'']
-    exact (hd1.add_const (2 * (1 - L - c))).add hd2
   change 0 < g u
   exact pos_on_Ioc_of_ratio_deriv_concave (U := U) (g := g) (p := p) (p' := p') (p'' := p'')
     (d := fun t => 1 - t ^ 2) (by simp [g]) (by simp [p]) hU_pos
     (fun t ht => hden_pos ht.1.le ht.2.le)
-    hg_deriv hp_deriv hp'_deriv
-    (fun t ht => by
-      have hden : 0 < 1 - t ^ 2 := hden_pos ht.1.le ht.2.le
-      dsimp only [p'']
-      have hnonneg : 0 ≤ (2 - 12 * c) * t * (1 - t ^ 2) :=
-        mul_nonneg (mul_nonneg (by linarith only [hc]) ht.1.le) hden.le
-      have ht3 : 0 < t ^ 3 := pow_pos ht.1 3
-      have hdiff : 2 * t - 12 * c * t * (1 - t ^ 2) = (2 - 12 * c) * t * (1 - t ^ 2) + 2 * t ^ 3 := by
-        ring
-      have h1 : 12 * c * t * (1 - t ^ 2) < 2 * t := by linarith only [hnonneg, ht3, hdiff]
-      have h2 : 12 * c * t < 2 * t / (1 - t ^ 2) := (lt_div_iff₀ hden).mpr h1
-      rw [show -2 * t / (1 - t ^ 2) = -(2 * t / (1 - t ^ 2)) by ring]
-      linarith only [h2])
+    (fun t ht => hasDerivAt_symm_log_prod_kernel L c (by linarith only [ht.1]) (lt_of_le_of_lt ht.2 hU))
+    (fun t ht => hasDerivAt_symm_log_prod_num L c (by linarith only [ht.1]) (lt_of_le_of_lt ht.2 hU))
+    (fun t ht => hasDerivAt_symm_log_prod_num_deriv L c (hden_pos ht.1 ht.2).ne')
+    (fun t ht => neg_two_mul_div_one_sub_sq_add_lt_zero hc ht.1 (ht.2.trans hU))
     hu_pos hu_hi
+
+/-- Reciprocal-scale logarithmic product identity: for `r, R > 0` with `r * R = 1` and
+`u, v ∈ (-1, 1)`, the difference between the symmetric log-products around `R` and `r`
+splits into the `u`-kernel and `v`-penalty terms. -/
+lemma reciprocal_scale_log_prod_sub {r R u v : ℝ}
+    (hr : 0 < r) (hR : 0 < R) (hrR : r * R = 1)
+    (h1pu : 0 < 1 + u) (h1mu : 0 < 1 - u) (h1pv : 0 < 1 + v) (h1mv : 0 < 1 - v) :
+    Real.log (R * (1 + v)) * Real.log (R * (1 - v)) -
+      (-Real.log (r * (1 + u))) * (-Real.log (r * (1 - u))) =
+      (-Real.log (1 + u) * Real.log (1 - u) + Real.log R * Real.log (1 - u ^ 2)) +
+      (Real.log R * Real.log (1 - v ^ 2) + Real.log (1 + v) * Real.log (1 - v)) := by
+  have hlog_r : Real.log r = -Real.log R := by
+    have h := Real.log_mul hr.ne' hR.ne'
+    rw [hrR, Real.log_one] at h
+    linarith
+  have hl1 : -Real.log (r * (1 + u)) = Real.log R - Real.log (1 + u) := by
+    rw [Real.log_mul hr.ne' h1pu.ne', hlog_r]; ring
+  have hl2 : -Real.log (r * (1 - u)) = Real.log R - Real.log (1 - u) := by
+    rw [Real.log_mul hr.ne' h1mu.ne', hlog_r]; ring
+  have hl3 : Real.log (R * (1 + v)) = Real.log R + Real.log (1 + v) :=
+    Real.log_mul hR.ne' h1pv.ne'
+  have hl4 : Real.log (R * (1 - v)) = Real.log R + Real.log (1 - v) :=
+    Real.log_mul hR.ne' h1mv.ne'
+  have hlu2 : Real.log (1 + u) + Real.log (1 - u) = Real.log (1 - u ^ 2) := by
+    rw [← Real.log_mul h1pu.ne' h1mu.ne']; congr 1; ring
+  have hlv2 : Real.log (1 + v) + Real.log (1 - v) = Real.log (1 - v ^ 2) := by
+    rw [← Real.log_mul h1pv.ne' h1mv.ne']; congr 1; ring
+  rw [hl1, hl2, hl3, hl4, ← hlu2, ← hlv2]
+  ring
+
+/-- Quadratic upper bound on the symmetric log-product penalty: for `0 ≤ L ≤ L_hi` and
+`0 ≤ v ≤ V < 1`,
+`-(L * log (1 - v ^ 2) + log (1 + v) * log (1 - v)) ≤ (L_hi / (1 - V ^ 2) + 1 / (1 - V)) * v ^ 2`. -/
+lemma neg_log_symm_penalty_le_mul_sq {L L_hi v V : ℝ}
+    (hL0 : 0 ≤ L) (hL_hi : L ≤ L_hi) (hv0 : 0 ≤ v) (hvV : v ≤ V) (hV1 : V < 1) :
+    -(L * Real.log (1 - v ^ 2) + Real.log (1 + v) * Real.log (1 - v)) ≤
+      (L_hi / (1 - V ^ 2) + 1 / (1 - V)) * v ^ 2 := by
+  have hV0 : 0 ≤ V := hv0.trans hvV
+  have h1mV : 0 < 1 - V := sub_pos.mpr hV1
+  have h1mV2 : 0 < 1 - V ^ 2 := by nlinarith only [hV0, hV1]
+  have hv1 : v < 1 := lt_of_le_of_lt hvV hV1
+  have h1mv2 : 0 < 1 - v ^ 2 := by nlinarith only [hv0, hv1]
+  have hpen := neg_log_symm_penalty_le hL0 hv0 hv1
+  have hdiv1 : v ^ 2 / (1 - v ^ 2) ≤ (1 / (1 - V ^ 2)) * v ^ 2 := by
+    rw [show (1 / (1 - V ^ 2)) * v ^ 2 = v ^ 2 / (1 - V ^ 2) by ring]
+    exact div_le_div_of_nonneg_left (sq_nonneg v) h1mV2 (by nlinarith only [hv0, hvV])
+  have hdiv2 : v ^ 2 / (1 - v) ≤ (1 / (1 - V)) * v ^ 2 := by
+    rw [show (1 / (1 - V)) * v ^ 2 = v ^ 2 / (1 - V) by ring]
+    exact div_le_div_of_nonneg_left (sq_nonneg v) h1mV (by linarith only [hvV])
+  have hL_term : L * (v ^ 2 / (1 - v ^ 2)) ≤ L_hi * ((1 / (1 - V ^ 2)) * v ^ 2) :=
+    mul_le_mul hL_hi hdiv1 (div_nonneg (sq_nonneg v) h1mv2.le) (hL0.trans hL_hi)
+  calc -(L * Real.log (1 - v ^ 2) + Real.log (1 + v) * Real.log (1 - v))
+      ≤ L * (v ^ 2 / (1 - v ^ 2)) + v ^ 2 / (1 - v) := hpen
+    _ ≤ L_hi * ((1 / (1 - V ^ 2)) * v ^ 2) + (1 / (1 - V)) * v ^ 2 := add_le_add hL_term hdiv2
+    _ = (L_hi / (1 - V ^ 2) + 1 / (1 - V)) * v ^ 2 := by ring
+
+/-- Pointwise positivity criterion for the symmetric log-product kernel at `U ∈ [0, 1)` from
+numerical log bounds `0 ≤ l1p ≤ log (1 + U)`, `log (1 - U) ≤ -l1m` (`0 ≤ l1m`),
+`l1m2 ≤ log (1 - U ^ 2)`, and `L ≤ L_hi` (`0 ≤ L_hi`). -/
+lemma symm_log_prod_kernel_pos_of_log_bounds {L L_hi c U l1p l1m l1m2 : ℝ}
+    (hU0 : 0 ≤ U) (hU1 : U < 1) (hL_hi : L ≤ L_hi) (hL_hi0 : 0 ≤ L_hi)
+    (hl1p0 : 0 ≤ l1p) (hl1p : l1p ≤ Real.log (1 + U))
+    (hl1m0 : 0 ≤ l1m) (hl1m : Real.log (1 - U) ≤ -l1m)
+    (hl1m2 : l1m2 ≤ Real.log (1 - U ^ 2))
+    (hnum : c * U ^ 2 < l1p * l1m + L_hi * l1m2) :
+    0 < -Real.log (1 + U) * Real.log (1 - U) + L * Real.log (1 - U ^ 2) - c * U ^ 2 := by
+  have hprod : l1p * l1m ≤ -Real.log (1 + U) * Real.log (1 - U) := by
+    have h := mul_le_mul hl1p (show l1m ≤ -Real.log (1 - U) by linarith only [hl1m])
+      hl1m0 (hl1p0.trans hl1p)
+    rw [mul_neg, ← neg_mul] at h
+    exact h
+  have hLterm : L_hi * l1m2 ≤ L * Real.log (1 - U ^ 2) := by
+    have hneg : Real.log (1 - U ^ 2) ≤ 0 :=
+      Real.log_nonpos (by nlinarith only [hU0, hU1]) (by linarith only [sq_nonneg U])
+    calc L_hi * l1m2
+        ≤ L_hi * Real.log (1 - U ^ 2) := mul_le_mul_of_nonneg_left hl1m2 hL_hi0
+      _ ≤ L * Real.log (1 - U ^ 2) := mul_le_mul_of_nonpos_right hL_hi hneg
+  linarith only [hprod, hLterm, hnum]
 
 /-- Case 1 (`√2 < t₀ ≤ 7 / 4`): single-point dual potential with `ν = δ₀ + C δ_{2√2}`. -/
 lemma case1_endpoint_ineq {t₀ : ℝ} (ht₀_lo : Real.sqrt 2 < t₀) (ht₀_hi : t₀ ≤ 7 / 4) :
@@ -808,15 +924,11 @@ lemma case1_endpoint_ineq {t₀ : ℝ} (ht₀_lo : Real.sqrt 2 < t₀) (ht₀_hi
   let x : ℝ := t₀ - Real.sqrt 2
   let u : ℝ := x / r
   let v : ℝ := x / R
-  have hr_pos : 0 < r := by linarith [sqrt_two_lo]
-  have hR_pos : 0 < R := by linarith [sqrt_two_lo]
+  have hr_pos : 0 < r := by dsimp only [r]; linarith [sqrt_two_lo]
+  have hR_pos : 0 < R := by dsimp only [R]; linarith [sqrt_two_lo]
   have hrR : r * R = 1 := by
     dsimp only [r, R]
     nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  have hlog_r : Real.log r = -L := by
-    have h := Real.log_mul hr_pos.ne' hR_pos.ne'
-    rw [hrR, Real.log_one] at h
-    linarith
   have hL_nonneg : 0 ≤ L := Real.log_nonneg (by dsimp only [R]; linarith [sqrt_two_lo])
   have hL_hi : L ≤ 1763 / 2000 := by
     have hR_le : R ≤ 120711 / 50000 := by dsimp only [R]; linarith [sqrt_two_hi]
@@ -830,24 +942,14 @@ lemma case1_endpoint_ineq {t₀ : ℝ} (ht₀_lo : Real.sqrt 2 < t₀) (ht₀_hi
     linarith [sqrt_two_lo]
   have hv_eq : v = (3 - 2 * Real.sqrt 2) * u := by
     dsimp only [v, u]
-    have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-    have hr_div : r / R = 3 - 2 * Real.sqrt 2 := by
-      rw [div_eq_iff hR_pos.ne']
-      dsimp only [r, R]
-      nlinarith
     calc x / R = (r / R) * (x / r) := by field_simp [hr_pos.ne', hR_pos.ne']
-      _ = (3 - 2 * Real.sqrt 2) * (x / r) := by rw [hr_div]
+      _ = (3 - 2 * Real.sqrt 2) * (x / r) := by rw [show r / R = 3 - 2 * Real.sqrt 2 from sqrt_two_sub_one_div_add_one]
   have hv_pos : 0 < v := div_pos hx_pos hR_pos
   have hv_hi : v < 1 / 7 := by
     rw [hv_eq]
     have h1 : 3 - 2 * Real.sqrt 2 < 8579 / 50000 := by linarith [two_sqrt_two_lo]
     have h2 : 0 < 3 - 2 * Real.sqrt 2 := by linarith [two_sqrt_two_hi]
     nlinarith
-  -- Step 1: Express RHS - LHS in terms of u and v
-  have h1pu : 0 < 1 + u := by linarith
-  have h1mu : 0 < 1 - u := by linarith
-  have h1pv : 0 < 1 + v := by linarith
-  have h1mv : 0 < 1 - v := by linarith
   have ht1 : t₀ - 1 = r * (1 + u) := by
     dsimp only [u, x]; field_simp [hr_pos.ne']; dsimp only [r]; ring
   have ht2 : 2 * Real.sqrt 2 - t₀ - 1 = r * (1 - u) := by
@@ -856,77 +958,48 @@ lemma case1_endpoint_ineq {t₀ : ℝ} (ht₀_lo : Real.sqrt 2 < t₀) (ht₀_hi
     dsimp only [v, x]; field_simp [hR_pos.ne']; dsimp only [R]; ring
   have ht4 : 2 * Real.sqrt 2 - t₀ + 1 = R * (1 - v) := by
     dsimp only [v, x]; field_simp [hR_pos.ne']; dsimp only [R]; ring
-  have hl1 : -Real.log (t₀ - 1) = L - Real.log (1 + u) := by
-    rw [ht1, Real.log_mul hr_pos.ne' h1pu.ne', hlog_r]; ring
-  have hl2 : -Real.log (2 * Real.sqrt 2 - t₀ - 1) = L - Real.log (1 - u) := by
-    rw [ht2, Real.log_mul hr_pos.ne' h1mu.ne', hlog_r]; ring
-  have hl3 : Real.log (t₀ + 1) = L + Real.log (1 + v) := by
-    rw [ht3, Real.log_mul hR_pos.ne' h1pv.ne']
-  have hl4 : Real.log (2 * Real.sqrt 2 - t₀ + 1) = L + Real.log (1 - v) := by
-    rw [ht4, Real.log_mul hR_pos.ne' h1mv.ne']
-  have hlu2 : Real.log (1 + u) + Real.log (1 - u) = Real.log (1 - u ^ 2) := by
-    rw [← Real.log_mul h1pu.ne' h1mu.ne']; congr 1; ring
-  have hlv2 : Real.log (1 + v) + Real.log (1 - v) = Real.log (1 - v ^ 2) := by
-    rw [← Real.log_mul h1pv.ne' h1mv.ne']; congr 1; ring
   have hdiff : Real.log (t₀ + 1) * Real.log (2 * Real.sqrt 2 - t₀ + 1) -
       (-Real.log (t₀ - 1)) * (-Real.log (2 * Real.sqrt 2 - t₀ - 1)) =
       (-Real.log (1 + u) * Real.log (1 - u) + L * Real.log (1 - u ^ 2)) +
       (L * Real.log (1 - v ^ 2) + Real.log (1 + v) * Real.log (1 - v)) := by
-    rw [hl1, hl2, hl3, hl4, ← hlu2, ← hlv2]
-    ring
-  -- Step 2: Bound the v-penalty by (61 / 1000) * u ^ 2
+    rw [ht1, ht2, ht3, ht4]
+    exact reciprocal_scale_log_prod_sub hr_pos hR_pos hrR
+      (by linarith only [hu_pos]) (by linarith only [hu_hi])
+      (by linarith only [hv_pos]) (by linarith only [hv_hi])
   have hv_pen : -(L * Real.log (1 - v ^ 2) + Real.log (1 + v) * Real.log (1 - v)) ≤
       (61 / 1000 : ℝ) * u ^ 2 := by
-    have h1mv2 : 0 < 1 - v ^ 2 := by nlinarith only [hv_pos, hv_hi]
-    have hpen := neg_log_symm_penalty_le hL_nonneg hv_pos.le (by linarith only [hv_hi])
-    have hv2_div1 : v ^ 2 / (1 - v ^ 2) ≤ (49 / 48 : ℝ) * v ^ 2 := by
-      have hden1 : (48 / 49 : ℝ) ≤ 1 - v ^ 2 := by nlinarith only [hv_pos, hv_hi]
-      rw [div_le_iff₀ h1mv2]; nlinarith only [hden1, sq_nonneg v]
-    have hv2_div2 : v ^ 2 / (1 - v) ≤ (7 / 6 : ℝ) * v ^ 2 := by
-      have hden2 : (6 / 7 : ℝ) ≤ 1 - v := by linarith only [hv_hi]
-      rw [div_le_iff₀ h1mv]; nlinarith only [hden2, sq_nonneg v]
+    have hpen := neg_log_symm_penalty_le_mul_sq hL_nonneg hL_hi hv_pos.le hv_hi.le
+      (by norm_num : (1 / 7 : ℝ) < 1)
+    have hcoeff : (1763 / 2000 : ℝ) / (1 - (1 / 7 : ℝ) ^ 2) + 1 / (1 - (1 / 7 : ℝ)) =
+        (1763 * 49) / (2000 * 48) + 7 / 6 := by norm_num
+    rw [hcoeff] at hpen
     have hv2_u2 : v ^ 2 ≤ (8579 / 50000 : ℝ) ^ 2 * u ^ 2 := by
       rw [hv_eq, mul_pow]
       exact mul_le_mul_of_nonneg_right
         (pow_le_pow_left₀ (by linarith only [two_sqrt_two_hi]) (by linarith only [two_sqrt_two_lo]) 2)
         (sq_nonneg u)
-    have hL_term : L * (v ^ 2 / (1 - v ^ 2)) ≤ (1763 / 2000 : ℝ) * ((49 / 48) * v ^ 2) :=
-      mul_le_mul hL_hi hv2_div1 (div_nonneg (sq_nonneg v) h1mv2.le) (by norm_num)
     have hnum_v : ((1763 * 49) / (2000 * 48) + 7 / 6 : ℝ) * (8579 / 50000 : ℝ) ^ 2 ≤ 61 / 1000 := by
       norm_num
     calc -(L * Real.log (1 - v ^ 2) + Real.log (1 + v) * Real.log (1 - v))
-        ≤ L * (v ^ 2 / (1 - v ^ 2)) + v ^ 2 / (1 - v) := hpen
-      _ ≤ (1763 / 2000 : ℝ) * ((49 / 48) * v ^ 2) + (7 / 6) * v ^ 2 := add_le_add hL_term hv2_div2
-      _ = ((1763 * 49) / (2000 * 48) + 7 / 6 : ℝ) * v ^ 2 := by ring
+        ≤ ((1763 * 49) / (2000 * 48) + 7 / 6 : ℝ) * v ^ 2 := hpen
       _ ≤ ((1763 * 49) / (2000 * 48) + 7 / 6 : ℝ) * ((8579 / 50000 : ℝ) ^ 2 * u ^ 2) :=
         mul_le_mul_of_nonneg_left hv2_u2 (by norm_num)
       _ ≤ (61 / 1000 : ℝ) * u ^ 2 := by nlinarith only [hnum_v, sq_nonneg u]
-  -- Step 3: Positivity of the u-kernel on (0, 811/1000] via `symm_log_prod_kernel_pos`
   let U : ℝ := 811 / 1000
   have hgU : 0 < -Real.log (1 + U) * Real.log (1 - U) + L * Real.log (1 - U ^ 2) -
-      (61 / 1000 : ℝ) * U ^ 2 := by
-    have hl1p : (2969 / 5000 : ℝ) ≤ Real.log (1 + U) :=
-      log_ge_div_two_pow 0 (by dsimp only [U]; norm_num)
-        (by dsimp only [U]; simp only [logLo3, logLo3Poly]; norm_num)
-    have hl1m : Real.log (1 - U) ≤ -3331 / 2000 :=
-      log_le_mul_two_pow 3 (by dsimp only [U]; norm_num)
-        (by dsimp only [U]; simp only [logHi3, logHi3Poly]; norm_num)
-    have hl1m2 : (-10723 / 10000 : ℝ) ≤ Real.log (1 - U ^ 2) :=
-      log_ge_mul_two_pow 2 (by dsimp only [U]; norm_num)
-        (by dsimp only [U]; simp only [logLo3, logLo3Poly]; norm_num)
-    have hprod : (2969 / 5000 : ℝ) * (3331 / 2000) ≤ -Real.log (1 + U) * Real.log (1 - U) := by
-      have h := mul_le_mul hl1p (show (3331 / 2000 : ℝ) ≤ -Real.log (1 - U) by linarith only [hl1m])
-        (by norm_num) ((by norm_num : (0 : ℝ) ≤ 2969 / 5000).trans hl1p)
-      linarith only [h]
-    have hLterm : (1763 / 2000 : ℝ) * (-10723 / 10000) ≤ L * Real.log (1 - U ^ 2) := by
-      have hneg : Real.log (1 - U ^ 2) ≤ 0 :=
-        Real.log_nonpos (by dsimp only [U]; norm_num) (by dsimp only [U]; norm_num)
-      calc (1763 / 2000 : ℝ) * (-10723 / 10000)
-          ≤ (1763 / 2000 : ℝ) * Real.log (1 - U ^ 2) :=
-            mul_le_mul_of_nonneg_left hl1m2 (by norm_num)
-        _ ≤ L * Real.log (1 - U ^ 2) := mul_le_mul_of_nonpos_right hL_hi hneg
-    dsimp only [U] at hprod hLterm ⊢
-    linarith only [hprod, hLterm]
+      (61 / 1000 : ℝ) * U ^ 2 :=
+    symm_log_prod_kernel_pos_of_log_bounds (l1p := 2969 / 5000) (l1m := 3331 / 2000)
+      (l1m2 := -10723 / 10000)
+      (by dsimp only [U]; norm_num) (by dsimp only [U]; norm_num)
+      hL_hi (by norm_num) (by norm_num)
+      (log_ge_div_two_pow 0 (by dsimp only [U]; norm_num)
+        (by dsimp only [U]; simp only [logLo3, logLo3Poly]; norm_num))
+      (by norm_num)
+      (log_le_mul_two_pow 3 (by dsimp only [U]; norm_num)
+        (by dsimp only [U]; simp only [logHi3, logHi3Poly]; norm_num))
+      (log_ge_mul_two_pow 2 (by dsimp only [U]; norm_num)
+        (by dsimp only [U]; simp only [logLo3, logLo3Poly]; norm_num))
+      (by dsimp only [U]; norm_num)
   have hgu_pos := symm_log_prod_kernel_pos
     (by norm_num : (61 / 1000 : ℝ) ≤ 1 / 6) (by dsimp only [U]; norm_num) hgU hu_pos hu_hi
   linarith only [hdiff, hv_pen, hgu_pos]
@@ -1119,6 +1192,51 @@ lemma singleIntervalPotential_le_right {A a b x : ℝ}
         div_nonpos_of_nonpos_of_nonneg (by norm_num) ((ha.trans hab).trans hy.1).le
       linarith)
 
+/-- Pointwise upper bound on `singleIntervalPotential A a b m` for `a ≤ m ≤ b ≤ b_hi` with
+`b_hi - m ≤ 1`, from certified lower bounds on `log m`, `log (b_hi - m)`, and `log (m - a)`. -/
+lemma singleIntervalPotential_le_of_mid_bounds {A a b m b_hi lm lb la : ℝ}
+    (hA : 0 ≤ A) (ham : a ≤ m) (hmb : m ≤ b) (hbb : b ≤ b_hi) (hbm1 : b_hi - m ≤ 1)
+    (hlm : lm ≤ Real.log m) (hlb : lb ≤ Real.log (b_hi - m)) (hla : la ≤ Real.log (m - a)) :
+    singleIntervalPotential A a b m ≤
+      -lm + A * ((b_hi - m) * (1 - lb) - (-(m - a) + (m - a) * la)) := by
+  have hf1 : antideriv (b - m) ≤ (b_hi - m) * (1 - lb) :=
+    antideriv_le_of_Icc (sub_nonneg.mpr hmb) (sub_le_sub_right hbb m) hbm1 hlb
+  have hf2 : -(m - a) + (m - a) * la ≤ antideriv (a - m) := by
+    rw [show a - m = -(m - a) by ring]
+    exact antideriv_neg_ge (sub_nonneg.mpr ham) hla
+  unfold singleIntervalPotential
+  have hmul : A * (antideriv (b - m) - antideriv (a - m)) ≤
+      A * ((b_hi - m) * (1 - lb) - (-(m - a) + (m - a) * la)) :=
+    mul_le_mul_of_nonneg_left (sub_le_sub hf1 hf2) hA
+  linarith only [hlm, hmul]
+
+/-- Global negativity on `[p, ∞)` for `singleIntervalPotential A a b`: combines convexity on
+`[p, a]`, concavity with a certified tangent at `m ∈ (a, b)` on `[a, b]`, and antitonicity on
+`[b, ∞)`. -/
+lemma singleIntervalPotential_neg_of_Ici_tangent
+    {A a b p m b_hi v s_lo s_hi x : ℝ}
+    (hA : 0 ≤ A) (hp : 0 < p) (ha : 0 < a) (hab : a < b) (hb_hi : b ≤ b_hi)
+    (hm : m ∈ Ioo a b) (hconc : 1 / a ^ 2 ≤ 4 * A / (b - a))
+    (hp_neg : singleIntervalPotential A a b p < 0)
+    (ha_neg : singleIntervalPotential A a b a < 0)
+    (hv : singleIntervalPotential A a b m ≤ v) (hv_neg : v < 0)
+    (hlo : s_lo ≤ -1 / m + A * (Real.log (b - m) - Real.log (a - m)))
+    (hhi : -1 / m + A * (Real.log (b - m) - Real.log (a - m)) ≤ s_hi)
+    (hleft : v + s_lo * (a - m) < 0) (hright : v + s_hi * (b_hi - m) < 0)
+    (hx : p ≤ x) :
+    singleIntervalPotential A a b x < 0 := by
+  have hmid : ∀ y ∈ Icc a b, singleIntervalPotential A a b y < 0 := fun y hy =>
+    neg_of_le_tangent_bounds ⟨hy.1, hy.2.trans hb_hi⟩
+      (singleIntervalPotential_le_tangent_mid hA ha hab hconc hm hy)
+      hv hv_neg hlo hhi hleft hright
+  rcases le_or_gt x a with hxa | hax
+  · exact lt_of_le_of_lt
+      (singleIntervalPotential_le_max_left hA hp hab ⟨hx, hxa⟩) (max_lt hp_neg ha_neg)
+  · rcases le_or_gt x b with hxb | hbx
+    · exact hmid x ⟨hax.le, hxb⟩
+    · exact lt_of_le_of_lt (singleIntervalPotential_le_right hA ha hab hbx.le)
+        (hmid b ⟨hab.le, le_rfl⟩)
+
 /-- Case 2 (`9 / 5 ≤ t₀`, so `t ≥ 4 / 5`): `ν = δ₀ + (723/1000) · 1_{[2269/1000, 2√2]} dx`. -/
 lemma case2_potential {t : ℝ} (ht : 4 / 5 ≤ t) :
     -Real.log t + (723 / 1000 : ℝ) *
@@ -1126,12 +1244,16 @@ lemma case2_potential {t : ℝ} (ht : 4 / 5 ≤ t) :
   let A : ℝ := 723 / 1000
   let a : ℝ := 2269 / 1000
   let s2 : ℝ := 2 * Real.sqrt 2
+  let m : ℝ := 989 / 400
   have hs2_lo : (141421 / 50000 : ℝ) < s2 := two_sqrt_two_lo
   have hs2_hi : s2 < 70711 / 25000 := two_sqrt_two_hi
   have hA : 0 ≤ A := by dsimp only [A]; norm_num
   have ha : 0 < a := by dsimp only [a]; norm_num
   have hab : a < s2 := by dsimp only [a]; linarith only [hs2_lo]
-  -- Point evaluation 1: G(4/5) < 0
+  have hm : m ∈ Ioo a s2 := ⟨by dsimp only [m, a]; norm_num, by dsimp only [m]; linarith only [hs2_lo]⟩
+  have hconc : 1 / a ^ 2 ≤ 4 * A / (s2 - a) := by
+    rw [div_le_div_iff₀ (by dsimp only [a]; norm_num) (sub_pos.mpr hab)]
+    dsimp only [A, a]; linarith only [hs2_hi]
   have hG_08 : singleIntervalPotential A a s2 (4 / 5) < 0 := by
     have hl1 : (-2233 / 10000 : ℝ) ≤ Real.log (4 / 5) :=
       log_ge_mul_two_pow 1 (by norm_num) (by simp only [logLo3, logLo3Poly]; norm_num)
@@ -1146,7 +1268,6 @@ lemma case2_potential {t : ℝ} (ht : 4 / 5 ≤ t) :
       exact antideriv_ge_of_log_le (by norm_num) hl3
     unfold singleIntervalPotential; dsimp only [A]
     nlinarith
-  -- Point evaluation 2: G(a) < 0
   have hG_a : singleIntervalPotential A a s2 a < 0 := by
     have hl1 : (8191 / 10000 : ℝ) ≤ Real.log a :=
       log_ge_div_two_pow 1 (by dsimp only [a]; norm_num)
@@ -1159,79 +1280,65 @@ lemma case2_potential {t : ℝ} (ht : 4 / 5 ≤ t) :
     unfold singleIntervalPotential; dsimp only [A]
     rw [hf0]
     nlinarith
-  -- Tangent bound on [a, s2] at m = 989 / 400
-  have hG_mid_interval : ∀ x ∈ Icc a s2, singleIntervalPotential A a s2 x < 0 := by
-    let m : ℝ := 989 / 400
-    have hm : m ∈ Ioo a s2 := ⟨by dsimp only [m, a]; norm_num, by dsimp only [m]; linarith⟩
-    have hconc : 1 / a ^ 2 ≤ 4 * A / (s2 - a) := by
-      rw [div_le_div_iff₀ (by dsimp only [a]; norm_num) (sub_pos.mpr hab)]
-      dsimp only [A, a]; linarith only [hs2_hi]
-    have hlm : (22627 / 25000 : ℝ) ≤ Real.log m :=
-      log_ge_div_two_pow 1 (by dsimp only [m]; norm_num)
-        (by dsimp only [m]; simp only [logLo3, logLo3Poly]; norm_num)
-    have hls2hi_lo : (-103311 / 100000 : ℝ) ≤ Real.log (17797 / 50000) :=
-      log_ge_mul_two_pow 2 (by norm_num) (by simp only [logLo3, logLo3Poly]; norm_num)
-    have hls2hi_hi : Real.log (17797 / 50000) ≤ -103269 / 100000 :=
-      log_le_mul_two_pow 2 (by norm_num) (by simp only [logHi3, logHi3Poly]; norm_num)
-    have hls2lo_lo : (-25829 / 25000 : ℝ) ≤ Real.log (4449 / 12500) :=
-      log_ge_mul_two_pow 2 (by norm_num) (by simp only [logLo3, logLo3Poly]; norm_num)
-    have hlma_lo : (-159227 / 100000 : ℝ) ≤ Real.log (407 / 2000) :=
-      log_ge_mul_two_pow 3 (by norm_num) (by simp only [logLo3, logLo3Poly]; norm_num)
-    have hlma_hi : Real.log (407 / 2000) ≤ -39791 / 25000 :=
-      log_le_mul_two_pow 3 (by norm_num) (by simp only [logHi3, logHi3Poly]; norm_num)
-    have hGm_ub : singleIntervalPotential A a s2 m ≤ -46 / 100000 := by
-      have hf1' : antideriv (s2 - m) ≤ (17797 / 50000) * (1 - (-103311 / 100000)) :=
-        antideriv_le_of_Icc (by dsimp only [m]; linarith) (by dsimp only [m]; linarith)
-          (by norm_num) hls2hi_lo
-      have hf2' : -(407 / 2000 : ℝ) + (407 / 2000) * (-159227 / 100000) ≤ antideriv (a - m) := by
-        rw [show a - m = -(407 / 2000 : ℝ) by dsimp only [a, m]; norm_num]
-        exact antideriv_neg_ge (by norm_num) hlma_lo
-      unfold singleIntervalPotential; dsimp only [A]
-      nlinarith
-    have hlog_am : Real.log (a - m) = Real.log (407 / 2000) := by
-      rw [show a - m = -(407 / 2000 : ℝ) by dsimp only [a, m]; norm_num, Real.log_neg_eq_log]
-    have hG'm_lo : (-67 / 100000 : ℝ) ≤ -1 / m + A * (Real.log (s2 - m) - Real.log (a - m)) := by
-      have h1 : Real.log (4449 / 12500) ≤ Real.log (s2 - m) :=
-        Real.log_le_log (by norm_num) (by dsimp only [m]; linarith)
-      rw [hlog_am]; dsimp only [A, m] at h1 ⊢; linarith
-    have hG'm_hi : -1 / m + A * (Real.log (s2 - m) - Real.log (a - m)) ≤ 13 / 100000 := by
-      have h1 : Real.log (s2 - m) ≤ Real.log (17797 / 50000) :=
-        Real.log_le_log (by dsimp only [m]; linarith) (by dsimp only [m]; linarith)
-      rw [hlog_am]; dsimp only [A, m] at h1 ⊢; linarith
-    intro x hx
-    exact neg_of_le_tangent_bounds ⟨hx.1, hx.2.trans hs2_hi.le⟩
-      (singleIntervalPotential_le_tangent_mid hA ha hab hconc hm hx)
-      hGm_ub (by norm_num) hG'm_lo hG'm_hi
-      (by dsimp only [a, m]; norm_num) (by dsimp only [m]; norm_num)
-  -- Combine all 3 regimes: [4/5, a], [a, s2], [s2, ∞)
+  have hlm : (22627 / 25000 : ℝ) ≤ Real.log m :=
+    log_ge_div_two_pow 1 (by dsimp only [m]; norm_num)
+      (by dsimp only [m]; simp only [logLo3, logLo3Poly]; norm_num)
+  have hls2hi_lo : (-103311 / 100000 : ℝ) ≤ Real.log (17797 / 50000) :=
+    log_ge_mul_two_pow 2 (by norm_num) (by simp only [logLo3, logLo3Poly]; norm_num)
+  have hls2hi_hi : Real.log (17797 / 50000) ≤ -103269 / 100000 :=
+    log_le_mul_two_pow 2 (by norm_num) (by simp only [logHi3, logHi3Poly]; norm_num)
+  have hls2lo_lo : (-25829 / 25000 : ℝ) ≤ Real.log (4449 / 12500) :=
+    log_ge_mul_two_pow 2 (by norm_num) (by simp only [logLo3, logLo3Poly]; norm_num)
+  have hlma_lo : (-159227 / 100000 : ℝ) ≤ Real.log (407 / 2000) :=
+    log_ge_mul_two_pow 3 (by norm_num) (by simp only [logLo3, logLo3Poly]; norm_num)
+  have hlma_hi : Real.log (407 / 2000) ≤ -39791 / 25000 :=
+    log_le_mul_two_pow 3 (by norm_num) (by simp only [logHi3, logHi3Poly]; norm_num)
+  have hGm_ub : singleIntervalPotential A a s2 m ≤ -46 / 100000 := by
+    have hmid := singleIntervalPotential_le_of_mid_bounds (b_hi := 70711 / 25000)
+      (lb := -103311 / 100000) (la := -159227 / 100000)
+      hA hm.1.le hm.2.le hs2_hi.le (by dsimp only [m]; norm_num) hlm
+      (by rw [show (70711 / 25000 : ℝ) - m = 17797 / 50000 by dsimp only [m]; norm_num]; exact hls2hi_lo)
+      (by rw [show m - a = 407 / 2000 by dsimp only [m, a]; norm_num]; exact hlma_lo)
+    dsimp only [A, a, m] at hmid ⊢
+    linarith only [hmid]
+  have hlog_am : Real.log (a - m) = Real.log (407 / 2000) := by
+    rw [show a - m = -(407 / 2000 : ℝ) by dsimp only [a, m]; norm_num, Real.log_neg_eq_log]
+  have hG'm_lo : (-67 / 100000 : ℝ) ≤ -1 / m + A * (Real.log (s2 - m) - Real.log (a - m)) := by
+    have h1 : Real.log (4449 / 12500) ≤ Real.log (s2 - m) :=
+      Real.log_le_log (by norm_num) (by dsimp only [m]; linarith)
+    rw [hlog_am]; dsimp only [A, m] at h1 ⊢; linarith
+  have hG'm_hi : -1 / m + A * (Real.log (s2 - m) - Real.log (a - m)) ≤ 13 / 100000 := by
+    have h1 : Real.log (s2 - m) ≤ Real.log (17797 / 50000) :=
+      Real.log_le_log (by dsimp only [m]; linarith) (by dsimp only [m]; linarith)
+    rw [hlog_am]; dsimp only [A, m] at h1 ⊢; linarith
   change singleIntervalPotential A a s2 t < 0
-  rcases le_or_gt t a with hta | hat
-  · exact lt_of_le_of_lt
-      (singleIntervalPotential_le_max_left hA (by norm_num) hab ⟨ht, hta⟩) (max_lt hG_08 hG_a)
-  · rcases le_or_gt t s2 with hts | hst
-    · exact hG_mid_interval t ⟨hat.le, hts⟩
-    · exact lt_of_le_of_lt (singleIntervalPotential_le_right hA ha hab hst.le)
-        (hG_mid_interval s2 ⟨hab.le, le_rfl⟩)
+  exact singleIntervalPotential_neg_of_Ici_tangent (p := 4 / 5)
+    hA (by norm_num) ha hab hs2_hi.le hm hconc
+    hG_08 hG_a hGm_ub (by norm_num) hG'm_lo hG'm_hi
+    (by dsimp only [a, m]; norm_num) (by dsimp only [m]; norm_num) ht
 
 /-- Case 3 (`7 / 4 < t₀ < 9 / 5`, so `t ∈ [3 / 4, 14 / 5]`):
 `ν = δ₀ + (1/5)·1_{[33/20, 2√2]} dx + (11/50)·1_{[48/25, 2√2]} dx + (31/200) δ_{2√2}`. -/
-private noncomputable def case3G (x : ℝ) : ℝ :=
+noncomputable def case3G (x : ℝ) : ℝ :=
   -Real.log x
     + (1 / 5 : ℝ) * (antideriv (2 * Real.sqrt 2 - x) - antideriv (33 / 20 - x))
     + (11 / 50 : ℝ) * (antideriv (2 * Real.sqrt 2 - x) - antideriv (48 / 25 - x))
     + (31 / 200 : ℝ) * (-Real.log (2 * Real.sqrt 2 - x))
 
-private noncomputable def case3G' (x : ℝ) : ℝ :=
+/-- First derivative of `case3G` away from `{0, 33 / 20, 48 / 25, 2√2}`. -/
+noncomputable def case3G' (x : ℝ) : ℝ :=
   -1 / x + (31 / 200 : ℝ) / (2 * Real.sqrt 2 - x)
     + (1 / 5 : ℝ) * (Real.log (2 * Real.sqrt 2 - x) - Real.log (33 / 20 - x))
     + (11 / 50 : ℝ) * (Real.log (2 * Real.sqrt 2 - x) - Real.log (48 / 25 - x))
 
-private noncomputable def case3G'' (x : ℝ) : ℝ :=
+/-- Second derivative of `case3G` away from `{0, 33 / 20, 48 / 25, 2√2}`. -/
+noncomputable def case3G'' (x : ℝ) : ℝ :=
   1 / x ^ 2 + (31 / 200 : ℝ) / (2 * Real.sqrt 2 - x) ^ 2
     + (1 / 5 : ℝ) * (33 / 20 - 2 * Real.sqrt 2) / ((x - 2 * Real.sqrt 2) * (33 / 20 - x))
     + (11 / 50 : ℝ) * (48 / 25 - 2 * Real.sqrt 2) / ((x - 2 * Real.sqrt 2) * (48 / 25 - x))
 
-private lemma case3G_continuousOn : ContinuousOn case3G (Icc (3 / 4 : ℝ) (14 / 5)) := by
+/-- Continuity of `case3G` on `[3 / 4, 14 / 5]`. -/
+lemma case3G_continuousOn : ContinuousOn case3G (Icc (3 / 4 : ℝ) (14 / 5)) := by
   intro x hx
   have hx_ne : x ≠ 0 := by linarith [hx.1]
   have hxs_ne : 2 * Real.sqrt 2 - x ≠ 0 := by linarith [hx.2, two_sqrt_two_lo]
@@ -1247,7 +1354,8 @@ private lemma case3G_continuousOn : ContinuousOn case3G (Icc (3 / 4 : ℝ) (14 /
   exact (((h1.add (continuousAt_const.mul (h2.sub h3))).add
     (continuousAt_const.mul (h2.sub h4))).add (continuousAt_const.mul h5)).continuousWithinAt
 
-private lemma case3G_hasDerivAt {x : ℝ} (hx : 0 < x) (hxs : x < 2 * Real.sqrt 2)
+/-- First derivative identity `HasDerivAt case3G (case3G' x) x` away from singular points. -/
+lemma case3G_hasDerivAt {x : ℝ} (hx : 0 < x) (hxs : x < 2 * Real.sqrt 2)
     (hxa : x ≠ 33 / 20) (hxb : x ≠ 48 / 25) : HasDerivAt case3G (case3G' x) x := by
   have h1 : HasDerivAt (fun y => -Real.log y) (-1 / x) x := by
     rw [show (-1 : ℝ) / x = -x⁻¹ by ring]
@@ -1286,7 +1394,8 @@ lemma partial_frac_sub {c a b : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) :
     rw [mul_comm a b]; exact mul_div_mul_right c b ha
   rw [h1, h2]; ring
 
-private lemma case3G'_hasDerivAt {x : ℝ} (hx : 0 < x) (hxs : x < 2 * Real.sqrt 2)
+/-- Second derivative identity `HasDerivAt case3G' (case3G'' x) x` away from singular points. -/
+lemma case3G'_hasDerivAt {x : ℝ} (hx : 0 < x) (hxs : x < 2 * Real.sqrt 2)
     (hxa : x ≠ 33 / 20) (hxb : x ≠ 48 / 25) : HasDerivAt case3G' (case3G'' x) x := by
   have h1 : HasDerivAt (fun y => -1 / y) (1 / x ^ 2) x := by
     rw [show (1 : ℝ) / x ^ 2 = -(-1) / x ^ 2 by ring]
@@ -1313,7 +1422,8 @@ private lemma case3G'_hasDerivAt {x : ℝ} (hx : 0 < x) (hxs : x < 2 * Real.sqrt
     rw [partial_frac_deriv hsx hax, partial_frac_deriv hsx hbx]]
   exact ((h1.add h2).add ((h3.sub h4).const_mul (1 / 5))).add ((h3.sub h5).const_mul (11 / 50))
 
-private lemma case3G_val_lo : case3G (3 / 4) < 0 := by
+/-- Endpoint evaluation `case3G (3 / 4) < 0`. -/
+lemma case3G_val_lo : case3G (3 / 4) < 0 := by
   have hs2_lo := two_sqrt_two_lo
   have hl1 : (-1439 / 5000 : ℝ) ≤ Real.log (3 / 4) :=
     log_ge_mul_two_pow 1 (by norm_num) (by simp only [logLo3, logLo3Poly]; norm_num)
@@ -1337,7 +1447,8 @@ private lemma case3G_val_lo : case3G (3 / 4) < 0 := by
   unfold case3G
   linarith
 
-private lemma case3G_val_a : case3G (33 / 20) < 0 := by
+/-- Breakpoint evaluation `case3G (33 / 20) < 0`. -/
+lemma case3G_val_a : case3G (33 / 20) < 0 := by
   have hs2_lo := two_sqrt_two_lo
   have hl1 : (5007 / 10000 : ℝ) ≤ Real.log (33 / 20) :=
     log_ge_div_two_pow 0 (by norm_num) (by simp only [logLo3, logLo3Poly]; norm_num)
@@ -1359,7 +1470,8 @@ private lemma case3G_val_a : case3G (33 / 20) < 0 := by
   rw [hf0]
   linarith
 
-private lemma case3G_val_b : case3G (48 / 25) < 0 := by
+/-- Breakpoint evaluation `case3G (48 / 25) < 0`. -/
+lemma case3G_val_b : case3G (48 / 25) < 0 := by
   have hs2_lo := two_sqrt_two_lo
   have hs2_hi := two_sqrt_two_hi
   have hl1 : (3261 / 5000 : ℝ) ≤ Real.log (48 / 25) :=
@@ -1385,7 +1497,8 @@ private lemma case3G_val_b : case3G (48 / 25) < 0 := by
   rw [hf0]
   linarith
 
-private lemma case3G_val_hi : case3G (14 / 5) < 0 := by
+/-- Endpoint evaluation `case3G (14 / 5) < 0`. -/
+lemma case3G_val_hi : case3G (14 / 5) < 0 := by
   have hs2_lo := two_sqrt_two_lo
   have hs2_hi := two_sqrt_two_hi
   have hl1 : (5147 / 5000 : ℝ) ≤ Real.log (14 / 5) :=
@@ -1414,7 +1527,8 @@ private lemma case3G_val_hi : case3G (14 / 5) < 0 := by
   unfold case3G
   linarith
 
-private lemma case3G''_nonpos_b_24 {y : ℝ} (hy : y ∈ Ioo (48 / 25 : ℝ) (12 / 5)) :
+/-- Concavity of `case3G` on `(48 / 25, 12 / 5)`. -/
+lemma case3G''_nonpos_b_24 {y : ℝ} (hy : y ∈ Ioo (48 / 25 : ℝ) (12 / 5)) :
     case3G'' y ≤ 0 := by
   have hs2_lo := two_sqrt_two_lo
   have hs2_hi := two_sqrt_two_hi
@@ -1449,7 +1563,8 @@ private lemma case3G''_nonpos_b_24 {y : ℝ} (hy : y ∈ Ioo (48 / 25 : ℝ) (12
       4 * (11 / 50 : ℝ) / (70711 / 25000 - 48 / 25) := by norm_num
   linarith only [h1, h2, h3, h4, h3', h4', hnum]
 
-private lemma case3G_neg_b_24 {x : ℝ} (hx : x ∈ Icc (48 / 25 : ℝ) (12 / 5)) : case3G x < 0 := by
+/-- Negativity of `case3G` on `[48 / 25, 12 / 5]` via the concave tangent at `11 / 5`. -/
+lemma case3G_neg_b_24 {x : ℝ} (hx : x ∈ Icc (48 / 25 : ℝ) (12 / 5)) : case3G x < 0 := by
   have hs2_lo := two_sqrt_two_lo
   have hs2_hi := two_sqrt_two_hi
   have hm : (11 / 5 : ℝ) ∈ Ioo (48 / 25 : ℝ) (12 / 5) := ⟨by norm_num, by norm_num⟩
@@ -1514,7 +1629,8 @@ private lemma case3G_neg_b_24 {x : ℝ} (hx : x ∈ Icc (48 / 25 : ℝ) (12 / 5)
   exact neg_of_le_tangent_bounds hx htx hGm_ub (by norm_num) hG'm_lo hG'm_hi
     (by norm_num) (by norm_num)
 
-private lemma case3G_anti_24_25 {x : ℝ} (hx : x ∈ Icc (12 / 5 : ℝ) (5 / 2)) :
+/-- Antitonicity of `case3G` on `[12 / 5, 5 / 2]`. -/
+lemma case3G_anti_24_25 {x : ℝ} (hx : x ∈ Icc (12 / 5 : ℝ) (5 / 2)) :
     case3G x ≤ case3G (12 / 5) := by
   have hs2_lo := two_sqrt_two_lo
   have hs2_hi := two_sqrt_two_hi
@@ -1552,7 +1668,8 @@ private lemma case3G_anti_24_25 {x : ℝ} (hx : x ∈ Icc (12 / 5 : ℝ) (5 / 2)
     exact (Real.log_le_log (div_pos hsy hyb) hrat).trans hlb
   linarith only [hy1, hy2, hy3, hy4]
 
-private lemma case3G_anti_25_258 {x : ℝ} (hx : x ∈ Icc (5 / 2 : ℝ) (129 / 50)) :
+/-- Antitonicity of `case3G` on `[5 / 2, 129 / 50]`. -/
+lemma case3G_anti_25_258 {x : ℝ} (hx : x ∈ Icc (5 / 2 : ℝ) (129 / 50)) :
     case3G x ≤ case3G (5 / 2) := by
   have hs2_lo := two_sqrt_two_lo
   have hs2_hi := two_sqrt_two_hi
@@ -1590,7 +1707,8 @@ private lemma case3G_anti_25_258 {x : ℝ} (hx : x ∈ Icc (5 / 2 : ℝ) (129 / 
     exact (Real.log_le_log (div_pos hsy hyb) hrat).trans hlb
   linarith only [hy1, hy2, hy3, hy4]
 
-private lemma case3G_neg_lo_a {t : ℝ} (ht_lo : 3 / 4 ≤ t) (hta : t ≤ 33 / 20) : case3G t < 0 := by
+/-- Negativity of `case3G` on `[3 / 4, 33 / 20]` by convexity. -/
+lemma case3G_neg_lo_a {t : ℝ} (ht_lo : 3 / 4 ≤ t) (hta : t ≤ 33 / 20) : case3G t < 0 := by
   have hs2_lo := two_sqrt_two_lo
   have hle := le_max_of_hasDerivAt_second_nonneg
     (case3G_continuousOn.mono (fun y hy => ⟨hy.1, by linarith [hy.2]⟩))
@@ -1614,7 +1732,8 @@ private lemma case3G_neg_lo_a {t : ℝ} (ht_lo : 3 / 4 ≤ t) (hta : t ≤ 33 / 
     ⟨ht_lo, hta⟩
   exact lt_of_le_of_lt hle (max_lt case3G_val_lo case3G_val_a)
 
-private lemma case3G_neg_a_b {t : ℝ} (hat : 33 / 20 < t) (htb : t ≤ 48 / 25) : case3G t < 0 := by
+/-- Negativity of `case3G` on `(33 / 20, 48 / 25]` by monotonicity. -/
+lemma case3G_neg_a_b {t : ℝ} (hat : 33 / 20 < t) (htb : t ≤ 48 / 25) : case3G t < 0 := by
   have hs2_lo := two_sqrt_two_lo
   have hs2_hi := two_sqrt_two_hi
   have hlab : (12131 / 10000 : ℝ) ≤ Real.log (45421 / 13500) :=
@@ -1649,7 +1768,8 @@ private lemma case3G_neg_a_b {t : ℝ} (hat : 33 / 20 < t) (htb : t ≤ 48 / 25)
       linarith only [h1, h2, h3, h4])
   exact lt_of_le_of_lt hle case3G_val_b
 
-private lemma case3G_neg_258_hi {t : ℝ} (h258t : 129 / 50 < t) (ht_hi : t ≤ 14 / 5) :
+/-- Negativity of `case3G` on `(129 / 50, 14 / 5]` by convexity. -/
+lemma case3G_neg_258_hi {t : ℝ} (h258t : 129 / 50 < t) (ht_hi : t ≤ 14 / 5) :
     case3G t < 0 := by
   have hs2_lo := two_sqrt_two_lo
   have hs2_hi := two_sqrt_two_hi
@@ -1897,6 +2017,68 @@ lemma sum_integral_neg_log_abs_sub_nonneg {n : ℕ} {Φ : ℝ → ℝ} {r : Fin 
   rw [hsum_eq]
   exact neg_nonneg.mpr (Real.log_nonpos hprod_pos.le hprod_le)
 
+/-- If `r : Fin n → ℝ` has strictly positive entries with `∏ i, |r i| < 1`, then
+`0 < ∑ i, (-Real.log (r i))`. -/
+lemma sum_neg_log_pos_of_prod_abs_lt_one {n : ℕ} {r : Fin n → ℝ}
+    (hr_pos : ∀ i, 0 < r i) (h0 : (∏ i : Fin n, |r i|) < 1) :
+    0 < ∑ i : Fin n, (-Real.log (r i)) := by
+  have hsum_eq : (∑ i : Fin n, -Real.log (r i)) = -Real.log (∏ i : Fin n, |r i|) := by
+    rw [Real.log_prod (fun i _ => (abs_pos.mpr (hr_pos i).ne').ne'), ← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun i _ => by rw [abs_of_pos (hr_pos i)]
+  rw [hsum_eq]
+  have hprod_pos : 0 < ∏ i : Fin n, |r i| :=
+    Finset.prod_pos fun i _ => abs_pos.mpr (hr_pos i).ne'
+  exact neg_pos.mpr (Real.log_neg hprod_pos h0)
+
+/-- If `y ≠ r i` for all `i : Fin n` and `∏ i, |y - r i| ≤ 1`, then
+`0 ≤ ∑ i, (-Real.log |y - r i|)`. -/
+lemma sum_neg_log_abs_sub_nonneg_of_prod_le_one {n : ℕ} {r : Fin n → ℝ} {y : ℝ}
+    (hne : ∀ i, y ≠ r i) (hprod : (∏ i : Fin n, |y - r i|) ≤ 1) :
+    0 ≤ ∑ i : Fin n, (-Real.log |y - r i|) := by
+  have hsum_eq : (∑ i : Fin n, -Real.log |y - r i|) = -Real.log (∏ i : Fin n, |y - r i|) := by
+    rw [Real.log_prod (fun i _ => (abs_pos.mpr (sub_ne_zero.mpr (hne i))).ne'),
+      ← Finset.sum_neg_distrib]
+  rw [hsum_eq]
+  have hprod_pos : 0 < ∏ i : Fin n, |y - r i| :=
+    Finset.prod_pos fun i _ => abs_pos.mpr (sub_ne_zero.mpr (hne i))
+  exact neg_nonneg.mpr (Real.log_nonpos hprod_pos.le hprod)
+
+/-- Pointwise potential upper bound comparing the pushed-forward dual potential at a root `r`
+against the unmapped dual potential at `s₀` under a monotone map `Φ` with `0 < s₀ ≤ r` and
+distance contraction `|s₀ - s| ≤ |r - Φ s|`. -/
+lemma single_root_dual_potential_le {Φ : ℝ → ℝ} {r s₀ A B C a b d : ℝ}
+    (hΦ_mono : Monotone Φ) (hs0_pos : 0 < s₀) (hs0_le : s₀ ≤ r)
+    (hdist : ∀ s : ℝ, |s₀ - s| ≤ |r - Φ s|)
+    (hA : 0 ≤ A) (hB : 0 ≤ B) (hC : 0 ≤ C)
+    (ha_hi : a ≤ d) (hb_hi : b ≤ d)
+    (hC_sep : C = 0 ∨ s₀ < d) :
+    -Real.log r
+      + A * (∫ s in a..d, (-Real.log |r - Φ s|))
+      + B * (∫ s in b..d, (-Real.log |r - Φ s|))
+      + C * (-Real.log |Φ d - r|) ≤
+    -Real.log s₀
+      + A * (antideriv (d - s₀) - antideriv (a - s₀))
+      + B * (antideriv (d - s₀) - antideriv (b - s₀))
+      + C * (-Real.log (d - s₀)) := by
+  have h0_le : -Real.log r ≤ -Real.log s₀ :=
+    neg_le_neg (Real.log_le_log hs0_pos hs0_le)
+  have hA_le : A * (∫ s in a..d, (-Real.log |r - Φ s|)) ≤
+      A * (antideriv (d - s₀) - antideriv (a - s₀)) :=
+    mul_le_mul_of_nonneg_left (integral_neg_log_abs_sub_monotone_le hΦ_mono ha_hi hdist) hA
+  have hB_le : B * (∫ s in b..d, (-Real.log |r - Φ s|)) ≤
+      B * (antideriv (d - s₀) - antideriv (b - s₀)) :=
+    mul_le_mul_of_nonneg_left (integral_neg_log_abs_sub_monotone_le hΦ_mono hb_hi hdist) hB
+  have hC_le : C * (-Real.log |Φ d - r|) ≤ C * (-Real.log (d - s₀)) := by
+    rcases hC_sep with rfl | hsep
+    · simp
+    · have hds0 : 0 < d - s₀ := sub_pos.mpr hsep
+      have hdist_d : d - s₀ ≤ |Φ d - r| := by
+        have h := hdist d
+        rw [abs_of_neg (by linarith : s₀ - d < 0), abs_sub_comm] at h
+        linarith
+      exact mul_le_mul_of_nonneg_left (neg_le_neg (Real.log_le_log hds0 hdist_d)) hC
+  linarith only [h0_le, hA_le, hB_le, hC_le]
+
 /-- Master finite-root duality contradiction for any test measure
 `ν = δ₀ + A·1_{[a, 2√2]} dx + B·1_{[b, 2√2]} dx + C·δ_{2√2}`. -/
 lemma duality_contradiction
@@ -1928,7 +2110,6 @@ lemma duality_contradiction
   have hΦ_mono : Monotone Φ := hΦ_smono.monotone
   have hΦ_ge : ∀ s : ℝ, c ≤ s → s ≤ Φ s := fun s hs => by
     have := hΦ_exp c s hs; rw [hΦ_c] at this; linarith
-  -- Key preimage point s₀(i) := sSup {s | Φ s ≤ r i}
   let s₀ : Fin n → ℝ := fun i => sSup {s : ℝ | Φ s ≤ r i}
   have hs₀_props : ∀ i, c ≤ s₀ i ∧ s₀ i ≤ r i ∧ ∀ s : ℝ, |s₀ i - s| ≤ |r i - Φ s| :=
     fun i => expansive_sSup_preimage_le_and_dist hΦ_exp hΦ_c (hr i).1
@@ -1944,38 +2125,17 @@ lemma duality_contradiction
     sum_integral_neg_log_abs_sub_nonneg hΦ_smono hb_hi
       (fun i => intervalIntegrable_neg_log_abs_sub_monotone hΦ_mono hb_hi (hs₀_dist i))
       (fun s hs => hΦ_F s ⟨hb_lo.trans_le hs.1, hs.2⟩)
-  have hA_ub : ∀ i, ∫ s in a..d, (-Real.log |r i - Φ s|) ≤ antideriv (d - s₀ i) - antideriv (a - s₀ i) :=
-    fun i => integral_neg_log_abs_sub_monotone_le hΦ_mono ha_hi (hs₀_dist i)
-  have hB_ub : ∀ i, ∫ s in b..d, (-Real.log |r i - Φ s|) ≤ antideriv (d - s₀ i) - antideriv (b - s₀ i) :=
-    fun i => integral_neg_log_abs_sub_monotone_le hΦ_mono hb_hi (hs₀_dist i)
-  -- Term 0 is strictly positive
-  have hTerm0_pos : 0 < ∑ i : Fin n, (-Real.log (r i)) := by
-    have hri_pos : ∀ i : Fin n, 0 < r i := fun i => hc_pos.trans_le (hr i).1
-    have hsum_eq : (∑ i : Fin n, -Real.log (r i)) = -Real.log (∏ i : Fin n, |r i|) := by
-      rw [Real.log_prod (fun i _ => (abs_pos.mpr (hri_pos i).ne').ne'), ← Finset.sum_neg_distrib]
-      exact Finset.sum_congr rfl fun i _ => by rw [abs_of_pos (hri_pos i)]
-    rw [hsum_eq]
-    have hprod_pos : 0 < ∏ i : Fin n, |r i| :=
-      Finset.prod_pos fun i _ => abs_pos.mpr (hri_pos i).ne'
-    exact neg_pos.mpr (Real.log_neg hprod_pos h0)
-  -- Term C is nonnegative
+  have hTerm0_pos : 0 < ∑ i : Fin n, (-Real.log (r i)) :=
+    sum_neg_log_pos_of_prod_abs_lt_one (fun i => hc_pos.trans_le (hr i).1) h0
   have hTermC_nonneg : 0 ≤ C * ∑ i : Fin n, (-Real.log |Φ d - r i|) := by
     rcases hC_sep with rfl | hsep
     · simp
-    · have hpos_each : ∀ i : Fin n, 0 < Φ d - r i := fun i => by
-        have h1 : r i ≤ t₀ + 1 := (hr i).2
-        have h2 : d ≤ Φ d := hΦ_ge d hcd.le
-        linarith
-      have hsum_eq : (∑ i : Fin n, -Real.log |Φ d - r i|) =
-          -Real.log (∏ i : Fin n, |Φ d - r i|) := by
-        rw [Real.log_prod (fun i _ => (abs_pos.mpr (hpos_each i).ne').ne'),
-          ← Finset.sum_neg_distrib]
-      rw [hsum_eq]
-      have hprod_pos : 0 < ∏ i : Fin n, |Φ d - r i| :=
-        Finset.prod_pos fun i _ => abs_pos.mpr (hpos_each i).ne'
-      have hprod_le : (∏ i : Fin n, |Φ d - r i|) ≤ 1 := hΦ_F d ⟨hcd, le_rfl⟩
-      exact mul_nonneg hC (neg_nonneg.mpr (Real.log_nonpos hprod_pos.le hprod_le))
-  -- Total dual sum is strictly positive
+    · exact mul_nonneg hC (sum_neg_log_abs_sub_nonneg_of_prod_le_one
+        (fun i => (by
+          have h1 : r i ≤ t₀ + 1 := (hr i).2
+          have h2 : 2 * Real.sqrt 2 ≤ Φ d := hΦ_ge d hcd.le
+          linarith : r i < Φ d).ne')
+        (hΦ_F d ⟨hcd, le_rfl⟩))
   let term : Fin n → ℝ := fun i =>
     -Real.log (r i)
       + A * (∫ s in a..d, (-Real.log |r i - Φ s|))
@@ -1993,30 +2153,12 @@ lemma duality_contradiction
     have h1 : 0 ≤ A * ∑ i : Fin n, ∫ s in a..d, (-Real.log |r i - Φ s|) := mul_nonneg hA hA_nonneg
     have h2 : 0 ≤ B * ∑ i : Fin n, ∫ s in b..d, (-Real.log |r i - Φ s|) := mul_nonneg hB hB_nonneg
     linarith
-  -- Yet each term i is strictly negative!
-  have hEach_neg : ∀ i : Fin n, term i < 0 := by
-    intro i
-    have hs0_pos : 0 < s₀ i := hc_pos.trans_le (hs₀_mem i).1
-    have h0_le : -Real.log (r i) ≤ -Real.log (s₀ i) :=
-      neg_le_neg (Real.log_le_log hs0_pos (hs₀_le_r i))
-    have hA_le : A * (∫ s in a..d, (-Real.log |r i - Φ s|)) ≤
-        A * (antideriv (d - s₀ i) - antideriv (a - s₀ i)) :=
-      mul_le_mul_of_nonneg_left (hA_ub i) hA
-    have hB_le : B * (∫ s in b..d, (-Real.log |r i - Φ s|)) ≤
-        B * (antideriv (d - s₀ i) - antideriv (b - s₀ i)) :=
-      mul_le_mul_of_nonneg_left (hB_ub i) hB
-    have hC_le : C * (-Real.log |Φ d - r i|) ≤ C * (-Real.log (d - s₀ i)) := by
-      rcases hC_sep with rfl | hsep
-      · simp
-      · have hds0 : 0 < d - s₀ i := by linarith [(hs₀_mem i).2]
-        have hdist : d - s₀ i ≤ |Φ d - r i| := by
-          have := hs₀_dist i d
-          rw [abs_of_neg (by linarith : s₀ i - d < 0), abs_sub_comm] at this
-          linarith
-        exact mul_le_mul_of_nonneg_left (neg_le_neg (Real.log_le_log hds0 hdist)) hC
-    have hlt := hpot (s₀ i) (hs₀_mem i)
-    dsimp only [term]
-    linarith
+  have hEach_neg : ∀ i : Fin n, term i < 0 := fun i =>
+    lt_of_le_of_lt
+      (single_root_dual_potential_le hΦ_mono (hc_pos.trans_le (hs₀_mem i).1)
+        (hs₀_le_r i) (hs₀_dist i) hA hB hC ha_hi hb_hi
+        (hC_sep.imp_right fun hsep => lt_of_le_of_lt (hs₀_mem i).2 hsep))
+      (hpot (s₀ i) (hs₀_mem i))
   have hTotal_neg : ∑ i : Fin n, term i < 0 := by
     have hne : (Finset.univ : Finset (Fin n)).Nonempty :=
       ⟨⟨0, hn⟩, Finset.mem_univ _⟩
@@ -2229,6 +2371,81 @@ lemma exists_expansive_linear_extension {φ : ℝ → ℝ} {c d : ℝ}
       simp only [not_lt.mpr h1, ↓reduceIte, not_le.mpr h1d, h2, h2d]
       linarith
 
+/-- Tail Lebesgue volume lower bound: if `0 ≤ c ≤ d` and `ENNReal.ofReal d < volume (E ∩ [0, ∞))`,
+then `ENNReal.ofReal (d - c) < volume (E ∩ [c, ∞))`. -/
+lemma volume_inter_Ici_sub_gt {E : Set ℝ} {c d : ℝ} (hc : 0 ≤ c) (hcd : c ≤ d)
+    (hvol : ENNReal.ofReal d < volume (E ∩ Ici 0)) :
+    ENNReal.ofReal (d - c) < volume (E ∩ Ici c) := by
+  have hsub : E ∩ Ici 0 ⊆ (E ∩ Ico 0 c) ∪ (E ∩ Ici c) := by
+    intro x ⟨hxE, hx0⟩
+    rcases lt_or_ge x c with hxc | hcx
+    · exact Or.inl ⟨hxE, hx0, hxc⟩
+    · exact Or.inr ⟨hxE, hcx⟩
+  have h1 : volume (E ∩ Ici 0) ≤ ENNReal.ofReal c + volume (E ∩ Ici c) := by
+    calc volume (E ∩ Ici 0)
+        ≤ volume ((E ∩ Ico 0 c) ∪ (E ∩ Ici c)) := measure_mono hsub
+      _ ≤ volume (E ∩ Ico 0 c) + volume (E ∩ Ici c) := measure_union_le _ _
+      _ ≤ volume (Ico (0 : ℝ) c) + volume (E ∩ Ici c) :=
+        add_le_add (measure_mono inter_subset_right) le_rfl
+      _ = ENNReal.ofReal c + volume (E ∩ Ici c) := by rw [Real.volume_Ico, sub_zero]
+  have hd_split : ENNReal.ofReal d = ENNReal.ofReal c + ENNReal.ofReal (d - c) := by
+    rw [← ENNReal.ofReal_add hc (sub_nonneg.mpr hcd), add_sub_cancel]
+  have hlt : ENNReal.ofReal c + ENNReal.ofReal (d - c) <
+      ENNReal.ofReal c + volume (E ∩ Ici c) := by
+    calc ENNReal.ofReal c + ENNReal.ofReal (d - c)
+        = ENNReal.ofReal d := hd_split.symm
+      _ < volume (E ∩ Ici 0) := hvol
+      _ ≤ ENNReal.ofReal c + volume (E ∩ Ici c) := h1
+  exact (ENNReal.add_lt_add_iff_left ENNReal.ofReal_ne_top).mp hlt
+
+/-- If every element of `E` is at most `M` and `ENNReal.ofReal (d - c) < volume (E ∩ [c, ∞))`
+with `c ≤ d`, then `d - c < (volume (E ∩ (c, M])).toReal`. -/
+lemma toReal_volume_inter_Ioc_gt_of_upper {E : Set ℝ} {c d M : ℝ}
+    (hcd : c ≤ d) (hE_ub : ∀ x ∈ E, x ≤ M)
+    (hvol_c : ENNReal.ofReal (d - c) < volume (E ∩ Ici c)) :
+    d - c < (volume (E ∩ Ioc c M)).toReal := by
+  have hfin : volume (E ∩ Ioc c M) ≠ ⊤ :=
+    ne_top_of_le_ne_top (by rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top)
+      (measure_mono inter_subset_right)
+  have hsub : E ∩ Ici c ⊆ (E ∩ Ioc c M) ∪ {c} := by
+    intro x ⟨hxE, hxc⟩
+    rcases eq_or_lt_of_le hxc with heq | hlt
+    · exact Or.inr heq.symm
+    · exact Or.inl ⟨hxE, hlt, hE_ub x hxE⟩
+  have hle : volume (E ∩ Ici c) ≤ volume (E ∩ Ioc c M) := by
+    calc volume (E ∩ Ici c)
+        ≤ volume ((E ∩ Ioc c M) ∪ {c}) := measure_mono hsub
+      _ ≤ volume (E ∩ Ioc c M) + volume ({c} : Set ℝ) := measure_union_le _ _
+      _ = volume (E ∩ Ioc c M) := by simp
+  have hlt : ENNReal.ofReal (d - c) < volume (E ∩ Ioc c M) := lt_of_lt_of_le hvol_c hle
+  have hto := (ENNReal.toReal_lt_toReal ENNReal.ofReal_ne_top hfin).mpr hlt
+  rwa [ENNReal.toReal_ofReal (sub_nonneg.mpr hcd)] at hto
+
+/-- Existence of a globally 1-expansive rearrangement map `Φ : ℝ → ℝ` fixing `c` and mapping
+`(c, d]` into the closed sublevel set `{x | P x ≤ 1}`, for any continuous `P : ℝ → ℝ` whose
+strict sublevel set `E = {x | P x < 1}` is bounded above by `M ≥ c` and satisfies
+`ENNReal.ofReal (d - c) < volume (E ∩ [c, ∞))`. -/
+lemma exists_expansive_sublevel_rearrangement {P : ℝ → ℝ} {c d M : ℝ}
+    (hP_cont : Continuous P) (hcd : c < d)
+    (hE_ub : ∀ x, P x < 1 → x ≤ M) (hcM : c ≤ M)
+    (hvol_c : ENNReal.ofReal (d - c) < volume ({x : ℝ | P x < 1} ∩ Ici c)) :
+    ∃ Φ : ℝ → ℝ, Φ c = c ∧
+      (∀ s₁ s₂, s₁ ≤ s₂ → s₂ - s₁ ≤ Φ s₂ - Φ s₁) ∧
+      (∀ s ∈ Ioc c d, P (Φ s) ≤ 1) := by
+  let E : Set ℝ := {x : ℝ | P x < 1}
+  let g : ℝ → ℝ := fun y => (volume (E ∩ Ioc c y)).toReal
+  have hgc : g c = 0 := by simp [g]
+  have hg_top : d - c < g M := toReal_volume_inter_Ioc_gt_of_upper hcd.le hE_ub hvol_c
+  have hg_lip : ∀ y₁ y₂, c ≤ y₁ → y₁ ≤ y₂ → g y₂ - g y₁ ≤ y₂ - y₁ :=
+    fun _ _ _ hy₁₂ => volume_inter_Ioc_toReal_sub_le E hy₁₂
+  obtain ⟨hφ_ge_c, hφ_g, hφ_c, hφ_exp⟩ :=
+    genInv_of_oneLipschitz_props hcd hcM hgc hg_top hg_lip
+  have hφ_F : ∀ s ∈ Ioc c d, P (genInv g c s) ≤ 1 := fun s hs =>
+    sublevel_continuous_le_one_at_genInv hP_cont hs.1
+      (hφ_ge_c s ⟨hs.1.le, hs.2⟩) (hφ_g s ⟨hs.1.le, hs.2⟩)
+  obtain ⟨Φ, hΦ_c, hΦ_on, hΦ_exp⟩ := exists_expansive_linear_extension hcd.le hφ_c hφ_exp
+  exact ⟨Φ, hΦ_c, hΦ_exp, fun s hs => by rw [hΦ_on s ⟨hs.1.le, hs.2⟩]; exact hφ_F s hs⟩
+
 /-- Normalized root contradiction: if `r : Fin n → ℝ` (`n > 0`) lies in `[t₀ - 1, t₀ + 1]`
 with `t₀ > √2`, `∏ |r_i| < 1`, and `volume ({x | ∏ |x - r_i| < 1} ∩ [0, ∞)) > 2√2`,
 then we reach a contradiction. -/
@@ -2240,11 +2457,9 @@ lemma normalized_roots_contradiction
     (hvol : ENNReal.ofReal (2 * Real.sqrt 2) <
       volume ({x : ℝ | (∏ i : Fin n, |x - r i|) < 1} ∩ Ici 0)) :
     False := by
-  let E : Set ℝ := {x : ℝ | (∏ i : Fin n, |x - r i|) < 1}
   let P : ℝ → ℝ := fun x => ∏ i : Fin n, |x - r i|
   let c : ℝ := t₀ - 1
   let d : ℝ := 2 * Real.sqrt 2
-  -- First, 0 ∈ E forces t₀ < 2
   have ht₀_hi : t₀ < 2 := by
     by_contra hge
     push Not at hge
@@ -2254,64 +2469,14 @@ lemma normalized_roots_contradiction
     linarith
   have hc_pos : 0 < c := by dsimp only [c]; linarith [sqrt_two_lo]
   have hcd : c < d := by dsimp only [c, d]; linarith [two_sqrt_two_lo]
-  have hE_ub : ∀ x ∈ E, x < t₀ + 2 := fun x hx => by
-    have h := (sublevel_prod_abs_sub_subset_Ioo hr hx).2; linarith
-  -- volume (E ∩ Ici c) > ENNReal.ofReal (d - c)
-  have hvol_c : ENNReal.ofReal (d - c) < volume (E ∩ Ici c) := by
-    have hsub : E ∩ Ici 0 ⊆ (E ∩ Ico 0 c) ∪ (E ∩ Ici c) := by
-      intro x ⟨hxE, hx0⟩
-      rcases lt_or_ge x c with hxc | hcx
-      · exact Or.inl ⟨hxE, hx0, hxc⟩
-      · exact Or.inr ⟨hxE, hcx⟩
-    have h1 : volume (E ∩ Ici 0) ≤ ENNReal.ofReal c + volume (E ∩ Ici c) := by
-      calc volume (E ∩ Ici 0)
-          ≤ volume ((E ∩ Ico 0 c) ∪ (E ∩ Ici c)) := measure_mono hsub
-        _ ≤ volume (E ∩ Ico 0 c) + volume (E ∩ Ici c) := measure_union_le _ _
-        _ ≤ volume (Ico (0 : ℝ) c) + volume (E ∩ Ici c) :=
-          add_le_add (measure_mono inter_subset_right) le_rfl
-        _ = ENNReal.ofReal c + volume (E ∩ Ici c) := by rw [Real.volume_Ico, sub_zero]
-    have hd_split : ENNReal.ofReal d = ENNReal.ofReal c + ENNReal.ofReal (d - c) := by
-      rw [← ENNReal.ofReal_add hc_pos.le (sub_nonneg.mpr hcd.le), add_sub_cancel]
-    have hlt : ENNReal.ofReal c + ENNReal.ofReal (d - c) <
-        ENNReal.ofReal c + volume (E ∩ Ici c) := by
-      calc ENNReal.ofReal c + ENNReal.ofReal (d - c)
-          = ENNReal.ofReal d := hd_split.symm
-        _ < volume (E ∩ Ici 0) := hvol
-        _ ≤ ENNReal.ofReal c + volume (E ∩ Ici c) := h1
-    exact (ENNReal.add_lt_add_iff_left ENNReal.ofReal_ne_top).mp hlt
-  -- Cumulative measure g(y) := (volume (E ∩ Ioc c y)).toReal
-  let g : ℝ → ℝ := fun y => (volume (E ∩ Ioc c y)).toReal
-  have hfin : volume (E ∩ Ioc c (t₀ + 2)) ≠ ⊤ :=
-    ne_top_of_le_ne_top (by rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top)
-      (measure_mono inter_subset_right)
-  have hgc : g c = 0 := by simp [g]
-  have hg_top : d - c < g (t₀ + 2) := by
-    have hsub : E ∩ Ici c ⊆ (E ∩ Ioc c (t₀ + 2)) ∪ {c} := by
-      intro x ⟨hxE, hxc⟩
-      rcases eq_or_lt_of_le hxc with heq | hlt
-      · exact Or.inr heq.symm
-      · exact Or.inl ⟨hxE, hlt, (hE_ub x hxE).le⟩
-    have hle : volume (E ∩ Ici c) ≤ volume (E ∩ Ioc c (t₀ + 2)) := by
-      calc volume (E ∩ Ici c)
-          ≤ volume ((E ∩ Ioc c (t₀ + 2)) ∪ {c}) := measure_mono hsub
-        _ ≤ volume (E ∩ Ioc c (t₀ + 2)) + volume ({c} : Set ℝ) := measure_union_le _ _
-        _ = volume (E ∩ Ioc c (t₀ + 2)) := by simp
-    have hlt : ENNReal.ofReal (d - c) < volume (E ∩ Ioc c (t₀ + 2)) := lt_of_lt_of_le hvol_c hle
-    have := (ENNReal.toReal_lt_toReal ENNReal.ofReal_ne_top hfin).mpr hlt
-    rwa [ENNReal.toReal_ofReal (sub_nonneg.mpr hcd.le)] at this
-  have hg_lip : ∀ y₁ y₂, c ≤ y₁ → y₁ ≤ y₂ → g y₂ - g y₁ ≤ y₂ - y₁ :=
-    fun _ _ _ hy₁₂ => volume_inter_Ioc_toReal_sub_le E hy₁₂
-  obtain ⟨hφ_ge_c, hφ_g, hφ_c, hφ_exp⟩ :=
-    genInv_of_oneLipschitz_props hcd (by dsimp only [c]; linarith) hgc hg_top hg_lip
+  have hvol_c : ENNReal.ofReal (d - c) < volume ({x : ℝ | P x < 1} ∩ Ici c) :=
+    volume_inter_Ici_sub_gt hc_pos.le hcd.le hvol
   have hP_cont : Continuous P :=
     continuous_finsetProd _ fun i _ => (continuous_id.sub continuous_const).abs
-  have hφ_F : ∀ s ∈ Ioc c d, P (genInv g c s) ≤ 1 := fun s hs =>
-    sublevel_continuous_le_one_at_genInv hP_cont hs.1
-      (hφ_ge_c s ⟨hs.1.le, hs.2⟩) (hφ_g s ⟨hs.1.le, hs.2⟩)
-  obtain ⟨Φ, hΦ_c, hΦ_on, hΦ_exp⟩ := exists_expansive_linear_extension hcd.le hφ_c hφ_exp
-  have hΦ_F : ∀ s ∈ Ioc c d, P (Φ s) ≤ 1 := fun s hs => by
-    rw [hΦ_on s ⟨hs.1.le, hs.2⟩]
-    exact hφ_F s hs
+  have hE_ub : ∀ x, P x < 1 → x ≤ t₀ + 2 := fun x hx => by
+    have h := (sublevel_prod_abs_sub_subset_Ioo hr hx).2; linarith
+  obtain ⟨Φ, hΦ_c, hΦ_exp, hΦ_F⟩ :=
+    exists_expansive_sublevel_rearrangement hP_cont hcd hE_ub (by dsimp only [c]; linarith) hvol_c
   -- Dispatch to Case 1, Case 2, or Case 3
   rcases le_or_gt t₀ (7 / 4 : ℝ) with h1 | h1
   · -- Case 1: √2 < t₀ ≤ 7/4
