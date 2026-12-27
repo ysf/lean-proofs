@@ -76,7 +76,8 @@ lemma exists_max_nat {P : ℕ → Prop} (h0 : ∃ n, P n) :
           have hne : n ≠ N + 1 := fun heq => hN (heq ▸ hn)
           omega
 
-private lemma option_eq_some_get {α : Type*} :
+/-- Any `Option` satisfying `o.isSome` equals `some (o.get h)`. -/
+lemma option_eq_some_get {α : Type*} :
     ∀ (o : Option α) (h : o.isSome), o = some (o.get h)
   | some _, _ => rfl
   | none, h => by simp at h
@@ -299,6 +300,134 @@ def PartialColoring.colorEdge {V : Type*} [DecidableEq V]
         · exact hy v huv h1
       · exact c.proper u v w huv huw hvw b h1 h2
 
+/-- Coloring an edge `s(x, y)` removes `s(x, y)` from the set of uncolored edges. -/
+lemma PartialColoring.colorEdge_uncoloredEdges {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ}
+    (c : PartialColoring G k) (x y : V) (a : Fin k)
+    (hx : c.IsMissing x a) (hy : c.IsMissing y a) :
+    (c.colorEdge x y a hx hy).uncoloredEdges = c.uncoloredEdges.erase s(x, y) := by
+  ext e
+  simp only [PartialColoring.uncoloredEdges, Finset.mem_erase, Finset.mem_filter]
+  by_cases he : e = s(x, y) <;> simp [PartialColoring.colorEdge, he]
+
+/-- Coloring an edge `s(x, y)` preserves missing colors at every vertex other than `x` and `y`. -/
+lemma PartialColoring.colorEdge_isMissing_of_ne {V : Type*} [DecidableEq V]
+    {G : SimpleGraph V} {k : ℕ}
+    (c : PartialColoring G k) (x y : V) (a : Fin k)
+    (hx : c.IsMissing x a) (hy : c.IsMissing y a)
+    {u : V} {b : Fin k} (hux : u ≠ x) (huy : u ≠ y) (hu : c.IsMissing u b) :
+    (c.colorEdge x y a hx hy).IsMissing u b := by
+  intro w huw
+  have hne : s(u, w) ≠ s(x, y) := by
+    intro heq
+    have hu_mem : u ∈ s(x, y) := heq ▸ Sym2.mem_iff.mpr (Or.inl rfl)
+    rcases Sym2.mem_iff.mp hu_mem with rfl | rfl
+    · exact hux rfl
+    · exact huy rfl
+  dsimp [PartialColoring.colorEdge]
+  split
+  · rename_i h; exact absurd h hne
+  · exact hu w huw
+
+/-- Coloring an edge `s(x, y)` with `a` preserves every missing color `b ≠ a` at `x`. -/
+lemma PartialColoring.colorEdge_isMissing_left_of_ne {V : Type*} [DecidableEq V]
+    {G : SimpleGraph V} {k : ℕ}
+    (c : PartialColoring G k) (x y : V) (a : Fin k)
+    (hx : c.IsMissing x a) (hy : c.IsMissing y a)
+    {b : Fin k} (hab : a ≠ b) (hxb : c.IsMissing x b) :
+    (c.colorEdge x y a hx hy).IsMissing x b := by
+  intro w hxw
+  dsimp [PartialColoring.colorEdge]
+  split
+  · exact fun h => hab (Option.some.inj h)
+  · exact hxb w hxw
+
+/-- Shift color `a` from edge `s(x, y₁)` onto edge `s(x, y₀)`, leaving `s(x, y₁)` uncolored. -/
+def PartialColoring.shiftEdge {V : Type*} [DecidableEq V]
+    {G : SimpleGraph V} {k : ℕ}
+    (c : PartialColoring G k) (x y₀ y₁ : V) (a : Fin k)
+    (hadj1 : G.Adj x y₁) (hcol1 : c.color s(x, y₁) = some a) (hmiss0 : c.IsMissing y₀ a) :
+    PartialColoring G k :=
+  (c.uncolorEdge x y₁).colorEdge x y₀ a
+    (c.uncolorEdge_isMissing_of_color hadj1 hcol1)
+    (c.uncolorEdge_isMissing x y₁ hmiss0)
+
+/-- Shifting color `a` from `s(x, y₁)` onto a distinct edge `s(x, y₀)` leaves `s(x, y₁)`
+uncolored. -/
+lemma PartialColoring.shiftEdge_color_second {V : Type*} [DecidableEq V]
+    {G : SimpleGraph V} {k : ℕ}
+    (c : PartialColoring G k) {x y₀ y₁ : V} {a : Fin k}
+    (hadj0 : G.Adj x y₀) (hadj1 : G.Adj x y₁) (hy01 : y₀ ≠ y₁)
+    (hcol1 : c.color s(x, y₁) = some a) (hmiss0 : c.IsMissing y₀ a) :
+    (c.shiftEdge x y₀ y₁ a hadj1 hcol1 hmiss0).color s(x, y₁) = none := by
+  have hs10 : s(x, y₁) ≠ s(x, y₀) := by
+    intro heq
+    rcases Sym2.eq_iff.mp heq with ⟨_, h⟩ | ⟨h, _⟩
+    · exact hy01 h.symm
+    · exact G.ne_of_adj hadj0 h
+  dsimp [PartialColoring.shiftEdge, PartialColoring.colorEdge, PartialColoring.uncolorEdge]
+  split
+  · rename_i h; exact absurd h hs10
+  · split
+    · rfl
+    · rename_i h; exact absurd rfl h
+
+/-- Shifting color `a` from `s(x, y₁)` onto `s(x, y₀)` leaves the color of every other edge
+unchanged. -/
+lemma PartialColoring.shiftEdge_color_of_ne {V : Type*} [DecidableEq V]
+    {G : SimpleGraph V} {k : ℕ}
+    (c : PartialColoring G k) {x y₀ y₁ : V} {a : Fin k}
+    (hadj1 : G.Adj x y₁) (hcol1 : c.color s(x, y₁) = some a) (hmiss0 : c.IsMissing y₀ a)
+    {e : Sym2 V} (he0 : e ≠ s(x, y₀)) (he1 : e ≠ s(x, y₁)) :
+    (c.shiftEdge x y₀ y₁ a hadj1 hcol1 hmiss0).color e = c.color e := by
+  simp only [PartialColoring.shiftEdge, PartialColoring.colorEdge, PartialColoring.uncolorEdge,
+    eq_false he0, eq_false he1, ↓reduceIte]
+
+/-- Shifting color `a` from `s(x, y₁)` onto `s(x, y₀)` preserves missing colors at every vertex
+distinct from `x` and `y₀`. -/
+lemma PartialColoring.shiftEdge_isMissing_of_ne {V : Type*} [DecidableEq V]
+    {G : SimpleGraph V} {k : ℕ}
+    (c : PartialColoring G k) {x y₀ y₁ : V} {a : Fin k}
+    (hadj1 : G.Adj x y₁) (hcol1 : c.color s(x, y₁) = some a) (hmiss0 : c.IsMissing y₀ a)
+    {u : V} {b : Fin k} (hux : u ≠ x) (huy0 : u ≠ y₀) (hu : c.IsMissing u b) :
+    (c.shiftEdge x y₀ y₁ a hadj1 hcol1 hmiss0).IsMissing u b :=
+  (c.uncolorEdge x y₁).colorEdge_isMissing_of_ne x y₀ a
+    (c.uncolorEdge_isMissing_of_color hadj1 hcol1)
+    (c.uncolorEdge_isMissing x y₁ hmiss0)
+    hux huy0 (c.uncolorEdge_isMissing x y₁ hu)
+
+/-- Shifting color `a` from `s(x, y₁)` onto `s(x, y₀)` preserves every missing color `d` at `x`. -/
+lemma PartialColoring.shiftEdge_isMissing_left {V : Type*} [DecidableEq V]
+    {G : SimpleGraph V} {k : ℕ}
+    (c : PartialColoring G k) {x y₀ y₁ : V} {a d : Fin k}
+    (hadj1 : G.Adj x y₁) (hcol1 : c.color s(x, y₁) = some a) (hmiss0 : c.IsMissing y₀ a)
+    (hdx : c.IsMissing x d) :
+    (c.shiftEdge x y₀ y₁ a hadj1 hcol1 hmiss0).IsMissing x d := by
+  have had : a ≠ d := fun h => hdx y₁ hadj1 (h ▸ hcol1)
+  exact (c.uncolorEdge x y₁).colorEdge_isMissing_left_of_ne x y₀ a
+    (c.uncolorEdge_isMissing_of_color hadj1 hcol1)
+    (c.uncolorEdge_isMissing x y₁ hmiss0)
+    had (c.uncolorEdge_isMissing x y₁ hdx)
+
+/-- Shifting color `a` from `s(x, y₁)` onto `s(x, y₀)` and erasing `s(x, y₁)` from the
+uncolored edges gives the same uncolored-edge set as erasing `s(x, y₀)` from `c`. -/
+lemma PartialColoring.shiftEdge_uncoloredEdges_erase {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ}
+    (c : PartialColoring G k) {x y₀ y₁ : V} {a : Fin k}
+    (hadj1 : G.Adj x y₁) (hcol1 : c.color s(x, y₁) = some a) (hmiss0 : c.IsMissing y₀ a) :
+    (c.shiftEdge x y₀ y₁ a hadj1 hcol1 hmiss0).uncoloredEdges.erase s(x, y₁) =
+      c.uncoloredEdges.erase s(x, y₀) := by
+  ext e
+  simp only [PartialColoring.uncoloredEdges, Finset.mem_erase, Finset.mem_filter]
+  by_cases he0 : e = s(x, y₀)
+  · subst he0
+    simp [PartialColoring.shiftEdge, PartialColoring.colorEdge]
+  · by_cases he1 : e = s(x, y₁)
+    · subst he1
+      simp [hcol1]
+    · simp [PartialColoring.shiftEdge, PartialColoring.colorEdge,
+        PartialColoring.uncolorEdge, he0, he1]
+
 /-- With `G.maxDegree + 1` colors, every vertex is missing at least one color. -/
 lemma PartialColoring.exists_missing {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj]
@@ -496,6 +625,14 @@ lemma PartialColoring.kempeSwap_isMissing_of_ne {V : Type*} {G : SimpleGraph V} 
   · rw [c.kempeSwap_isMissing_of_reachable a b x u col hu, swapFin_of_ne ha hb]
   · exact c.kempeSwap_isMissing_of_not_reachable a b x u col hu
 
+/-- Swapping the `(a, b)` Kempe component of `x` makes `b` missing at `x` whenever `a` was
+missing at `x`. -/
+lemma PartialColoring.kempeSwap_isMissing_self_right {V : Type*} {G : SimpleGraph V} {k : ℕ}
+    (c : PartialColoring G k) (a b : Fin k) {x : V} (ha : c.IsMissing x a) :
+    (c.kempeSwap a b x).IsMissing x b :=
+  (c.kempeSwap_isMissing_of_reachable a b x x b (SimpleGraph.Reachable.refl x)).mpr
+    (by rw [swapFin_self_right]; exact ha)
+
 /-! ### Vizing Fans and One-Edge Extension -/
 
 /-- A Vizing fan at `x` for the partial coloring `c`. -/
@@ -507,6 +644,50 @@ structure IsFan {V : Type*} {G : SimpleGraph V} {k : ℕ}
   first_none : ∀ (h : 0 < L.length), c.color s(x, L[0]) = none
   step : ∀ (i : ℕ) (hi : i + 1 < L.length),
     ∃ a : Fin k, c.color s(x, L[i + 1]) = some a ∧ c.IsMissing L[i] a
+
+/-- Every Vizing fan has positive length. -/
+lemma IsFan.length_pos {V : Type*} {G : SimpleGraph V} {k : ℕ}
+    {c : PartialColoring G k} {x : V} {L : List V} (hfan : IsFan c x L) :
+    0 < L.length := by
+  cases hL : L with
+  | nil => exact absurd hL hfan.nonempty
+  | cons _ _ => simp
+
+/-- Any uncolored edge `s(x, y₀)` of `G` forms a length-`1` Vizing fan `[y₀]` at `x`. -/
+lemma IsFan.singleton {V : Type*} {G : SimpleGraph V} {k : ℕ}
+    {c : PartialColoring G k} {x y₀ : V}
+    (hxy0 : G.Adj x y₀) (hnone : c.color s(x, y₀) = none) :
+    IsFan c x [y₀] :=
+  ⟨List.cons_ne_nil _ _, List.nodup_singleton y₀,
+    fun y hy => by rwa [List.mem_singleton.mp hy],
+    fun _ => hnone,
+    fun i hi => by simp at hi⟩
+
+/-- The first edge `s(x, L[0])` of any Vizing fan `L` at `x` belongs to `c.uncoloredEdges`. -/
+lemma IsFan.first_mem_uncoloredEdges {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ}
+    {c : PartialColoring G k} {x : V} {L : List V}
+    (hfan : IsFan c x L) (hL_pos : 0 < L.length) :
+    s(x, L[0]) ∈ c.uncoloredEdges :=
+  Finset.mem_filter.mpr
+    ⟨G.mem_edgeFinset.mpr (G.mem_edgeSet.mpr (hfan.adj _ (List.getElem_mem hL_pos))),
+      hfan.first_none hL_pos⟩
+
+/-- Given an uncolored edge `s(x, y₀)`, there exists a maximum-length Vizing fan at `x`. -/
+lemma IsFan.exists_maximal {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} {k : ℕ}
+    (c : PartialColoring G k) {x y₀ : V}
+    (hxy0 : G.Adj x y₀) (hnone : c.color s(x, y₀) = none) :
+    ∃ L : List V, IsFan c x L ∧ ∀ L' : List V, IsFan c x L' → L'.length ≤ L.length := by
+  have hmax_ex := exists_max_nat
+    (P := fun n => ∃ L : List V, IsFan c x L ∧ L.length = n)
+    ⟨1, [y₀], IsFan.singleton hxy0 hnone, rfl⟩
+    (Fintype.card V)
+    (fun n ⟨L, hL, hlen⟩ => by
+      rw [← hlen, ← List.toFinset_card_of_nodup hL.nodup]
+      exact Finset.card_le_univ _)
+  obtain ⟨_, ⟨L, hfan, rfl⟩, hmax_len⟩ := hmax_ex
+  exact ⟨L, hfan, fun L' hL' => hmax_len L'.length ⟨L', hL', rfl⟩⟩
 
 /-- Appending a new neighbor `w ∉ L` whose edge `s(x, w)` has a color `d` missing at the last
 vertex of a Vizing fan `L` yields a strictly longer Vizing fan `L ++ [w]`. -/
@@ -537,6 +718,63 @@ lemma IsFan.append_of_color_missing {V : Type*} {G : SimpleGraph V} {k : ℕ}
       simp only [heq]
     rw [h1, h0]
     exact ⟨d, hcol_xw, hd_last⟩
+
+/-- In a maximal Vizing fan `L` at `x`, if a color `d` is missing at the last vertex
+`L[L.length - 1]` and present at `x`, then `d` appears on some fan edge `s(x, L[j' + 1])`
+and is also missing at its predecessor `L[j']`. -/
+lemma IsFan.exists_repeat_index_of_maximal {V : Type*} {G : SimpleGraph V} {k : ℕ}
+    {c : PartialColoring G k} {x : V} {L : List V} {d : Fin k}
+    (hfan : IsFan c x L) (hmax : ∀ L' : List V, IsFan c x L' → L'.length ≤ L.length)
+    (hL_pos : 0 < L.length) (hd_last : c.IsMissing L[L.length - 1] d)
+    (hd_not_x : ¬ c.IsMissing x d) :
+    ∃ j' : ℕ, ∃ hj : j' + 1 < L.length,
+      c.color s(x, L[j' + 1]) = some d ∧ c.IsMissing L[j'] d := by
+  have hex_w : ∃ w : V, G.Adj x w ∧ c.color s(x, w) = some d := by
+    by_contra h
+    exact hd_not_x fun w hxw hcol => h ⟨w, hxw, hcol⟩
+  obtain ⟨w, hAdj_xw, hcol_xw⟩ := hex_w
+  have hw_mem : w ∈ L := by
+    by_contra hw_notMem
+    have hle := hmax (L ++ [w])
+      (hfan.append_of_color_missing hL_pos hw_notMem hAdj_xw hcol_xw hd_last)
+    simp at hle
+  obtain ⟨j, hj, hLj⟩ := List.mem_iff_getElem.mp hw_mem
+  have hj_pos : 0 < j := by
+    by_contra h0
+    have hj0 : j = 0 := by omega
+    have hw0 : L[0] = w := by simpa [hj0] using hLj
+    have hnone0 := hfan.first_none hL_pos
+    rw [hw0, hcol_xw] at hnone0
+    cases hnone0
+  let j' : ℕ := j - 1
+  have hj'_succ : j' + 1 = j := by omega
+  have hj'1_lt : j' + 1 < L.length := by omega
+  have hcol_Lj1 : c.color s(x, L[j' + 1]) = some d := by
+    have hLj1 : L[j' + 1] = w := by simpa [hj'_succ] using hLj
+    rw [hLj1, hcol_xw]
+  have hd_j' : c.IsMissing L[j'] d := by
+    obtain ⟨a, ha_col, ha_miss⟩ := hfan.step j' hj'1_lt
+    have ha_eq : a = d := Option.some.inj (ha_col.symm.trans hcol_Lj1)
+    exact ha_eq ▸ ha_miss
+  exact ⟨j', hj'1_lt, hcol_Lj1, hd_j'⟩
+
+/-- In the `(c₀, d)` Kempe subgraph, if `c₀` is missing at `x` and `d` is missing at two
+distinct vertices `L[i]` and `L[m]` of a Vizing fan `L` at `x`, then `x` cannot be reachable
+to both `L[i]` and `L[m]`. -/
+lemma IsFan.kempe_not_reachable_both {V : Type*} {G : SimpleGraph V} {k : ℕ}
+    {c : PartialColoring G k} {x : V} {L : List V} {c₀ d : Fin k} {i m : ℕ}
+    (hfan : IsFan c x L) (hi : i < L.length) (hm : m < L.length) (him : i ≠ m)
+    (hc0_x : c.IsMissing x c₀) (hd_i : c.IsMissing L[i] d) (hd_m : c.IsMissing L[m] d) :
+    ¬ ((c.kempeGraph c₀ d).Reachable x L[i] ∧ (c.kempeGraph c₀ d).Reachable x L[m]) := by
+  have hx_ne_i : x ≠ L[i] := G.ne_of_adj (hfan.adj _ (List.getElem_mem hi))
+  have hx_ne_m : x ≠ L[m] := G.ne_of_adj (hfan.adj _ (List.getElem_mem hm))
+  have hi_ne_m : L[i] ≠ L[m] := fun h =>
+    him ((hfan.nodup.getElem_inj_iff (i := i) (hi := hi) (j := m) (hj := hm)).mp h)
+  exact fun ⟨h1, h2⟩ =>
+    not_reachable_both (c.kempeGraph_deg_le_two c₀ d) hx_ne_i hx_ne_m hi_ne_m
+      (c.kempeGraph_deg_le_one_left c₀ d hc0_x)
+      (c.kempeGraph_deg_le_one_right c₀ d hd_i)
+      (c.kempeGraph_deg_le_one_right c₀ d hd_m) h1 h2
 
 /-- Swapping the `(c₀, d)` Kempe component of `x` preserves the full Vizing fan `L` whenever
 `L[j']` (the predecessor of the `d`-colored fan vertex `L[j]`) is reachable from `x`. -/
@@ -614,6 +852,80 @@ lemma IsFan.kempeSwap_preserve_take {V : Type*} {G : SimpleGraph V} {k : ℕ}
   exact ⟨a, c.kempeSwap_color_of_ne c₀ d x hadj_i1 ha_col ha_ne_c0 ha_ne_d,
     (c.kempeSwap_isMissing_of_ne c₀ d x L[i] ha_ne_c0 ha_ne_d).mpr ha_miss⟩
 
+/-- Shifting the color `a` of the second fan edge `s(x, y₁)` onto the first fan edge
+`s(x, y₀)` produces a valid Vizing fan on the tail `y₁ :: rest`. -/
+lemma IsFan.shift_tail {V : Type*} [DecidableEq V]
+    {G : SimpleGraph V} {k : ℕ}
+    {c : PartialColoring G k} {x y₀ y₁ : V} {rest : List V} {a : Fin k}
+    (hfan : IsFan c x (y₀ :: y₁ :: rest))
+    (hcol1 : c.color s(x, y₁) = some a) (hmiss0 : c.IsMissing y₀ a) :
+    IsFan (c.shiftEdge x y₀ y₁ a (hfan.adj y₁ (by simp)) hcol1 hmiss0) x (y₁ :: rest) := by
+  have hnd := List.nodup_cons.mp hfan.nodup
+  have hy0_notMem : y₀ ∉ y₁ :: rest := hnd.1
+  have hnd_tail : (y₁ :: rest).Nodup := hnd.2
+  have hy01 : y₀ ≠ y₁ := fun h => hy0_notMem (by simp [h])
+  have hadj0 : G.Adj x y₀ := hfan.adj y₀ (by simp)
+  have hadj1 : G.Adj x y₁ := hfan.adj y₁ (by simp)
+  refine ⟨List.cons_ne_nil _ _, hnd_tail,
+    fun y hy => hfan.adj y (List.Mem.tail y₀ hy),
+    fun _ => c.shiftEdge_color_second hadj0 hadj1 hy01 hcol1 hmiss0, ?_⟩
+  intro i hi
+  obtain ⟨b, hcol_b, hmiss_b⟩ := hfan.step (i + 1) (by simpa using Nat.succ_lt_succ hi)
+  dsimp only [List.getElem_cons_succ] at hcol_b hmiss_b
+  refine ⟨b, ?_, ?_⟩
+  · have hv_ne0 : (y₁ :: rest)[i + 1] ≠ y₀ := fun heq =>
+      hy0_notMem (heq ▸ List.getElem_mem hi)
+    have hv_ne1 : (y₁ :: rest)[i + 1] ≠ y₁ := by
+      intro heq
+      have hinj := (hnd_tail.getElem_inj_iff (i := i + 1) (hi := hi)
+        (j := 0) (hj := by simp)).mp heq
+      omega
+    have hs_ne0 : s(x, (y₁ :: rest)[i + 1]) ≠ s(x, y₀) := by
+      intro heq
+      rcases Sym2.eq_iff.mp heq with ⟨_, h⟩ | ⟨h, _⟩
+      · exact hv_ne0 h
+      · exact G.ne_of_adj hadj0 h
+    have hs_ne1 : s(x, (y₁ :: rest)[i + 1]) ≠ s(x, y₁) := by
+      intro heq
+      rcases Sym2.eq_iff.mp heq with ⟨_, h⟩ | ⟨h, _⟩
+      · exact hv_ne1 h
+      · exact G.ne_of_adj hadj1 h
+    rw [c.shiftEdge_color_of_ne hadj1 hcol1 hmiss0 hs_ne0 hs_ne1]
+    dsimp only [List.getElem_cons_succ]
+    exact hcol_b
+  · have hu_mem : (y₁ :: rest)[i] ∈ y₁ :: rest := List.getElem_mem (by omega)
+    have hu_ne_x : (y₁ :: rest)[i] ≠ x :=
+      (G.ne_of_adj (hfan.adj _ (List.Mem.tail y₀ hu_mem))).symm
+    have hu_ne_y0 : (y₁ :: rest)[i] ≠ y₀ := fun heq => hy0_notMem (heq ▸ hu_mem)
+    exact c.shiftEdge_isMissing_of_ne hadj1 hcol1 hmiss0 hu_ne_x hu_ne_y0 hmiss_b
+
+/-- Shifting the first fan edge preserves any missing color `d` at the last vertex of the fan. -/
+lemma IsFan.shift_tail_isMissing_last {V : Type*} [DecidableEq V]
+    {G : SimpleGraph V} {k : ℕ}
+    {c : PartialColoring G k} {x y₀ y₁ : V} {rest : List V} {a d : Fin k}
+    (hfan : IsFan c x (y₀ :: y₁ :: rest))
+    (hcol1 : c.color s(x, y₁) = some a) (hmiss0 : c.IsMissing y₀ a)
+    (hdy : ∀ (h : (y₀ :: y₁ :: rest).length - 1 < (y₀ :: y₁ :: rest).length),
+      c.IsMissing (y₀ :: y₁ :: rest)[(y₀ :: y₁ :: rest).length - 1] d) :
+    ∀ (h : (y₁ :: rest).length - 1 < (y₁ :: rest).length),
+      (c.shiftEdge x y₀ y₁ a (hfan.adj y₁ (by simp)) hcol1 hmiss0).IsMissing
+        (y₁ :: rest)[(y₁ :: rest).length - 1] d := by
+  have hy0_notMem : y₀ ∉ y₁ :: rest := (List.nodup_cons.mp hfan.nodup).1
+  intro h
+  have hlast_eq : (y₀ :: y₁ :: rest)[(y₀ :: y₁ :: rest).length - 1]'(by simp) =
+      (y₁ :: rest)[(y₁ :: rest).length - 1]'h := by
+    simp [List.length_cons]
+  have hlast_c : c.IsMissing (y₁ :: rest)[(y₁ :: rest).length - 1] d := by
+    rw [← hlast_eq]
+    exact hdy (by simp)
+  have hlast_mem : (y₁ :: rest)[(y₁ :: rest).length - 1] ∈ y₁ :: rest := List.getElem_mem h
+  have hlast_ne_x : (y₁ :: rest)[(y₁ :: rest).length - 1] ≠ x :=
+    (G.ne_of_adj (hfan.adj _ (List.Mem.tail y₀ hlast_mem))).symm
+  have hlast_ne_y0 : (y₁ :: rest)[(y₁ :: rest).length - 1] ≠ y₀ :=
+    fun heq => hy0_notMem (heq ▸ hlast_mem)
+  exact c.shiftEdge_isMissing_of_ne (hfan.adj y₁ (by simp)) hcol1 hmiss0
+    hlast_ne_x hlast_ne_y0 hlast_c
+
 /-- If a color `d` is missing at both `x` and the last vertex of a Vizing fan `L`,
 we can shift the fan and color `s(x, L[0])`, strictly reducing the set of uncolored edges. -/
 lemma color_of_fan_common_missing {V : Type*} [Fintype V] [DecidableEq V]
@@ -625,118 +937,72 @@ lemma color_of_fan_common_missing {V : Type*} [Fintype V] [DecidableEq V]
       ∃ c' : PartialColoring G k,
         ∀ (h0 : 0 < L.length), c'.uncoloredEdges = c.uncoloredEdges.erase s(x, L[0])
   | [], _, _, hfan, _, _ => absurd rfl hfan.nonempty
-  | [y₀], c, d, _, hdx, hdy => by
-      have hdy0 : c.IsMissing y₀ d := hdy (by simp)
-      refine ⟨c.colorEdge x y₀ d hdx hdy0, fun _ => ?_⟩
-      ext e
-      simp only [PartialColoring.uncoloredEdges, Finset.mem_erase, Finset.mem_filter]
-      by_cases he : e = s(x, y₀) <;> simp [PartialColoring.colorEdge, he]
+  | [y₀], c, d, _, hdx, hdy =>
+      ⟨c.colorEdge x y₀ d hdx (hdy (by simp)),
+        fun _ => c.colorEdge_uncoloredEdges x y₀ d hdx (hdy (by simp))⟩
   | y₀ :: y₁ :: rest, c, d, hfan, hdx, hdy => by
-      have hnd := List.nodup_cons.mp hfan.nodup
-      have hy0_notMem : y₀ ∉ y₁ :: rest := hnd.1
-      have hnd_tail : (y₁ :: rest).Nodup := hnd.2
-      have hy01 : y₀ ≠ y₁ := fun h => hy0_notMem (by simp [h])
-      have hadj0 : G.Adj x y₀ := hfan.adj y₀ (by simp)
-      have hadj1 : G.Adj x y₁ := hfan.adj y₁ (by simp)
       obtain ⟨a, hcol1, hmiss0⟩ := hfan.step 0 (by simp)
       dsimp at hcol1 hmiss0
-      let c₁ := c.uncolorEdge x y₁
-      have hc1x : c₁.IsMissing x a := c.uncolorEdge_isMissing_of_color hadj1 hcol1
-      have hc1y0 : c₁.IsMissing y₀ a := c.uncolorEdge_isMissing x y₁ hmiss0
-      let c₂ := c₁.colorEdge x y₀ a hc1x hc1y0
-      have hmiss_other : ∀ {u : V} {b : Fin k}, u ≠ x → u ≠ y₀ →
-          c.IsMissing u b → c₂.IsMissing u b := by
-        intro u b hux huy0 hmb w huw
-        have hne : s(u, w) ≠ s(x, y₀) := by
-          intro heq
-          have hu_mem : u ∈ s(x, y₀) := heq ▸ Sym2.mem_iff.mpr (Or.inl rfl)
-          rcases Sym2.mem_iff.mp hu_mem with rfl | rfl
-          · exact hux rfl
-          · exact huy0 rfl
-        dsimp [c₂, PartialColoring.colorEdge]
-        split
-        · rename_i h; exact absurd h hne
-        · exact c.uncolorEdge_isMissing x y₁ hmb w huw
-      have hs10 : s(x, y₁) ≠ s(x, y₀) := by
-        intro heq
-        rcases Sym2.eq_iff.mp heq with ⟨_, h⟩ | ⟨h, _⟩
-        · exact hy01 h.symm
-        · exact G.ne_of_adj hadj0 h
-      have hc2_y1_none : c₂.color s(x, y₁) = none := by
-        dsimp [c₂, c₁, PartialColoring.colorEdge, PartialColoring.uncolorEdge]
-        split
-        · rename_i h; exact absurd h hs10
-        · split
-          · rfl
-          · rename_i h; exact absurd rfl h
-      have had : a ≠ d := fun h => hdx y₁ hadj1 (h ▸ hcol1)
-      have hc2x_d : c₂.IsMissing x d := by
-        intro w hxw
-        dsimp [c₂, c₁, PartialColoring.colorEdge, PartialColoring.uncolorEdge]
-        split_ifs with he0 he1
-        · exact fun h => had (Option.some.inj h)
-        · intro h; cases h
-        · exact hdx w hxw
-      have hfan2 : IsFan c₂ x (y₁ :: rest) := by
-        refine ⟨List.cons_ne_nil _ _, hnd_tail,
-          fun y hy => hfan.adj y (List.Mem.tail y₀ hy),
-          fun _ => hc2_y1_none, ?_⟩
-        intro i hi
-        obtain ⟨b, hcol_b, hmiss_b⟩ := hfan.step (i + 1) (by simpa using Nat.succ_lt_succ hi)
-        dsimp only [List.getElem_cons_succ] at hcol_b hmiss_b
-        refine ⟨b, ?_, ?_⟩
-        · have hv_ne0 : (y₁ :: rest)[i + 1] ≠ y₀ := fun heq =>
-            hy0_notMem (heq ▸ List.getElem_mem hi)
-          have hv_ne1 : (y₁ :: rest)[i + 1] ≠ y₁ := by
-            intro heq
-            have hinj := (hnd_tail.getElem_inj_iff (i := i + 1) (hi := hi)
-              (j := 0) (hj := by simp)).mp heq
-            omega
-          have hs_ne0 : s(x, (y₁ :: rest)[i + 1]) ≠ s(x, y₀) := by
-            intro heq
-            rcases Sym2.eq_iff.mp heq with ⟨_, h⟩ | ⟨h, _⟩
-            · exact hv_ne0 h
-            · exact G.ne_of_adj hadj0 h
-          have hs_ne1 : s(x, (y₁ :: rest)[i + 1]) ≠ s(x, y₁) := by
-            intro heq
-            rcases Sym2.eq_iff.mp heq with ⟨_, h⟩ | ⟨h, _⟩
-            · exact hv_ne1 h
-            · exact G.ne_of_adj hadj1 h
-          dsimp only [List.getElem_cons_succ] at hs_ne0 hs_ne1
-          simp only [c₂, c₁, PartialColoring.colorEdge, PartialColoring.uncolorEdge,
-            List.getElem_cons_succ, hs_ne0, hs_ne1, ↓reduceIte, hcol_b]
-        · have hu_mem : (y₁ :: rest)[i] ∈ y₁ :: rest := List.getElem_mem (by omega)
-          have hu_ne_x : (y₁ :: rest)[i] ≠ x :=
-            (G.ne_of_adj (hfan.adj _ (List.Mem.tail y₀ hu_mem))).symm
-          have hu_ne_y0 : (y₁ :: rest)[i] ≠ y₀ := fun heq => hy0_notMem (heq ▸ hu_mem)
-          exact hmiss_other hu_ne_x hu_ne_y0 hmiss_b
-      have hc2_last_d : ∀ (h : (y₁ :: rest).length - 1 < (y₁ :: rest).length),
-          c₂.IsMissing (y₁ :: rest)[(y₁ :: rest).length - 1] d := by
-        intro h
-        have hlast_eq : (y₀ :: y₁ :: rest)[(y₀ :: y₁ :: rest).length - 1]'(by simp) =
-            (y₁ :: rest)[(y₁ :: rest).length - 1]'h := by
-          simp [List.length_cons]
-        have hlast_c : c.IsMissing (y₁ :: rest)[(y₁ :: rest).length - 1] d := by
-          rw [← hlast_eq]
-          exact hdy (by simp)
-        have hlast_mem : (y₁ :: rest)[(y₁ :: rest).length - 1] ∈ y₁ :: rest := List.getElem_mem h
-        have hlast_ne_x : (y₁ :: rest)[(y₁ :: rest).length - 1] ≠ x :=
-          (G.ne_of_adj (hfan.adj _ (List.Mem.tail y₀ hlast_mem))).symm
-        have hlast_ne_y0 : (y₁ :: rest)[(y₁ :: rest).length - 1] ≠ y₀ :=
-          fun heq => hy0_notMem (heq ▸ hlast_mem)
-        exact hmiss_other hlast_ne_x hlast_ne_y0 hlast_c
+      have hadj1 : G.Adj x y₁ := hfan.adj y₁ (by simp)
+      let c₂ := c.shiftEdge x y₀ y₁ a hadj1 hcol1 hmiss0
+      have hc2x_d : c₂.IsMissing x d := c.shiftEdge_isMissing_left hadj1 hcol1 hmiss0 hdx
+      have hfan2 : IsFan c₂ x (y₁ :: rest) := hfan.shift_tail hcol1 hmiss0
+      have hc2_last_d := hfan.shift_tail_isMissing_last hcol1 hmiss0 hdy
       obtain ⟨c', hc'⟩ := color_of_fan_common_missing x (y₁ :: rest) c₂ d hfan2 hc2x_d hc2_last_d
       refine ⟨c', fun _ => ?_⟩
       rw [hc' (by simp)]
-      ext e
-      simp only [PartialColoring.uncoloredEdges, Finset.mem_erase, Finset.mem_filter]
-      by_cases he0 : e = s(x, y₀)
-      · subst he0
-        simp [c₂, PartialColoring.colorEdge]
-      · by_cases he1 : e = s(x, y₁)
-        · subst he1
-          simp [hcol1]
-        · simp [c₂, c₁, PartialColoring.colorEdge, PartialColoring.uncolorEdge, he0, he1]
+      exact c.shiftEdge_uncoloredEdges_erase hadj1 hcol1 hmiss0
+
+/-- Given a Vizing fan `L` at `x`, a color `c₀` missing at `x`, and a color `d` missing at both
+the last vertex `L[L.length - 1]` and an earlier vertex `L[j']` whose successor edge
+`s(x, L[j' + 1])` has color `d`, swapping the `(c₀, d)` Kempe component of `x` yields a
+partial coloring with `s(x, L[0])` erased from `uncoloredEdges`. -/
+lemma IsFan.color_via_kempe_swap {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ}
+    {c : PartialColoring G k} {x : V} {L : List V} {c₀ d : Fin k} {j' : ℕ}
+    (hfan : IsFan c x L) (hL_pos : 0 < L.length) (hj'1 : j' + 1 < L.length)
+    (hc0_x : c.IsMissing x c₀) (hd_last : c.IsMissing L[L.length - 1] d)
+    (hcol_j1 : c.color s(x, L[j' + 1]) = some d) (hd_j' : c.IsMissing L[j'] d) :
+    ∃ c'' : PartialColoring G k,
+      c''.uncoloredEdges = c.uncoloredEdges.erase s(x, L[0]) := by
+  let m : ℕ := L.length - 1
+  have hm : m < L.length := by omega
+  have hj'_lt : j' < L.length := by omega
+  have hj'_ne_m : j' ≠ m := by omega
+  let K := c.kempeGraph c₀ d
+  let c' := c.kempeSwap c₀ d x
+  have hnot_both : ¬ (K.Reachable x L[j'] ∧ K.Reachable x L[m]) :=
+    hfan.kempe_not_reachable_both hj'_lt hm hj'_ne_m hc0_x hd_j' hd_last
+  have hd_x' : c'.IsMissing x d := c.kempeSwap_isMissing_self_right c₀ d hc0_x
+  have hc'_uncol : c'.uncoloredEdges = c.uncoloredEdges :=
+    c.kempeSwap_uncoloredEdges c₀ d x
+  by_cases hr : K.Reachable x L[j']
+  · have hnot_m : ¬ K.Reachable x L[m] := fun hm' => hnot_both ⟨hr, hm'⟩
+    have hd_m' : c'.IsMissing L[m] d :=
+      (c.kempeSwap_isMissing_of_not_reachable c₀ d x L[m] d hnot_m).mpr hd_last
+    have hfan' : IsFan c' x L :=
+      hfan.kempeSwap_preserve_full hc0_x hj'1 rfl hj'_lt hcol_j1 hd_j' hr
+    obtain ⟨c'', hc''⟩ := color_of_fan_common_missing x L c' d hfan' hd_x' (fun _ => hd_m')
+    exact ⟨c'', by rw [hc'' hL_pos, hc'_uncol]⟩
+  · let L₁ : List V := L.take (j' + 1)
+    have hL1_len : L₁.length = j' + 1 := by
+      simp [L₁, List.length_take]
+      omega
+    have hL1_pos : 0 < L₁.length := by omega
+    have hd_j'_c' : c'.IsMissing L[j'] d :=
+      (c.kempeSwap_isMissing_of_not_reachable c₀ d x L[j'] d hr).mpr hd_j'
+    have hfan1 : IsFan c' x L₁ :=
+      hfan.kempeSwap_preserve_take hL_pos hc0_x hj'1 rfl hcol_j1
+    have hlast1 : ∀ (h : L₁.length - 1 < L₁.length), c'.IsMissing L₁[L₁.length - 1] d := by
+      intro h
+      have hidx : L₁.length - 1 = j' := by omega
+      have hlast_eq : L₁[L₁.length - 1]'h = L[j']'hj'_lt := by
+        simp only [hidx, L₁, List.getElem_take]
+      rw [hlast_eq]
+      exact hd_j'_c'
+    obtain ⟨c'', hc''⟩ := color_of_fan_common_missing x L₁ c' d hfan1 hd_x' hlast1
+    have h0eq : L₁[0] = L[0] := by simp [L₁]
+    exact ⟨c'', by rw [hc'' hL1_pos, h0eq, hc'_uncol]⟩
 
 /-- Any partial `(Δ + 1)`-edge-coloring with an uncolored edge can be recolored to strictly
 decrease the number of uncolored edges. -/
@@ -751,114 +1017,19 @@ lemma extend_one_edge {V : Type*} [Fintype V] [DecidableEq V]
   induction e₀ using Sym2.inductionOn with
   | _ x y₀ =>
     have hxy0 : G.Adj x y₀ := G.mem_edgeSet.mp he₀_edge
-    have hfan0 : IsFan c x [y₀] :=
-      ⟨List.cons_ne_nil _ _, List.nodup_singleton y₀,
-        fun y hy => by rwa [List.mem_singleton.mp hy],
-        fun _ => he₀_none,
-        fun i hi => by simp at hi⟩
-    have hmax_ex := exists_max_nat
-      (P := fun n => ∃ L : List V, IsFan c x L ∧ L.length = n)
-      ⟨1, [y₀], hfan0, rfl⟩
-      (Fintype.card V)
-      (fun n ⟨L, hL, hlen⟩ => by
-        rw [← hlen, ← List.toFinset_card_of_nodup hL.nodup]
-        exact Finset.card_le_univ _)
-    obtain ⟨_, ⟨L, hfan, rfl⟩, hmax_len⟩ := hmax_ex
-    have hmax : ∀ L' : List V, IsFan c x L' → L'.length ≤ L.length :=
-      fun L' hL' => hmax_len L'.length ⟨L', hL', rfl⟩
-    have hL_pos : 0 < L.length := by
-      cases hL : L with
-      | nil => exact absurd hL hfan.nonempty
-      | cons _ _ => simp
-    have hfirst_uncol : s(x, L[0]) ∈ c.uncoloredEdges :=
-      Finset.mem_filter.mpr
-        ⟨G.mem_edgeFinset.mpr (G.mem_edgeSet.mpr (hfan.adj _ (List.getElem_mem hL_pos))),
-          hfan.first_none hL_pos⟩
-    let m : ℕ := L.length - 1
-    have hm : m < L.length := by omega
-    obtain ⟨d, hd_last⟩ := c.exists_missing L[m]
+    obtain ⟨L, hfan, hmax⟩ := IsFan.exists_maximal c hxy0 he₀_none
+    have hL_pos : 0 < L.length := hfan.length_pos
+    have hfirst_uncol : s(x, L[0]) ∈ c.uncoloredEdges := hfan.first_mem_uncoloredEdges hL_pos
+    obtain ⟨d, hd_last⟩ := c.exists_missing L[L.length - 1]
     obtain ⟨c₀, hc0_x⟩ := c.exists_missing x
     by_cases hd_x : c.IsMissing x d
     · obtain ⟨c', hc'⟩ := color_of_fan_common_missing x L c d hfan hd_x (fun _ => hd_last)
-      refine ⟨c', ?_⟩
-      rw [hc' hL_pos]
-      exact Finset.card_erase_lt_of_mem hfirst_uncol
-    · have hex_w : ∃ w : V, G.Adj x w ∧ c.color s(x, w) = some d := by
-        by_contra h
-        exact hd_x fun w hxw hcol => h ⟨w, hxw, hcol⟩
-      obtain ⟨w, hAdj_xw, hcol_xw⟩ := hex_w
-      have hw_mem : w ∈ L := by
-        by_contra hw_notMem
-        have hle := hmax (L ++ [w])
-          (hfan.append_of_color_missing hL_pos hw_notMem hAdj_xw hcol_xw hd_last)
-        simp at hle
-      obtain ⟨j, hj, hLj⟩ := List.mem_iff_getElem.mp hw_mem
-      have hj_pos : 0 < j := by
-        by_contra h0
-        have hj0 : j = 0 := by omega
-        have hw0 : L[0] = w := by simpa [hj0] using hLj
-        have hnone0 := hfan.first_none hL_pos
-        rw [hw0, hcol_xw] at hnone0
-        cases hnone0
-      let j' : ℕ := j - 1
-      have hj'_succ : j' + 1 = j := by omega
-      have hj'_lt_m : j' < m := by omega
-      have hj'_lt : j' < L.length := by omega
-      have hcol_Lj : c.color s(x, L[j]) = some d := by rw [hLj, hcol_xw]
-      have hd_j' : c.IsMissing L[j'] d := by
-        obtain ⟨a, ha_col, ha_miss⟩ := hfan.step j' (by omega)
-        have ha_eq : a = d := by
-          have : c.color s(x, L[j' + 1]) = some d := by simpa [hj'_succ] using hcol_Lj
-          exact Option.some.inj (ha_col.symm.trans this)
-        exact ha_eq ▸ ha_miss
-      let K := c.kempeGraph c₀ d
-      let c' := c.kempeSwap c₀ d x
-      have hx_ne_j' : x ≠ L[j'] := G.ne_of_adj (hfan.adj _ (List.getElem_mem hj'_lt))
-      have hx_ne_m : x ≠ L[m] := G.ne_of_adj (hfan.adj _ (List.getElem_mem hm))
-      have hj'_ne_m : L[j'] ≠ L[m] := fun h =>
-        absurd ((hfan.nodup.getElem_inj_iff (i := j') (hi := hj'_lt) (j := m) (hj := hm)).mp h)
-          (by omega)
-      have hnot_both : ¬ (K.Reachable x L[j'] ∧ K.Reachable x L[m]) := fun ⟨h1, h2⟩ =>
-        not_reachable_both (c.kempeGraph_deg_le_two c₀ d) hx_ne_j' hx_ne_m hj'_ne_m
-          (c.kempeGraph_deg_le_one_left c₀ d hc0_x)
-          (c.kempeGraph_deg_le_one_right c₀ d hd_j')
-          (c.kempeGraph_deg_le_one_right c₀ d hd_last) h1 h2
-      have hd_x' : c'.IsMissing x d :=
-        (c.kempeSwap_isMissing_of_reachable c₀ d x x d (SimpleGraph.Reachable.refl x)).mpr
-          (by rw [swapFin_self_right]; exact hc0_x)
-      have hc'_uncol : c'.uncoloredEdges = c.uncoloredEdges :=
-        c.kempeSwap_uncoloredEdges c₀ d x
-      by_cases hr : K.Reachable x L[j']
-      · have hnot_m : ¬ K.Reachable x L[m] := fun hm' => hnot_both ⟨hr, hm'⟩
-        have hd_m' : c'.IsMissing L[m] d :=
-          (c.kempeSwap_isMissing_of_not_reachable c₀ d x L[m] d hnot_m).mpr hd_last
-        have hfan' : IsFan c' x L :=
-          hfan.kempeSwap_preserve_full hc0_x hj hj'_succ hj'_lt hcol_Lj hd_j' hr
-        obtain ⟨c'', hc''⟩ := color_of_fan_common_missing x L c' d hfan' hd_x' (fun _ => hd_m')
-        refine ⟨c'', ?_⟩
-        rw [hc'' hL_pos, hc'_uncol]
-        exact Finset.card_erase_lt_of_mem hfirst_uncol
-      · let L₁ : List V := L.take (j' + 1)
-        have hL1_len : L₁.length = j' + 1 := by
-          simp [L₁, List.length_take]
-          omega
-        have hL1_pos : 0 < L₁.length := by omega
-        have hd_j'_c' : c'.IsMissing L[j'] d :=
-          (c.kempeSwap_isMissing_of_not_reachable c₀ d x L[j'] d hr).mpr hd_j'
-        have hfan1 : IsFan c' x L₁ :=
-          hfan.kempeSwap_preserve_take hL_pos hc0_x hj hj'_succ hcol_Lj
-        have hlast1 : ∀ (h : L₁.length - 1 < L₁.length), c'.IsMissing L₁[L₁.length - 1] d := by
-          intro h
-          have hidx : L₁.length - 1 = j' := by omega
-          have hlast_eq : L₁[L₁.length - 1]'h = L[j']'hj'_lt := by
-            simp only [hidx, L₁, List.getElem_take]
-          rw [hlast_eq]
-          exact hd_j'_c'
-        obtain ⟨c'', hc''⟩ := color_of_fan_common_missing x L₁ c' d hfan1 hd_x' hlast1
-        refine ⟨c'', ?_⟩
-        have h0eq : L₁[0] = L[0] := by simp [L₁]
-        rw [hc'' hL1_pos, h0eq, hc'_uncol]
-        exact Finset.card_erase_lt_of_mem hfirst_uncol
+      exact ⟨c', by rw [hc' hL_pos]; exact Finset.card_erase_lt_of_mem hfirst_uncol⟩
+    · obtain ⟨j', hj'1, hcol_j1, hd_j'⟩ :=
+        hfan.exists_repeat_index_of_maximal hmax hL_pos hd_last hd_x
+      obtain ⟨c'', hc''⟩ :=
+        hfan.color_via_kempe_swap hL_pos hj'1 hc0_x hd_last hcol_j1 hd_j'
+      exact ⟨c'', by rw [hc'']; exact Finset.card_erase_lt_of_mem hfirst_uncol⟩
 
 lemma exists_total_partialColoring {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] :
@@ -874,12 +1045,13 @@ lemma exists_total_partialColoring {V : Type*} [Fintype V] [DecidableEq V]
         obtain ⟨c₁, hc₁⟩ := extend_one_edge c e₀ he₀
         exact exists_total_partialColoring G n c₁ (by omega)
 
-/-- Every finite simple graph `G` is `(G.maxDegree + 1)`-edge-colorable. -/
-lemma edgeColorable_maxDegree_add_one {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.EdgeColorable (G.maxDegree + 1) := by
-  let c0 := PartialColoring.empty G (G.maxDegree + 1)
-  obtain ⟨c, hc_empty⟩ := exists_total_partialColoring G c0.uncoloredEdges.card c0 le_rfl
+/-- Any partial `k`-edge-coloring with no uncolored edges induces a proper `k`-edge-coloring
+of `G`. -/
+lemma PartialColoring.exists_isProperEdgeColoring_of_uncoloredEdges_empty
+    {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ}
+    (c : PartialColoring G k) (hc_empty : c.uncoloredEdges = ∅) :
+    ∃ f : G.EdgeLabeling (Fin k), G.IsProperEdgeColoring f := by
   have hne_none : ∀ e : G.edgeSet, c.color e.val ≠ none := by
     intro e hnone
     have hmem : e.val ∈ c.uncoloredEdges :=
@@ -914,6 +1086,14 @@ lemma edgeColorable_maxDegree_add_one {V : Type*} [Fintype V] [DecidableEq V]
     rw [hcol, ← hf_eq]
     exact option_eq_some_get (c.color f.val) (hisSome f)
   exact c.proper u v w huv huw hvw _ hce hcf
+
+/-- Every finite simple graph `G` is `(G.maxDegree + 1)`-edge-colorable. -/
+lemma edgeColorable_maxDegree_add_one {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] :
+    G.EdgeColorable (G.maxDegree + 1) := by
+  let c0 := PartialColoring.empty G (G.maxDegree + 1)
+  obtain ⟨c, hc_empty⟩ := exists_total_partialColoring G c0.uncoloredEdges.card c0 le_rfl
+  exact c.exists_isProperEdgeColoring_of_uncoloredEdges_empty hc_empty
 
 /-- Every `k`-edge-colorable finite simple graph `G` has maximum degree at most `k`. -/
 lemma maxDegree_le_of_edgeColorable {V : Type*} [Fintype V] [DecidableEq V]
