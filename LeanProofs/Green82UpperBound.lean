@@ -337,7 +337,7 @@ lemma log_le_ten_mul_rpow_tenth {x : ℝ} (hx : 0 < x) :
 
 /-! ### Section 2: `HasDerivSeq`, Iterated Rolle, Lemma 2.2, and Leibniz Rule -/
 
-private def HasDerivSeq (F : ℕ → ℝ → ℝ) (U : Set ℝ) : Prop :=
+def HasDerivSeq (F : ℕ → ℝ → ℝ) (U : Set ℝ) : Prop :=
   ∀ k : ℕ, ∀ x ∈ U, HasDerivAt (F k) (F (k + 1) x) x
 
 lemma finset_prod_le_prod {ι : Type*} {s : Finset ι} {f g : ι → ℝ}
@@ -371,7 +371,7 @@ lemma hasDerivAt_finset_sum {ι : Type*} {s : Finset ι} {f : ι → ℝ → ℝ
     exact hsum.congr_of_eventuallyEq
       (Filter.Eventually.of_forall fun y => Finset.sum_insert (f := fun i => f i y) ha)
 
-private lemma hasDerivSeq_unique {F G : ℕ → ℝ → ℝ} {U : Set ℝ}
+lemma hasDerivSeq_unique {F G : ℕ → ℝ → ℝ} {U : Set ℝ}
     (hU : IsOpen U) (hF : HasDerivSeq F U) (hG : HasDerivSeq G U)
     (h0 : ∀ x ∈ U, F 0 x = G 0 x) : ∀ k : ℕ, ∀ x ∈ U, F k x = G k x := by
   intro k
@@ -384,26 +384,26 @@ private lemma hasDerivSeq_unique {F G : ℕ → ℝ → ℝ} {U : Set ℝ}
     have h1 : HasDerivAt (G k) (F (k + 1) x) x := (hF k x hx).congr_of_eventuallyEq hev.symm
     exact h1.unique (hG k x hx)
 
-private lemma hasDerivSeq_const_mul {F : ℕ → ℝ → ℝ} {U : Set ℝ} (c : ℝ)
+lemma hasDerivSeq_const_mul {F : ℕ → ℝ → ℝ} {U : Set ℝ} (c : ℝ)
     (hF : HasDerivSeq F U) : HasDerivSeq (fun k x => c * F k x) U :=
   fun k x hx => (hF k x hx).const_mul c
 
-private lemma hasDerivSeq_sub {F G : ℕ → ℝ → ℝ} {U : Set ℝ}
+lemma hasDerivSeq_sub {F G : ℕ → ℝ → ℝ} {U : Set ℝ}
     (hF : HasDerivSeq F U) (hG : HasDerivSeq G U) :
     HasDerivSeq (fun k x => F k x - G k x) U :=
   fun k x hx => (hF k x hx).sub (hG k x hx)
 
-private lemma hasDerivSeq_sum {ι : Type*} (s : Finset ι) {F : ι → ℕ → ℝ → ℝ} {U : Set ℝ}
+lemma hasDerivSeq_sum {ι : Type*} (s : Finset ι) {F : ι → ℕ → ℝ → ℝ} {U : Set ℝ}
     (hF : ∀ i ∈ s, HasDerivSeq (F i) U) :
     HasDerivSeq (fun k x => ∑ i ∈ s, F i k x) U :=
   fun k x hx => hasDerivAt_finset_sum (fun i hi => hF i hi k x hx)
 
-private lemma hasDerivSeq_shift {F : ℕ → ℝ → ℝ} {U : Set ℝ} (m : ℕ)
+lemma hasDerivSeq_shift {F : ℕ → ℝ → ℝ} {U : Set ℝ} (m : ℕ)
     (hF : HasDerivSeq F U) : HasDerivSeq (fun k x => F (k + m) x) U :=
   fun k x hx => by
     simpa [Nat.succ_add] using hF (k + m) x hx
 
-private lemma hasDerivSeq_leibniz {A B : ℕ → ℝ → ℝ} {U : Set ℝ}
+lemma hasDerivSeq_leibniz {A B : ℕ → ℝ → ℝ} {U : Set ℝ}
     (hA : HasDerivSeq A U) (hB : HasDerivSeq B U) :
     HasDerivSeq (fun k x => ∑ i ∈ Finset.range (k + 1),
       (k.choose i : ℝ) * A (k - i) x * B i x) U := by
@@ -448,10 +448,10 @@ private lemma hasDerivSeq_leibniz {A B : ℕ → ℝ → ℝ} {U : Set ℝ}
     simp only [Nat.cast_zero, zero_mul, add_zero]
   linarith
 
-private noncomputable def cosSeq (a : ℝ) (k : ℕ) (x : ℝ) : ℝ :=
+noncomputable def cosSeq (a : ℝ) (k : ℕ) (x : ℝ) : ℝ :=
   a ^ k * Real.cos (a * x + (k : ℝ) * (π / 2))
 
-private lemma hasDerivSeq_cos (a : ℝ) : HasDerivSeq (cosSeq a) Set.univ := by
+lemma hasDerivSeq_cos (a : ℝ) : HasDerivSeq (cosSeq a) Set.univ := by
   intro k x _
   unfold cosSeq
   have hlin : HasDerivAt (fun y : ℝ => a * y + (k : ℝ) * (π / 2)) a x := by
@@ -468,10 +468,10 @@ private lemma hasDerivSeq_cos (a : ℝ) : HasDerivSeq (cosSeq a) Set.univ := by
   rw [hshift, Real.cos_add_pi_div_two, pow_succ]
   ring
 
-private noncomputable def sinSeq (T : ℝ) (k : ℕ) (x : ℝ) : ℝ :=
+noncomputable def sinSeq (T : ℝ) (k : ℕ) (x : ℝ) : ℝ :=
   T ^ k * Real.sin (T * x + (k : ℝ) * (π / 2))
 
-private lemma hasDerivSeq_sin (T : ℝ) : HasDerivSeq (sinSeq T) Set.univ := by
+lemma hasDerivSeq_sin (T : ℝ) : HasDerivSeq (sinSeq T) Set.univ := by
   intro k x _
   unfold sinSeq
   have hlin : HasDerivAt (fun y : ℝ => T * y + (k : ℝ) * (π / 2)) T x := by
@@ -508,10 +508,10 @@ lemma hasDerivAt_polynomial_eval (P : Polynomial ℝ) (x : ℝ) :
       · ext y; simp [Polynomial.eval_monomial]
       · simp [Polynomial.eval_monomial]; ring
 
-private noncomputable def polySeq (P : Polynomial ℝ) (k : ℕ) (x : ℝ) : ℝ :=
+noncomputable def polySeq (P : Polynomial ℝ) (k : ℕ) (x : ℝ) : ℝ :=
   (Polynomial.derivative^[k] P).eval x
 
-private lemma hasDerivSeq_poly (P : Polynomial ℝ) : HasDerivSeq (polySeq P) Set.univ := by
+lemma hasDerivSeq_poly (P : Polynomial ℝ) : HasDerivSeq (polySeq P) Set.univ := by
   intro k x _
   unfold polySeq
   simpa [Function.iterate_succ_apply'] using hasDerivAt_polynomial_eval (Polynomial.derivative^[k] P) x
@@ -543,7 +543,7 @@ lemma exists_strictMono_zeros_of_hasDerivAt {f f' : ℝ → ℝ} {a b : ℝ} {m 
     exact ⟨(hz_mem i.castSucc).1.trans (hw_mem i).1.le,
            (hw_mem i).2.le.trans (hz_mem i.succ).2⟩
 
-private lemma hasDerivSeq_exists_strictMono_zeros {F : ℕ → ℝ → ℝ} {a b : ℝ}
+lemma hasDerivSeq_exists_strictMono_zeros {F : ℕ → ℝ → ℝ} {a b : ℝ}
     (hF : HasDerivSeq F (Icc a b)) :
     ∀ k : ℕ, ∀ {m n : ℕ}, m + k = n →
       ∀ z : Fin n → ℝ, StrictMono z →
@@ -563,7 +563,7 @@ private lemma hasDerivSeq_exists_strictMono_zeros {F : ℕ → ℝ → ℝ} {a b
     exact exists_strictMono_zeros_of_hasDerivAt hc
       (fun x hx => hF k x ⟨hx.1.le, hx.2.le⟩) hw_mono hw_mem hw_zero
 
-private lemma hasDerivSeq_abs_le_of_zeros {a b : ℝ} (hab : a ≤ b) :
+lemma hasDerivSeq_abs_le_of_zeros {a b : ℝ} (hab : a ≤ b) :
     ∀ ℓ : ℕ, ∀ F : ℕ → ℝ → ℝ, HasDerivSeq F (Icc a b) →
       (∃ z : Fin ℓ → ℝ, StrictMono z ∧ (∀ i, z i ∈ Icc a b) ∧ (∀ i, F 0 (z i) = 0)) →
       ∀ x ∈ Icc a b, ∃ y ∈ Icc a b, |F 0 x| ≤ (b - a) ^ ℓ * |F ℓ y| := by
@@ -728,7 +728,7 @@ lemma iterated_derivative_X_pow_eq :
     congr 1
     rw [Nat.factorial_succ, Nat.cast_mul]
 
-private lemma iterated_derivative_monic_prod {ℓ : ℕ} (r : Fin ℓ → ℝ) (x : ℝ) :
+lemma iterated_derivative_monic_prod {ℓ : ℕ} (r : Fin ℓ → ℝ) (x : ℝ) :
     polySeq (∏ i : Fin ℓ, (Polynomial.X - Polynomial.C (r i))) ℓ x = (ℓ.factorial : ℝ) := by
   set P : Polynomial ℝ := ∏ i : Fin ℓ, (Polynomial.X - Polynomial.C (r i))
   have hmonic : P.Monic :=
@@ -1158,10 +1158,10 @@ private lemma boundary_zeros_bound (m : ℕ) (ε : Fin (m + 1) → Bool) :
 
 /-! ### Section 5: Dirichlet Kernel Derivatives (`Fact 2.3`, `Fact 2.4`, `Lemma 2.5`) and Short-Interval Bound (`Lemma 2.1`) -/
 
-private noncomputable def dirichletSum (M : ℕ) (x : ℝ) : ℝ :=
+noncomputable def dirichletSum (M : ℕ) (x : ℝ) : ℝ :=
   ∑ k ∈ Finset.range (M + 1), Real.cos ((k : ℝ) * x)
 
-private lemma dirichlet_eq_half_add_div (M : ℕ) {x : ℝ} (hsin : Real.sin (x / 2) ≠ 0) :
+lemma dirichlet_eq_half_add_div (M : ℕ) {x : ℝ} (hsin : Real.sin (x / 2) ≠ 0) :
     dirichletSum M x = 1 / 2 + Real.sin (((M : ℝ) + 1 / 2) * x) / (2 * Real.sin (x / 2)) := by
   have htel : 2 * Real.sin (x / 2) * dirichletSum M x =
       Real.sin (((M : ℝ) + 1 / 2) * x) + Real.sin (x / 2) := by
@@ -1195,19 +1195,19 @@ private lemma dirichlet_eq_half_add_div (M : ℕ) {x : ℝ} (hsin : Real.sin (x 
   rw [htel, mul_add, mul_div_cancel₀ _ h2sin]
   ring
 
-private noncomputable def invSinPoly : ℕ → Polynomial ℝ
+noncomputable def invSinPoly : ℕ → Polynomial ℝ
   | 0 => 1
   | r + 1 =>
     Polynomial.C (-(1 / 2 : ℝ)) * (invSinPoly r).derivative * (1 - Polynomial.X ^ 2) -
     Polynomial.C (((r + 1 : ℕ) : ℝ) / 2) * Polynomial.X * invSinPoly r
 
-private noncomputable def coeffNorm (d : ℕ) (P : Polynomial ℝ) : ℝ :=
+noncomputable def coeffNorm (d : ℕ) (P : Polynomial ℝ) : ℝ :=
   ∑ i ∈ Finset.range (d + 1), |P.coeff i|
 
-private lemma coeffNorm_nonneg (d : ℕ) (P : Polynomial ℝ) : 0 ≤ coeffNorm d P :=
+lemma coeffNorm_nonneg (d : ℕ) (P : Polynomial ℝ) : 0 ≤ coeffNorm d P :=
   Finset.sum_nonneg fun _ _ => abs_nonneg _
 
-private lemma coeffNorm_add_le (d : ℕ) (P Q : Polynomial ℝ) :
+lemma coeffNorm_add_le (d : ℕ) (P Q : Polynomial ℝ) :
     coeffNorm d (P + Q) ≤ coeffNorm d P + coeffNorm d Q := by
   unfold coeffNorm
   rw [← Finset.sum_add_distrib]
@@ -1215,25 +1215,25 @@ private lemma coeffNorm_add_le (d : ℕ) (P Q : Polynomial ℝ) :
   rw [Polynomial.coeff_add]
   exact abs_add_le _ _
 
-private lemma coeffNorm_C_mul (d : ℕ) (a : ℝ) (P : Polynomial ℝ) :
+lemma coeffNorm_C_mul (d : ℕ) (a : ℝ) (P : Polynomial ℝ) :
     coeffNorm d (Polynomial.C a * P) = |a| * coeffNorm d P := by
   unfold coeffNorm
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [Polynomial.coeff_C_mul, abs_mul]
 
-private lemma coeffNorm_X_mul (d : ℕ) (P : Polynomial ℝ) :
+lemma coeffNorm_X_mul (d : ℕ) (P : Polynomial ℝ) :
     coeffNorm (d + 1) (Polynomial.X * P) = coeffNorm d P := by
   unfold coeffNorm
   rw [Finset.sum_range_succ']
   simp [Polynomial.coeff_X_mul]
 
-private lemma coeffNorm_X_sq_mul (d : ℕ) (P : Polynomial ℝ) :
+lemma coeffNorm_X_sq_mul (d : ℕ) (P : Polynomial ℝ) :
     coeffNorm (d + 2) (Polynomial.X ^ 2 * P) = coeffNorm d P := by
   have h : Polynomial.X ^ 2 * P = Polynomial.X * (Polynomial.X * P) := by ring
   rw [h, coeffNorm_X_mul, coeffNorm_X_mul]
 
-private lemma coeffNorm_mono_of_natDegree_le {d₁ d₂ : ℕ} {P : Polynomial ℝ}
+lemma coeffNorm_mono_of_natDegree_le {d₁ d₂ : ℕ} {P : Polynomial ℝ}
     (hdeg : P.natDegree ≤ d₁) (hd : d₁ ≤ d₂) :
     coeffNorm d₂ P = coeffNorm d₁ P := by
   unfold coeffNorm
@@ -1251,7 +1251,7 @@ lemma natDegree_derivative_le_pred {r : ℕ} {P : Polynomial ℝ} (hdeg : P.natD
   have hgt : P.natDegree < n + 1 := by omega
   rw [Polynomial.coeff_eq_zero_of_natDegree_lt hgt, zero_mul]
 
-private lemma coeffNorm_derivative_le {r : ℕ} {P : Polynomial ℝ} (hdeg : P.natDegree ≤ r) :
+lemma coeffNorm_derivative_le {r : ℕ} {P : Polynomial ℝ} (hdeg : P.natDegree ≤ r) :
     coeffNorm r P.derivative ≤ (r : ℝ) * coeffNorm r P := by
   unfold coeffNorm
   rw [Finset.mul_sum]
@@ -1281,7 +1281,7 @@ private lemma coeffNorm_derivative_le {r : ℕ} {P : Polynomial ℝ} (hdeg : P.n
     linarith [mul_nonneg (Nat.cast_nonneg r) (abs_nonneg (P.coeff 0))]
   exact h2.trans h3
 
-private lemma invSinPoly_natDegree_le : ∀ r : ℕ, (invSinPoly r).natDegree ≤ r := by
+lemma invSinPoly_natDegree_le : ∀ r : ℕ, (invSinPoly r).natDegree ≤ r := by
   intro r
   induction r with
   | zero => simp [invSinPoly]
@@ -1310,7 +1310,7 @@ private lemma invSinPoly_natDegree_le : ∀ r : ℕ, (invSinPoly r).natDegree �
       refine Polynomial.natDegree_mul_le.trans ?_
       rw [Polynomial.natDegree_X]; omega
 
-private lemma invSinPoly_coeffNorm_le :
+lemma invSinPoly_coeffNorm_le :
     ∀ r : ℕ, coeffNorm r (invSinPoly r) ≤ (2 : ℝ) ^ r * (r.factorial : ℝ) := by
   intro r
   induction r with
@@ -1375,7 +1375,7 @@ private lemma invSinPoly_coeffNorm_le :
       _ = (2 : ℝ) ^ (r + 1) * ((r + 1).factorial : ℝ) := by
           rw [pow_succ, Nat.factorial_succ, Nat.cast_mul]; ring
 
-private lemma abs_eval_le_coeffNorm {d : ℕ} {P : Polynomial ℝ} (hdeg : P.natDegree ≤ d)
+lemma abs_eval_le_coeffNorm {d : ℕ} {P : Polynomial ℝ} (hdeg : P.natDegree ≤ d)
     {c : ℝ} (hc : |c| ≤ 1) : |P.eval c| ≤ coeffNorm d P := by
   have heq : P.eval c = ∑ i ∈ Finset.range (d + 1), P.coeff i * c ^ i :=
     Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hdeg) c
@@ -1386,10 +1386,10 @@ private lemma abs_eval_le_coeffNorm {d : ℕ} {P : Polynomial ℝ} (hdeg : P.nat
   have hcpow : |c| ^ i ≤ 1 := pow_le_one₀ (abs_nonneg c) hc
   nlinarith [abs_nonneg (P.coeff i)]
 
-private noncomputable def invSinHalfSeq (r : ℕ) (x : ℝ) : ℝ :=
+noncomputable def invSinHalfSeq (r : ℕ) (x : ℝ) : ℝ :=
   (invSinPoly r).eval (Real.cos (x / 2)) / (Real.sin (x / 2)) ^ (r + 1)
 
-private lemma hasDerivSeq_invSinHalf : HasDerivSeq invSinHalfSeq (Ioo 0 (2 * π)) := by
+lemma hasDerivSeq_invSinHalf : HasDerivSeq invSinHalfSeq (Ioo 0 (2 * π)) := by
   intro r x hx
   unfold invSinHalfSeq
   have hsin_pos : 0 < Real.sin (x / 2) :=
@@ -1423,7 +1423,7 @@ private lemma hasDerivSeq_invSinHalf : HasDerivSeq invSinHalfSeq (Ioo 0 (2 * π)
   field_simp [hsin_ne]
   ring
 
-private lemma invSinHalfSeq_abs_le (r : ℕ) {x : ℝ} (hx0 : 0 < x) (hxpi : x ≤ π) :
+lemma invSinHalfSeq_abs_le (r : ℕ) {x : ℝ} (hx0 : 0 < x) (hxpi : x ≤ π) :
     |invSinHalfSeq r x| ≤ 4 * (8 : ℝ) ^ r * (r.factorial : ℝ) / x ^ (r + 1) := by
   unfold invSinHalfSeq
   have hsin_ge : x / 4 ≤ Real.sin (x / 2) := quarter_le_sin_half hx0.le hxpi
@@ -1445,13 +1445,13 @@ private lemma invSinHalfSeq_abs_le (r : ℕ) {x : ℝ} (hx0 : 0 < x) (hxpi : x �
       = 4 * ((2 : ℝ) ^ r * (4 : ℝ) ^ r) * (r.factorial : ℝ) / x ^ (r + 1) := by ring
     _ = 4 * (8 : ℝ) ^ r * (r.factorial : ℝ) / x ^ (r + 1) := by rw [hpow]
 
-private noncomputable def dirichletSeq (M : ℕ) (k : ℕ) (x : ℝ) : ℝ :=
+noncomputable def dirichletSeq (M : ℕ) (k : ℕ) (x : ℝ) : ℝ :=
   ∑ j ∈ Finset.range (M + 1), cosSeq (j : ℝ) k x
 
-private lemma hasDerivSeq_dirichlet (M : ℕ) : HasDerivSeq (dirichletSeq M) Set.univ :=
+lemma hasDerivSeq_dirichlet (M : ℕ) : HasDerivSeq (dirichletSeq M) Set.univ :=
   hasDerivSeq_sum (Finset.range (M + 1)) (fun j _ => hasDerivSeq_cos (j : ℝ))
 
-private lemma dirichletSeq_eq_leibniz (M : ℕ) {r : ℕ} (hr : 1 ≤ r) {x : ℝ}
+lemma dirichletSeq_eq_leibniz (M : ℕ) {r : ℕ} (hr : 1 ≤ r) {x : ℝ}
     (hx : x ∈ Ioo 0 (2 * π)) :
     dirichletSeq M r x = ∑ i ∈ Finset.range (r + 1),
       (r.choose i : ℝ) * ((1 / 2 : ℝ) * sinSeq ((M : ℝ) + 1 / 2) (r - i) x) * invSinHalfSeq i x := by
@@ -1537,7 +1537,7 @@ lemma choose_mul_factorial_le_pow (r i : ℕ) (hi : i ≤ r) :
       exact Nat.mul_le_mul (ih (Nat.le_of_succ_le hi)) (Nat.sub_le r i)
   exact_mod_cast hnat
 
-private lemma dirichletDeriv_approx (M : ℕ) {r : ℕ} (hr : 1 ≤ r) {x : ℝ}
+lemma dirichletDeriv_approx (M : ℕ) {r : ℕ} (hr : 1 ≤ r) {x : ℝ}
     (hx0 : 0 < x) (hxpi : x ≤ π) (hTx : 16 * (r : ℝ) ≤ ((M : ℝ) + 1 / 2) * x) :
     |dirichletSeq M r x -
       ((M : ℝ) + 1 / 2) ^ r * Real.sin (((M : ℝ) + 1 / 2) * x + (r : ℝ) * (π / 2)) /
@@ -2539,7 +2539,7 @@ lemma indicator_abs_le_triangle_kernel {L : ℝ} (hL : 0 < L) (y : ℝ) :
         div_nonneg (by linarith) (sq_nonneg _)
       linarith
 
-private def finSuccBoolEquiv (n : ℕ) : (Fin (n + 1) → Bool) ≃ Bool × (Fin n → Bool) where
+def finSuccBoolEquiv (n : ℕ) : (Fin (n + 1) → Bool) ≃ Bool × (Fin n → Bool) where
   toFun f := (f 0, fun i => f i.succ)
   invFun p := Fin.cons p.1 p.2
   left_inv f := by ext i; cases i using Fin.cases <;> simp

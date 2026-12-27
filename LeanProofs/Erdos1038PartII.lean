@@ -403,12 +403,12 @@ private lemma log_le_mul_two_pow {x b : ℝ} (k : ℕ) (hz : 1 ≤ x * (2 : ℝ)
   linarith
 
 /-- Antiderivative `f(u) = u - u log |u| = u - u log u` of `-log |u|`. -/
-private noncomputable def antideriv (u : ℝ) : ℝ := u - u * Real.log u
+noncomputable def antideriv (u : ℝ) : ℝ := u - u * Real.log u
 
-private lemma continuous_antideriv : Continuous antideriv :=
+lemma continuous_antideriv : Continuous antideriv :=
   continuous_id.sub Real.continuous_mul_log
 
-private lemma hasDerivAt_antideriv {u : ℝ} (hu : u ≠ 0) :
+lemma hasDerivAt_antideriv {u : ℝ} (hu : u ≠ 0) :
     HasDerivAt antideriv (-Real.log u) u := by
   unfold antideriv
   have h1 : HasDerivAt (fun x : ℝ => x) 1 u := hasDerivAt_id' u
@@ -417,7 +417,7 @@ private lemma hasDerivAt_antideriv {u : ℝ} (hu : u ≠ 0) :
   rw [show -Real.log u = 1 - (Real.log u + 1) by ring]
   exact h1.sub h2
 
-private lemma hasDerivAt_antideriv_sub (c : ℝ) {t : ℝ} (ht : t ≠ c) :
+lemma hasDerivAt_antideriv_sub (c : ℝ) {t : ℝ} (ht : t ≠ c) :
     HasDerivAt (fun x => antideriv (c - x)) (Real.log (c - t)) t := by
   have h1 : HasDerivAt (fun x : ℝ => c - x) (-1) t := (hasDerivAt_id' t).const_sub c
   have h2 : HasDerivAt antideriv (-Real.log (c - t)) (c - t) :=
@@ -425,14 +425,14 @@ private lemma hasDerivAt_antideriv_sub (c : ℝ) {t : ℝ} (ht : t ≠ c) :
   rw [show Real.log (c - t) = (-Real.log (c - t)) * (-1) by ring]
   exact h2.comp t h1
 
-private lemma antideriv_mono_Icc {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) (hv : v ≤ 1) :
+lemma antideriv_mono_Icc {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) (hv : v ≤ 1) :
     antideriv u ≤ antideriv v :=
   le_of_hasDerivAt_nonneg huv continuous_antideriv.continuousOn
     (fun _ hx => hasDerivAt_antideriv (lt_of_le_of_lt hu hx.1).ne')
     (fun _ hx => neg_nonneg.mpr (Real.log_nonpos (le_of_lt (lt_of_le_of_lt hu hx.1))
       (le_of_lt (lt_of_lt_of_le hx.2 hv))))
 
-private lemma antideriv_anti_Ici {u v : ℝ} (hu : 1 ≤ u) (huv : u ≤ v) :
+lemma antideriv_anti_Ici {u v : ℝ} (hu : 1 ≤ u) (huv : u ≤ v) :
     antideriv v ≤ antideriv u :=
   le_of_hasDerivAt_nonpos huv continuous_antideriv.continuousOn
     (fun x hx => hasDerivAt_antideriv (by linarith [hx.1]))
@@ -450,7 +450,7 @@ lemma intervalIntegrable_neg_log_abs_sub (a d s₀ : ℝ) :
   rw [heq]
   exact h1.neg
 
-private lemma integral_neg_log_of_same_sign {p q : ℝ} (hpq : p ≤ q)
+lemma integral_neg_log_of_same_sign {p q : ℝ} (hpq : p ≤ q)
     (h0 : 0 ≤ p ∨ q ≤ 0) :
     ∫ x in p..q, (-Real.log x) = antideriv q - antideriv p :=
   intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hpq
@@ -461,7 +461,7 @@ private lemma integral_neg_log_of_same_sign {p q : ℝ} (hpq : p ≤ q)
       · exact (lt_of_lt_of_le hx.2 hq).ne))
     (intervalIntegral.intervalIntegrable_log' (a := p) (b := q)).neg
 
-private lemma integral_neg_log_of_le {p q : ℝ} (hpq : p ≤ q) :
+lemma integral_neg_log_of_le {p q : ℝ} (hpq : p ≤ q) :
     ∫ x in p..q, (-Real.log x) = antideriv q - antideriv p := by
   rcases le_or_gt 0 p with hp | hp
   · exact integral_neg_log_of_same_sign hpq (Or.inl hp)
@@ -476,14 +476,14 @@ private lemma integral_neg_log_of_le {p q : ℝ} (hpq : p ≤ q) :
         integral_neg_log_of_same_sign hq.le (Or.inl le_rfl)]
       ring
 
-private lemma integral_neg_log (p q : ℝ) :
+lemma integral_neg_log (p q : ℝ) :
     ∫ x in p..q, (-Real.log x) = antideriv q - antideriv p := by
   rcases le_total p q with hpq | hqp
   · exact integral_neg_log_of_le hpq
   · rw [intervalIntegral.integral_symm, integral_neg_log_of_le hqp]
     ring
 
-private lemma integral_neg_log_abs_sub (a d s₀ : ℝ) :
+lemma integral_neg_log_abs_sub (a d s₀ : ℝ) :
     ∫ s in a..d, (-Real.log |s₀ - s|) = antideriv (d - s₀) - antideriv (a - s₀) := by
   have heq : (fun s => -Real.log |s₀ - s|) = (fun s => -Real.log (s - s₀)) := by
     ext s
