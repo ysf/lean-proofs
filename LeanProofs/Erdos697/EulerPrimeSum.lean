@@ -28,12 +28,14 @@ open scoped BigOperators
 
 namespace Erdos697.EulerPrimeSum
 
-private lemma rpow_neg_le_one_div {p : ℕ} {σ : ℝ} (hp : (1 : ℝ) ≤ p) (hσ : 1 < σ) :
+/-- For `p ≥ 1` and `σ > 1`, `(p : ℝ) ^ (-σ) ≤ 1 / p`. -/
+lemma rpow_neg_le_one_div {p : ℕ} {σ : ℝ} (hp : (1 : ℝ) ≤ p) (hσ : 1 < σ) :
     (p : ℝ) ^ (-σ) ≤ 1 / (p : ℝ) := by
   rw [one_div, ← Real.rpow_neg_one (p : ℝ)]
   exact Real.rpow_le_rpow_of_exponent_le hp (by linarith)
 
-private lemma one_le_log_of_three_le {k : ℕ} (hk : 3 ≤ k) : (1 : ℝ) ≤ Real.log k := by
+/-- For every natural `k ≥ 3`, `1 ≤ Real.log k`. -/
+lemma one_le_log_of_three_le {k : ℕ} (hk : 3 ≤ k) : (1 : ℝ) ≤ Real.log k := by
   have h3e : Real.exp 1 ≤ (k : ℝ) := by
     have : (3 : ℝ) ≤ k := by exact_mod_cast hk
     linarith [Real.exp_one_lt_d9]
@@ -88,6 +90,121 @@ lemma sum_primesBelow_inv_two_sq_le (N : ℕ) :
     _ = 1 - 1 / ((max N 2 : ℕ) : ℝ) := htel (max N 2) (le_max_right N 2)
     _ ≤ 1 := by linarith [show (0 : ℝ) ≤ 1 / ((max N 2 : ℕ) : ℝ) by positivity]
 
+/-- Partition a sum over `Nat.primesBelow N` into primes in `[1, a]`, `(a, x]`, and `(x, N - 1]`
+    when `a ≤ x` and `x + 1 ≤ N`. -/
+lemma sum_primesBelow_split {a x N : ℕ} (hax : a ≤ x) (hxN : x + 1 ≤ N) (g : ℕ → ℝ) :
+    ∑ p ∈ Nat.primesBelow N, g p =
+      (∑ p ∈ (Finset.Icc 1 a).filter Nat.Prime, g p) +
+      (∑ p ∈ (Finset.Ioc a x).filter Nat.Prime, g p) +
+      (∑ p ∈ (Finset.Ioc x (N - 1)).filter Nat.Prime, g p) := by
+  have hpb_eq : Nat.primesBelow N =
+      ((Finset.Icc 1 a).filter Nat.Prime) ∪
+      ((Finset.Ioc a x).filter Nat.Prime) ∪
+      ((Finset.Ioc x (N - 1)).filter Nat.Prime) := by
+    ext p
+    simp only [Nat.mem_primesBelow, Finset.mem_union, Finset.mem_filter,
+      Finset.mem_Icc, Finset.mem_Ioc]
+    constructor
+    · rintro ⟨hpN, hpr⟩
+      have := hpr.one_le
+      by_cases h1 : p ≤ a
+      · exact Or.inl (Or.inl ⟨⟨by omega, h1⟩, hpr⟩)
+      · by_cases h2 : p ≤ x
+        · exact Or.inl (Or.inr ⟨⟨by omega, h2⟩, hpr⟩)
+        · exact Or.inr ⟨⟨by omega, by omega⟩, hpr⟩
+    · rintro ((⟨⟨_, _⟩, hpr⟩ | ⟨⟨_, _⟩, hpr⟩) | ⟨⟨_, _⟩, hpr⟩) <;> exact ⟨by omega, hpr⟩
+  have hd12 : Disjoint ((Finset.Icc 1 a).filter Nat.Prime)
+      ((Finset.Ioc a x).filter Nat.Prime) := by
+    rw [Finset.disjoint_left]; intro p h1 h2
+    simp at h1 h2; omega
+  have hd123 : Disjoint (((Finset.Icc 1 a).filter Nat.Prime) ∪
+      ((Finset.Ioc a x).filter Nat.Prime))
+      ((Finset.Ioc x (N - 1)).filter Nat.Prime) := by
+    rw [Finset.disjoint_left]; intro p h1 h2
+    simp at h1 h2
+    rcases h1 with h1 | h1 <;> omega
+  rw [hpb_eq, Finset.sum_union hd123, Finset.sum_union hd12]
+
+/-- Lower bound on the norm of a finite Euler product for `χ` at real `σ > 1`:
+    `exp (∑_{p < N} (Re(χ p) * p^(-σ) - 1 / (2 p^2))) ≤ ‖∏_{p < N} (1 - χ p * p^(-σ))⁻¹‖`. -/
+lemma exp_sum_re_chi_le_norm_euler_prod {m : ℕ} (χ : DirichletCharacter ℂ m)
+    {σ : ℝ} (hσ : 1 < σ) (N : ℕ) :
+    Real.exp (∑ p ∈ Nat.primesBelow N,
+        ((χ (p : ZMod m)).re * (p : ℝ) ^ (-σ) - 1 / (2 * (p : ℝ) ^ 2))) ≤
+      ‖∏ p ∈ Nat.primesBelow N, (1 - χ p * (p : ℂ) ^ (-(σ : ℂ)))⁻¹‖ := by
+  rw [norm_prod, Real.exp_sum]
+  refine Mertens.prod_le_prod_real _ _ _ (fun _ _ => (Real.exp_pos _).le) fun p hp => ?_
+  have hpr := (Nat.mem_primesBelow.mp hp).2
+  have hp_pos : (0 : ℝ) < p := by exact_mod_cast hpr.pos
+  have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hpr.two_le
+  have hcpow : (p : ℂ) ^ (-(σ : ℂ)) = (((p : ℝ) ^ (-σ) : ℝ) : ℂ) := by
+    rw [← Complex.ofReal_natCast, ← Complex.ofReal_neg, Complex.ofReal_cpow hp_pos.le]
+  have hre : (χ (p : ZMod m) * (p : ℂ) ^ (-(σ : ℂ))).re = (χ (p : ZMod m)).re * (p : ℝ) ^ (-σ) := by
+    rw [hcpow]; simp [Complex.mul_re]
+  have hnorm : ‖χ (p : ZMod m) * (p : ℂ) ^ (-(σ : ℂ))‖ ≤ (p : ℝ) ^ (-σ) := by
+    rw [hcpow, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hp_pos.le _)]
+    exact mul_le_of_le_one_left (Real.rpow_nonneg hp_pos.le _) (DirichletCharacter.norm_le_one χ _)
+  have hle1 := hnorm.trans (rpow_neg_le_one_div (by linarith) hσ)
+  have hz_lt1 : ‖χ (p : ZMod m) * (p : ℂ) ^ (-(σ : ℂ))‖ < 1 := by
+    have : 1 / (p : ℝ) ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) hp2
+    linarith
+  have hsq_le : ‖χ (p : ZMod m) * (p : ℂ) ^ (-(σ : ℂ))‖ ^ 2 / 2 ≤ 1 / (2 * (p : ℝ) ^ 2) := by
+    have := pow_le_pow_left₀ (norm_nonneg _) hle1 2
+    have : (1 / (p : ℝ)) ^ 2 / 2 = 1 / (2 * (p : ℝ) ^ 2) := by ring
+    linarith
+  refine le_trans (Real.exp_le_exp.mpr ?_)
+    (exp_re_sub_norm_sq_div_two_le_norm_inv_one_sub hz_lt1)
+  rw [hre]; linarith
+
+/-- Difference between `Re(χ p) / p` and `Re(χ p) * p^(-σ)` for `σ = 1 + 1 / log x` over
+    primes `p ∈ (a, x]` is bounded above by `12` whenever `3 ≤ x`. -/
+lemma sum_re_chi_Ioc_sub_rpow_le {m : ℕ} (χ : DirichletCharacter ℂ m)
+    {a x : ℕ} (hx3 : 3 ≤ x) :
+    ∑ p ∈ (Finset.Ioc a x).filter Nat.Prime,
+        ((χ (p : ZMod m)).re / (p : ℝ) -
+          (χ (p : ZMod m)).re * (p : ℝ) ^ (-(1 + 1 / Real.log x))) ≤ 12 := by
+  have hlogx_pos : 0 < Real.log x := Real.log_pos (by exact_mod_cast (by omega : 1 < x))
+  have hσ : 1 < 1 + 1 / Real.log x := by linarith [div_pos one_pos hlogx_pos]
+  have abs_re_chi_le_one : ∀ p : ℕ, |(χ (p : ZMod m)).re| ≤ 1 := fun p =>
+    (Complex.abs_re_le_norm _).trans (DirichletCharacter.norm_le_one χ _)
+  calc _ ≤ ∑ p ∈ (Finset.Ioc a x).filter Nat.Prime, (Real.log p / (p : ℝ)) / Real.log x := by
+        refine Finset.sum_le_sum fun p hp => ?_
+        have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast (Finset.mem_filter.mp hp).2.one_le
+        have hp_pos : (0 : ℝ) < p := by linarith
+        have hnonneg := sub_nonneg.mpr (rpow_neg_le_one_div hp1 hσ)
+        have hre := (abs_le.mp (abs_re_chi_le_one p)).2
+        have hrp : (p : ℝ) ^ (-(1 + 1 / Real.log x)) =
+            (1 / (p : ℝ)) * Real.exp (-(Real.log p / Real.log x)) := by
+          rw [show -(1 + 1 / Real.log x) = (-1 : ℝ) + -(1 / Real.log x) by ring,
+            Real.rpow_add hp_pos, Real.rpow_neg_one, Real.rpow_def_of_pos hp_pos,
+            show Real.log (p : ℝ) * -(1 / Real.log (x : ℝ)) =
+              -(Real.log (p : ℝ) / Real.log (x : ℝ)) by ring, one_div]
+        have h1m : 1 - Real.exp (-(Real.log p / Real.log x)) ≤ Real.log p / Real.log x := by
+          linarith [Real.add_one_le_exp (-(Real.log p / Real.log x))]
+        calc (χ (p : ZMod m)).re / (p : ℝ) - (χ (p : ZMod m)).re * (p : ℝ) ^ (-(1 + 1 / Real.log x))
+            = (χ (p : ZMod m)).re * (1 / (p : ℝ) - (p : ℝ) ^ (-(1 + 1 / Real.log x))) := by ring
+          _ ≤ 1 / (p : ℝ) - (p : ℝ) ^ (-(1 + 1 / Real.log x)) := mul_le_of_le_one_left hnonneg hre
+          _ = (1 / (p : ℝ)) * (1 - Real.exp (-(Real.log p / Real.log x))) := by rw [hrp]; ring
+          _ ≤ (1 / (p : ℝ)) * (Real.log p / Real.log x) :=
+              mul_le_mul_of_nonneg_left h1m (by positivity)
+          _ = (Real.log p / (p : ℝ)) / Real.log x := by ring
+    _ = (∑ p ∈ (Finset.Ioc a x).filter Nat.Prime, Real.log p / (p : ℝ)) / Real.log x := by
+        rw [← Finset.sum_div]
+    _ ≤ (∑ p ∈ (Finset.Icc 1 x).filter Nat.Prime, Real.log p / (p : ℝ)) / Real.log x := by
+        refine div_le_div_of_nonneg_right
+          (Finset.sum_le_sum_of_subset_of_nonneg ?_ fun p hp _ => ?_) hlogx_pos.le
+        · intro p hp
+          simp at hp ⊢
+          exact ⟨⟨hp.2.one_le, hp.1.2⟩, hp.2⟩
+        · have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast (Finset.mem_Icc.mp (Finset.mem_filter.mp hp).1).1
+          exact div_nonneg (Real.log_nonneg hp1) (by positivity)
+    _ ≤ (Real.log x + 10) / Real.log x := by
+        have hm1 := (abs_le.mp (Mertens.abs_sum_primesLE_log_div_sub_log_le x (by omega))).2
+        exact div_le_div_of_nonneg_right (by linarith) hlogx_pos.le
+    _ ≤ 12 := by
+        rw [div_le_iff₀ hlogx_pos]
+        linarith [one_le_log_of_three_le hx3]
+
 /-- **Main Elementary Character Prime-Sum Bound**:
     For every modulus `m ≥ 3`, every non-principal `χ : DirichletCharacter ℂ m` (`χ ≠ 1`),
     and every `x ≥ m ^ 2`:
@@ -104,87 +221,17 @@ theorem sum_re_chi_div_prime_le {m : ℕ} [NeZero m] (hm : 3 ≤ m)
   have hs_re : 1 < (σ : ℂ).re := by simpa using hσ
   have abs_re_chi_le_one : ∀ p : ℕ, |(χ (p : ZMod m)).re| ≤ 1 := fun p =>
     (Complex.abs_re_le_norm _).trans (DirichletCharacter.norm_le_one χ _)
-  -- Step 1: Take norms in Mathlib's finite Euler product theorem at `s = (σ : ℂ)`.
   have heuler := (DirichletCharacter.LSeries_eulerProduct χ hs_re).norm
   have hLbound := DirichletBound.norm_LSeries_le_log_add hχ hσ
-  have hterm_eq : ∀ p : ℕ, p.Prime →
-      (χ (p : ZMod m) * (p : ℂ) ^ (-(σ : ℂ))).re = (χ (p : ZMod m)).re * (p : ℝ) ^ (-σ) ∧
-      ‖χ (p : ZMod m) * (p : ℂ) ^ (-(σ : ℂ))‖ ≤ (p : ℝ) ^ (-σ) := by
-    intro p hp
-    have hp_pos : (0 : ℝ) < p := by exact_mod_cast hp.pos
-    have hcpow : (p : ℂ) ^ (-(σ : ℂ)) = (((p : ℝ) ^ (-σ) : ℝ) : ℂ) := by
-      rw [← Complex.ofReal_natCast, ← Complex.ofReal_neg, Complex.ofReal_cpow hp_pos.le]
-    rw [hcpow]
-    refine ⟨by simp [Complex.mul_re], ?_⟩
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hp_pos.le _)]
-    exact mul_le_of_le_one_left (Real.rpow_nonneg hp_pos.le _) (DirichletCharacter.norm_le_one χ _)
-  -- Step 2: Uniform lower bound on `‖∏ p ∈ primesBelow N, (1 - χ p * p^{-σ})⁻¹‖` for all `N > x`.
   have hprod_ge : ∀ N : ℕ, x + 1 ≤ N →
       Real.exp ((∑ p ∈ (Finset.Ioc (m ^ 2) x).filter Nat.Prime, (χ (p : ZMod m)).re / (p : ℝ)) -
         (Real.log (Real.log m) + 84)) ≤
       ‖∏ p ∈ Nat.primesBelow N, (1 - χ p * (p : ℂ) ^ (-(σ : ℂ)))⁻¹‖ := by
     intro N hN
-    rw [norm_prod]
-    -- Each Euler factor satisfies `exp (Re(χ p) * p^{-σ} - 1 / (2 p^2)) ≤ ‖(1 - χ p * p^{-σ})⁻¹‖`.
-    have hstep_p : ∀ p ∈ Nat.primesBelow N,
-        Real.exp ((χ (p : ZMod m)).re * (p : ℝ) ^ (-σ) - 1 / (2 * (p : ℝ) ^ 2)) ≤
-          ‖(1 - χ p * (p : ℂ) ^ (-(σ : ℂ)))⁻¹‖ := by
-      intro p hp
-      have hpr := (Nat.mem_primesBelow.mp hp).2
-      have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hpr.two_le
-      have hte := hterm_eq p hpr
-      have hle1 := hte.2.trans (rpow_neg_le_one_div (by linarith) hσ)
-      have hz_lt1 : ‖χ (p : ZMod m) * (p : ℂ) ^ (-(σ : ℂ))‖ < 1 := by
-        have : 1 / (p : ℝ) ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) hp2
-        linarith
-      have hsq_le : ‖χ (p : ZMod m) * (p : ℂ) ^ (-(σ : ℂ))‖ ^ 2 / 2 ≤ 1 / (2 * (p : ℝ) ^ 2) := by
-        have := pow_le_pow_left₀ (norm_nonneg _) hle1 2
-        have : (1 / (p : ℝ)) ^ 2 / 2 = 1 / (2 * (p : ℝ) ^ 2) := by ring
-        linarith
-      refine le_trans (Real.exp_le_exp.mpr ?_)
-        (exp_re_sub_norm_sq_div_two_le_norm_inv_one_sub hz_lt1)
-      rw [hte.1]; linarith
-    have hprod_exp : Real.exp (∑ p ∈ Nat.primesBelow N,
-          ((χ (p : ZMod m)).re * (p : ℝ) ^ (-σ) - 1 / (2 * (p : ℝ) ^ 2))) ≤
-        ∏ p ∈ Nat.primesBelow N, ‖(1 - χ p * (p : ℂ) ^ (-(σ : ℂ)))⁻¹‖ := by
-      rw [Real.exp_sum]
-      exact Mertens.prod_le_prod_real _ _ _ (fun _ _ => (Real.exp_pos _).le) hstep_p
-    refine le_trans (Real.exp_le_exp.mpr ?_) hprod_exp
+    refine le_trans (Real.exp_le_exp.mpr ?_) (exp_sum_re_chi_le_norm_euler_prod χ hσ N)
     rw [Finset.sum_sub_distrib]
     have hsq_sum := sum_primesBelow_inv_two_sq_le N
-    -- Partition `primesBelow N` into `p ≤ m²`, `m² < p ≤ x`, and `x < p < N`.
-    have hpb_eq : Nat.primesBelow N =
-        ((Finset.Icc 1 (m ^ 2)).filter Nat.Prime) ∪
-        ((Finset.Ioc (m ^ 2) x).filter Nat.Prime) ∪
-        ((Finset.Ioc x (N - 1)).filter Nat.Prime) := by
-      ext p
-      simp only [Nat.mem_primesBelow, Finset.mem_union, Finset.mem_filter,
-        Finset.mem_Icc, Finset.mem_Ioc]
-      constructor
-      · rintro ⟨hpN, hpr⟩
-        have := hpr.one_le
-        by_cases h1 : p ≤ m ^ 2
-        · exact Or.inl (Or.inl ⟨⟨by omega, h1⟩, hpr⟩)
-        · by_cases h2 : p ≤ x
-          · exact Or.inl (Or.inr ⟨⟨by omega, h2⟩, hpr⟩)
-          · exact Or.inr ⟨⟨by omega, by omega⟩, hpr⟩
-      · rintro ((⟨⟨_, _⟩, hpr⟩ | ⟨⟨_, _⟩, hpr⟩) | ⟨⟨_, _⟩, hpr⟩) <;> exact ⟨by omega, hpr⟩
-    have hd12 : Disjoint ((Finset.Icc 1 (m ^ 2)).filter Nat.Prime)
-        ((Finset.Ioc (m ^ 2) x).filter Nat.Prime) := by
-      rw [Finset.disjoint_left]; intro p h1 h2
-      simp at h1 h2; omega
-    have hd123 : Disjoint (((Finset.Icc 1 (m ^ 2)).filter Nat.Prime) ∪
-        ((Finset.Ioc (m ^ 2) x).filter Nat.Prime))
-        ((Finset.Ioc x (N - 1)).filter Nat.Prime) := by
-      rw [Finset.disjoint_left]; intro p h1 h2
-      simp at h1 h2
-      rcases h1 with h1 | h1 <;> omega
-    have hsplit : ∑ p ∈ Nat.primesBelow N, (χ (p : ZMod m)).re * (p : ℝ) ^ (-σ) =
-        (∑ p ∈ (Finset.Icc 1 (m ^ 2)).filter Nat.Prime, (χ (p : ZMod m)).re * (p : ℝ) ^ (-σ)) +
-        (∑ p ∈ (Finset.Ioc (m ^ 2) x).filter Nat.Prime, (χ (p : ZMod m)).re * (p : ℝ) ^ (-σ)) +
-        (∑ p ∈ (Finset.Ioc x (N - 1)).filter Nat.Prime, (χ (p : ZMod m)).re * (p : ℝ) ^ (-σ)) := by
-      rw [hpb_eq, Finset.sum_union hd123, Finset.sum_union hd12]
-    -- Part 1 (`p ≤ m²`): `|∑ Re(χ p) p^{-σ}| ≤ ∑_{p ≤ m²} 1/p ≤ log(log m) + 21`.
+    have hsplit := sum_primesBelow_split hx hN (fun p => (χ (p : ZMod m)).re * (p : ℝ) ^ (-σ))
     have hpart1 : -(Real.log (Real.log m) + 21) ≤
         ∑ p ∈ (Finset.Icc 1 (m ^ 2)).filter Nat.Prime, (χ (p : ZMod m)).re * (p : ℝ) ^ (-σ) := by
       have hle : |∑ p ∈ (Finset.Icc 1 (m ^ 2)).filter Nat.Prime, (χ (p : ZMod m)).re * (p : ℝ) ^ (-σ)| ≤
@@ -201,7 +248,6 @@ theorem sum_re_chi_div_prime_le {m : ℕ} [NeZero m] (hm : 3 ≤ m)
           Real.log_mul (by norm_num) hlogm_pos.ne']
         linarith [Mertens.log2_lt_one]
       linarith [(abs_le.mp hle).1]
-    -- Part 3 (`x < p < N`): `|∑ Re(χ p) p^{-σ}| ≤ ∑_{p ∈ (x, N-1]} p^{-σ} ≤ 50`.
     have hpart3 : -(50 : ℝ) ≤
         ∑ p ∈ (Finset.Ioc x (N - 1)).filter Nat.Prime, (χ (p : ZMod m)).re * (p : ℝ) ^ (-σ) := by
       have hle : |∑ p ∈ (Finset.Ioc x (N - 1)).filter Nat.Prime, (χ (p : ZMod m)).re * (p : ℝ) ^ (-σ)| ≤
@@ -211,51 +257,14 @@ theorem sum_re_chi_div_prime_le {m : ℕ} [NeZero m] (hm : 3 ≤ m)
           rw [abs_mul, abs_of_nonneg hrp_nn]
           exact mul_le_of_le_one_left hrp_nn (abs_re_chi_le_one p)
       linarith [(abs_le.mp hle).1, Mertens.sum_primes_Ioc_rpow_le hx3 (N - 1)]
-    -- Part 2 (`m² < p ≤ x`): `1/p - p^{-σ} ≤ log p / (p * log x)`, summing to `≤ (log x + 10) / log x ≤ 12`.
     have hpart2 : (∑ p ∈ (Finset.Ioc (m ^ 2) x).filter Nat.Prime, (χ (p : ZMod m)).re / (p : ℝ)) - 12 ≤
         ∑ p ∈ (Finset.Ioc (m ^ 2) x).filter Nat.Prime, (χ (p : ZMod m)).re * (p : ℝ) ^ (-σ) := by
       have hdiff : ∑ p ∈ (Finset.Ioc (m ^ 2) x).filter Nat.Prime,
-            ((χ (p : ZMod m)).re / (p : ℝ) - (χ (p : ZMod m)).re * (p : ℝ) ^ (-σ)) ≤ 12 := by
-        calc _ ≤ ∑ p ∈ (Finset.Ioc (m ^ 2) x).filter Nat.Prime, (Real.log p / (p : ℝ)) / Real.log x := by
-              refine Finset.sum_le_sum fun p hp => ?_
-              have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast (Finset.mem_filter.mp hp).2.one_le
-              have hp_pos : (0 : ℝ) < p := by linarith
-              have hnonneg := sub_nonneg.mpr (rpow_neg_le_one_div hp1 hσ)
-              have hre := (abs_le.mp (abs_re_chi_le_one p)).2
-              have hrp : (p : ℝ) ^ (-σ) = (1 / (p : ℝ)) * Real.exp (-(Real.log p / Real.log x)) := by
-                rw [show -σ = (-1 : ℝ) + -(1 / Real.log x) by simp [σ]; ring,
-                  Real.rpow_add hp_pos, Real.rpow_neg_one, Real.rpow_def_of_pos hp_pos,
-                  show Real.log (p : ℝ) * -(1 / Real.log (x : ℝ)) =
-                    -(Real.log (p : ℝ) / Real.log (x : ℝ)) by ring, one_div]
-              have h1m : 1 - Real.exp (-(Real.log p / Real.log x)) ≤ Real.log p / Real.log x := by
-                linarith [Real.add_one_le_exp (-(Real.log p / Real.log x))]
-              calc (χ (p : ZMod m)).re / (p : ℝ) - (χ (p : ZMod m)).re * (p : ℝ) ^ (-σ)
-                  = (χ (p : ZMod m)).re * (1 / (p : ℝ) - (p : ℝ) ^ (-σ)) := by ring
-                _ ≤ 1 / (p : ℝ) - (p : ℝ) ^ (-σ) := mul_le_of_le_one_left hnonneg hre
-                _ = (1 / (p : ℝ)) * (1 - Real.exp (-(Real.log p / Real.log x))) := by rw [hrp]; ring
-                _ ≤ (1 / (p : ℝ)) * (Real.log p / Real.log x) :=
-                    mul_le_mul_of_nonneg_left h1m (by positivity)
-                _ = (Real.log p / (p : ℝ)) / Real.log x := by ring
-          _ = (∑ p ∈ (Finset.Ioc (m ^ 2) x).filter Nat.Prime, Real.log p / (p : ℝ)) / Real.log x := by
-              rw [← Finset.sum_div]
-          _ ≤ (∑ p ∈ (Finset.Icc 1 x).filter Nat.Prime, Real.log p / (p : ℝ)) / Real.log x := by
-              refine div_le_div_of_nonneg_right
-                (Finset.sum_le_sum_of_subset_of_nonneg ?_ fun p hp _ => ?_) hlogx_pos.le
-              · intro p hp
-                simp at hp ⊢
-                exact ⟨⟨hp.2.one_le, hp.1.2⟩, hp.2⟩
-              · have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast (Finset.mem_Icc.mp (Finset.mem_filter.mp hp).1).1
-                exact div_nonneg (Real.log_nonneg hp1) (by positivity)
-          _ ≤ (Real.log x + 10) / Real.log x := by
-              have hm1 := (abs_le.mp (Mertens.abs_sum_primesLE_log_div_sub_log_le x (by omega))).2
-              exact div_le_div_of_nonneg_right (by linarith) hlogx_pos.le
-          _ ≤ 12 := by
-              rw [div_le_iff₀ hlogx_pos]
-              linarith [one_le_log_of_three_le hx3]
+          ((χ (p : ZMod m)).re / (p : ℝ) - (χ (p : ZMod m)).re * (p : ℝ) ^ (-σ)) ≤ 12 :=
+        sum_re_chi_Ioc_sub_rpow_le χ hx3
       rw [Finset.sum_sub_distrib] at hdiff
       linarith
     linarith [hsplit, hpart1, hpart2, hpart3, hsq_sum]
-  -- Step 3: Pass to the limit `N → ∞` and apply `Real.log`.
   have hexp_bound : Real.exp ((∑ p ∈ (Finset.Ioc (m ^ 2) x).filter Nat.Prime, (χ (p : ZMod m)).re / (p : ℝ)) -
         (Real.log (Real.log m) + 84)) ≤ Real.log m + 4 :=
     (ge_of_tendsto heuler (Filter.eventually_atTop.mpr ⟨x + 1, hprod_ge⟩)).trans hLbound

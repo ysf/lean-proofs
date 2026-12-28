@@ -148,7 +148,7 @@ theorem sum_prod_dvd_eq {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) (f : ℕ �
     ring
 
 /-- Exact count of multiples of `d` in `Finset.range Q` when `0 < d` and `d ∣ Q`. -/
-private lemma sum_range_dvd_eq {Q d : ℕ} (hd : 0 < d) (hdvd : d ∣ Q) :
+lemma sum_range_dvd_eq {Q d : ℕ} (hd : 0 < d) (hdvd : d ∣ Q) :
     ∑ n ∈ Finset.range Q, (if d ∣ n then (1 : ℝ) else 0) = (Q : ℝ) / d := by
   have himg : (Finset.range Q).filter (fun n => d ∣ n) =
       (Finset.range (Q / d)).image (fun k => k * d) := by

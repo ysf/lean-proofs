@@ -101,25 +101,129 @@ lemma sum_inv_Icc_le_log_add_one (m : ℕ) (hm : 1 ≤ m) :
       linarith
     linarith
 
+/-- For any Dirichlet character `χ` modulo `m` and real `σ > 1`, the terms of `L(σ, χ)` are summable. -/
+lemma summable_LSeries_term_dirichlet {m : ℕ} (χ : DirichletCharacter ℂ m) {σ : ℝ} (hσ : 1 < σ) :
+    Summable (fun n : ℕ => LSeries.term (fun n => χ n) (σ : ℂ) n) := by
+  have hrpow := Real.summable_nat_rpow_inv.mpr hσ
+  refine Summable.of_norm_bounded hrpow fun n => ?_
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp only [LSeries.term_zero, norm_zero]
+    positivity
+  · simp only [LSeries.term, hn, ↓reduceIte, norm_div]
+    have hn_pos := Nat.pos_of_ne_zero hn
+    rw [Complex.norm_natCast_cpow_of_pos hn_pos, Complex.ofReal_re]
+    calc ‖χ (n : ZMod m)‖ / (n : ℝ) ^ σ ≤ 1 / (n : ℝ) ^ σ :=
+          div_le_div_of_nonneg_right (DirichletCharacter.norm_le_one χ _) (Real.rpow_nonneg (Nat.cast_nonneg n) _)
+      _ = ((n : ℝ) ^ σ)⁻¹ := one_div _
+
+/-- Complex discrete Abel summation over `Icc (m + 1) N` (`m < N`) with partial sums
+    `S k = ∑ j ∈ Icc 1 k, a j` and real weights `f : ℕ → ℝ`. -/
+lemma abel_summation_Icc_complex (a : ℕ → ℂ) (f : ℕ → ℝ) {m N : ℕ} (hN : m + 1 ≤ N) :
+    let S : ℕ → ℂ := fun k => ∑ j ∈ Finset.Icc 1 k, a j
+    ∑ n ∈ Finset.Icc (m + 1) N, a n * Complex.ofReal (f n) =
+      S N * Complex.ofReal (f N) - S m * Complex.ofReal (f (m + 1)) +
+      ∑ k ∈ Finset.Icc (m + 1) (N - 1),
+        S k * Complex.ofReal (f k - f (k + 1)) := by
+  intro S
+  induction N, hN using Nat.le_induction with
+  | base =>
+    have hSstep : S (m + 1) - S m = a (m + 1) := by
+      simp only [S, Finset.sum_Icc_succ_top (by omega : 1 ≤ m + 1)]; ring
+    simp only [Finset.Icc_self, Finset.sum_singleton]
+    have hemp : Finset.Icc (m + 1) (m + 1 - 1) = ∅ := by
+      ext x; simp only [Finset.mem_Icc, Finset.notMem_empty, iff_false]; omega
+    rw [hemp, Finset.sum_empty, add_zero, ← sub_mul, hSstep]
+  | succ j hj ih =>
+    rw [Finset.sum_Icc_succ_top (by omega), ih]
+    have hj1 : j + 1 - 1 = j := by omega
+    have hjsplit : Finset.Icc (m + 1) j = insert j (Finset.Icc (m + 1) (j - 1)) := by
+      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+    have hjnot : j ∉ Finset.Icc (m + 1) (j - 1) := by simp only [Finset.mem_Icc]; omega
+    rw [hj1, hjsplit, Finset.sum_insert hjnot]
+    have hSstep : S (j + 1) - S j = a (j + 1) := by
+      simp only [S, Finset.sum_Icc_succ_top (by omega : 1 ≤ j + 1)]; ring
+    simp only [Complex.ofReal_sub]
+    linear_combination -hSstep * Complex.ofReal (f (j + 1))
+
+/-- Tail bound via Abel summation: for non-principal `χ ≠ 1` modulo `m ≥ 1`, `σ > 1`, and `m ≤ N`,
+    `‖∑ n ∈ Icc (m + 1) N, χ n * (n : ℝ) ^ (-σ)‖ ≤ 3`. -/
+lemma norm_dirichlet_tail_le_three {m : ℕ} [NeZero m] {χ : DirichletCharacter ℂ m}
+    (hχ : χ ≠ 1) {σ : ℝ} (hσ : 1 < σ) {N : ℕ} (hN : m ≤ N) :
+    ‖∑ n ∈ Finset.Icc (m + 1) N, χ (n : ZMod m) * Complex.ofReal ((n : ℝ) ^ (-σ))‖ ≤ 3 := by
+  have hm1 := NeZero.pos m
+  let S : ℕ → ℂ := fun k => ∑ j ∈ Finset.Icc 1 k, χ (j : ZMod m)
+  have hS_norm := fun k => norm_partialSum_le hχ k
+  rcases eq_or_lt_of_le hN with rfl | hlt
+  · simp
+  · have hsbp : ∑ n ∈ Finset.Icc (m + 1) N, χ (n : ZMod m) * Complex.ofReal ((n : ℝ) ^ (-σ)) =
+        S N * Complex.ofReal ((N : ℝ) ^ (-σ)) - S m * Complex.ofReal (((m + 1 : ℕ) : ℝ) ^ (-σ)) +
+        ∑ k ∈ Finset.Icc (m + 1) (N - 1),
+          S k * Complex.ofReal ((k : ℝ) ^ (-σ) - ((k + 1 : ℕ) : ℝ) ^ (-σ)) :=
+      abel_summation_Icc_complex (fun n => χ (n : ZMod m)) (fun n => (n : ℝ) ^ (-σ)) (by omega)
+    rw [hsbp]
+    have hm_rpow : (m : ℝ) * ((m : ℝ) ^ (-σ)) ≤ 1 := by
+      have h1 : (m : ℝ) ^ (-σ) ≤ (m : ℝ) ^ (-1 : ℝ) :=
+        Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hm1) (by linarith)
+      rw [Real.rpow_neg_one] at h1
+      have hmp : (0 : ℝ) < m := by exact_mod_cast hm1
+      calc (m : ℝ) * (m : ℝ) ^ (-σ) ≤ (m : ℝ) * (m : ℝ)⁻¹ :=
+            mul_le_mul_of_nonneg_left h1 hmp.le
+        _ = 1 := mul_inv_cancel₀ hmp.ne'
+    have hmono : ∀ a b : ℕ, 1 ≤ a → a ≤ b → (b : ℝ) ^ (-σ) ≤ (a : ℝ) ^ (-σ) := by
+      intro a b ha hab
+      have ha_pos : (0 : ℝ) < a := by exact_mod_cast (show 0 < a by omega)
+      have hb_pos : (0 : ℝ) < b := by exact_mod_cast (show 0 < b by omega)
+      rw [Real.rpow_neg ha_pos.le, Real.rpow_neg hb_pos.le]
+      exact inv_anti₀ (Real.rpow_pos_of_pos ha_pos σ)
+        (Real.rpow_le_rpow ha_pos.le (by exact_mod_cast hab) (by linarith))
+    have hN_le := hmono m N hm1 hN
+    have hm1_le := hmono m (m + 1) hm1 (by omega)
+    have ht1 : ‖S N * Complex.ofReal ((N : ℝ) ^ (-σ))‖ ≤ 1 := by
+      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg N) _)]
+      calc ‖S N‖ * (N : ℝ) ^ (-σ) ≤ (m : ℝ) * (m : ℝ) ^ (-σ) :=
+            mul_le_mul (hS_norm N) hN_le (Real.rpow_nonneg (Nat.cast_nonneg N) _) (Nat.cast_nonneg m)
+        _ ≤ 1 := hm_rpow
+    have ht2 : ‖S m * Complex.ofReal (((m + 1 : ℕ) : ℝ) ^ (-σ))‖ ≤ 1 := by
+      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _)]
+      calc ‖S m‖ * ((m + 1 : ℕ) : ℝ) ^ (-σ) ≤ (m : ℝ) * (m : ℝ) ^ (-σ) :=
+            mul_le_mul (hS_norm m) hm1_le (Real.rpow_nonneg (Nat.cast_nonneg _) _) (Nat.cast_nonneg m)
+        _ ≤ 1 := hm_rpow
+    have ht3 : ‖∑ k ∈ Finset.Icc (m + 1) (N - 1),
+        S k * Complex.ofReal ((k : ℝ) ^ (-σ) - ((k + 1 : ℕ) : ℝ) ^ (-σ))‖ ≤ 1 := by
+      calc _ ≤ ∑ k ∈ Finset.Icc (m + 1) (N - 1),
+            ‖S k * Complex.ofReal ((k : ℝ) ^ (-σ) - ((k + 1 : ℕ) : ℝ) ^ (-σ))‖ := norm_sum_le _ _
+        _ ≤ ∑ k ∈ Finset.Icc (m + 1) (N - 1),
+            (m : ℝ) * ((k : ℝ) ^ (-σ) - ((k + 1 : ℕ) : ℝ) ^ (-σ)) := by
+            refine Finset.sum_le_sum fun k hk => ?_
+            have hk1 : 1 ≤ k := by have := (Finset.mem_Icc.mp hk).1; omega
+            have hdiff_nn := sub_nonneg.mpr (hmono k (k + 1) hk1 (by omega))
+            rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hdiff_nn]
+            exact mul_le_mul_of_nonneg_right (hS_norm k) hdiff_nn
+        _ = (m : ℝ) * ∑ k ∈ Finset.Icc (m + 1) (N - 1),
+            ((k : ℝ) ^ (-σ) - ((k + 1 : ℕ) : ℝ) ^ (-σ)) := by rw [← Finset.mul_sum]
+        _ ≤ (m : ℝ) * (((m + 1 : ℕ) : ℝ) ^ (-σ)) := by
+            refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg m)
+            rcases lt_or_ge (N - 1) (m + 1) with hlt' | hge'
+            · rw [Finset.Icc_eq_empty_of_lt hlt', Finset.sum_empty]
+              exact Real.rpow_nonneg (Nat.cast_nonneg _) _
+            · rw [Mertens.sum_Icc_telescope_sub (fun k : ℕ => (k : ℝ) ^ (-σ)) hge']
+              have : 0 ≤ ((N - 1 + 1 : ℕ) : ℝ) ^ (-σ) := Real.rpow_nonneg (Nat.cast_nonneg _) _
+              linarith
+        _ ≤ (m : ℝ) * (m : ℝ) ^ (-σ) := mul_le_mul_of_nonneg_left hm1_le (Nat.cast_nonneg m)
+        _ ≤ 1 := hm_rpow
+    have htri1 := norm_add_le (S N * Complex.ofReal ((N : ℝ) ^ (-σ)) - S m * Complex.ofReal (((m + 1 : ℕ) : ℝ) ^ (-σ)))
+      (∑ k ∈ Finset.Icc (m + 1) (N - 1),
+        S k * Complex.ofReal ((k : ℝ) ^ (-σ) - ((k + 1 : ℕ) : ℝ) ^ (-σ)))
+    have htri2 := norm_sub_le (S N * Complex.ofReal ((N : ℝ) ^ (-σ))) (S m * Complex.ofReal (((m + 1 : ℕ) : ℝ) ^ (-σ)))
+    linarith
+
 /-- Elementary upper bound `‖LSeries ↗χ (σ : ℂ)‖ ≤ Real.log m + 4` for every non-principal
     Dirichlet character `χ ≠ 1` modulo `m ≥ 1` and every real `σ > 1`. -/
 theorem norm_LSeries_le_log_add {m : ℕ} [NeZero m] {χ : DirichletCharacter ℂ m}
     (hχ : χ ≠ 1) {σ : ℝ} (hσ : 1 < σ) :
     ‖LSeries (fun n => χ n) (σ : ℂ)‖ ≤ Real.log m + 4 := by
   have hm1 := NeZero.pos m
-  have hs_re : 1 < (σ : ℂ).re := by simpa using hσ
-  have hsum : Summable (fun n : ℕ => LSeries.term (fun n => χ n) (σ : ℂ) n) := by
-    have hrpow := Real.summable_nat_rpow_inv.mpr hσ
-    refine Summable.of_norm_bounded hrpow fun n => ?_
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp only [LSeries.term_zero, norm_zero]
-      positivity
-    · simp only [LSeries.term, hn, ↓reduceIte, norm_div]
-      have hn_pos := Nat.pos_of_ne_zero hn
-      rw [Complex.norm_natCast_cpow_of_pos hn_pos, Complex.ofReal_re]
-      calc ‖χ (n : ZMod m)‖ / (n : ℝ) ^ σ ≤ 1 / (n : ℝ) ^ σ :=
-            div_le_div_of_nonneg_right (DirichletCharacter.norm_le_one χ _) (Real.rpow_nonneg (Nat.cast_nonneg n) _)
-        _ = ((n : ℝ) ^ σ)⁻¹ := one_div _
+  have hsum := summable_LSeries_term_dirichlet χ hσ
   have htend : Filter.Tendsto (fun N => ∑ n ∈ Finset.range (N + 1), LSeries.term (fun n => χ n) (σ : ℂ) n)
       Filter.atTop (nhds (LSeries (fun n => χ n) (σ : ℂ))) := by
     have := hsum.hasSum.tendsto_sum_nat
@@ -127,7 +231,6 @@ theorem norm_LSeries_le_log_add {m : ℕ} [NeZero m] {χ : DirichletCharacter �
   have hbound : ∀ N : ℕ, m ≤ N →
       ‖∑ n ∈ Finset.range (N + 1), LSeries.term (fun n => χ n) (σ : ℂ) n‖ ≤ Real.log m + 4 := by
     intro N hN
-    -- Split `range (N + 1)` into `0`, `Icc 1 m`, and `Icc (m + 1) N`.
     have hsplit : ∑ n ∈ Finset.range (N + 1), LSeries.term (fun n => χ n) (σ : ℂ) n =
         (∑ n ∈ Finset.Icc 1 m, χ (n : ZMod m) * Complex.ofReal ((n : ℝ) ^ (-σ))) +
         (∑ n ∈ Finset.Icc (m + 1) N, χ (n : ZMod m) * Complex.ofReal ((n : ℝ) ^ (-σ))) := by
@@ -162,106 +265,7 @@ theorem norm_LSeries_le_log_add {m : ℕ} [NeZero m] {χ : DirichletCharacter �
               exact Real.rpow_le_rpow_of_exponent_le hn1 (by linarith)
             nlinarith [Real.rpow_nonneg (by linarith : (0 : ℝ) ≤ n) (-σ)]
         _ ≤ Real.log m + 1 := sum_inv_Icc_le_log_add_one m hm1
-    -- Tail `Icc (m + 1) N` via Abel summation with `S(k) = ∑_{j=1}^k χ(j)`, `‖S(k)‖ ≤ m`!
-    let S : ℕ → ℂ := fun k => ∑ j ∈ Finset.Icc 1 k, χ (j : ZMod m)
-    have hS_norm := fun k => norm_partialSum_le hχ k
-    have h2 : ‖∑ n ∈ Finset.Icc (m + 1) N, χ (n : ZMod m) * Complex.ofReal ((n : ℝ) ^ (-σ))‖ ≤ 3 := by
-      rcases eq_or_lt_of_le hN with rfl | hlt
-      · simp
-      · have hsbp : ∑ n ∈ Finset.Icc (m + 1) N, χ (n : ZMod m) * Complex.ofReal ((n : ℝ) ^ (-σ)) =
-            S N * Complex.ofReal ((N : ℝ) ^ (-σ)) - S m * Complex.ofReal (((m + 1 : ℕ) : ℝ) ^ (-σ)) +
-            ∑ k ∈ Finset.Icc (m + 1) (N - 1),
-              S k * Complex.ofReal ((k : ℝ) ^ (-σ) - ((k + 1 : ℕ) : ℝ) ^ (-σ)) := by
-          have hind : ∀ t : ℕ, m + 1 ≤ t →
-              ∑ n ∈ Finset.Icc (m + 1) t, χ (n : ZMod m) * Complex.ofReal ((n : ℝ) ^ (-σ)) =
-                S t * Complex.ofReal ((t : ℝ) ^ (-σ)) - S m * Complex.ofReal (((m + 1 : ℕ) : ℝ) ^ (-σ)) +
-                ∑ k ∈ Finset.Icc (m + 1) (t - 1),
-                  S k * Complex.ofReal ((k : ℝ) ^ (-σ) - ((k + 1 : ℕ) : ℝ) ^ (-σ)) := by
-            intro t ht
-            induction t, ht using Nat.le_induction with
-            | base =>
-              have hSstep : S (m + 1) - S m = χ ((m + 1 : ℕ) : ZMod m) := by
-                simp only [S, Finset.sum_Icc_succ_top (by omega : 1 ≤ m + 1)]; ring
-              simp only [Finset.Icc_self, Finset.sum_singleton]
-              have hemp : Finset.Icc (m + 1) (m + 1 - 1) = ∅ := by
-                ext x; simp only [Finset.mem_Icc, Finset.notMem_empty, iff_false]; omega
-              rw [hemp, Finset.sum_empty, add_zero, ← sub_mul, hSstep]
-            | succ j hj ih =>
-              rw [Finset.sum_Icc_succ_top (by omega), ih]
-              have hj1 : j + 1 - 1 = j := by omega
-              have hjsplit : Finset.Icc (m + 1) j = insert j (Finset.Icc (m + 1) (j - 1)) := by
-                ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-              have hjnot : j ∉ Finset.Icc (m + 1) (j - 1) := by simp only [Finset.mem_Icc]; omega
-              rw [hj1, hjsplit, Finset.sum_insert hjnot]
-              have hSstep : S (j + 1) - S j = χ ((j + 1 : ℕ) : ZMod m) := by
-                simp only [S, Finset.sum_Icc_succ_top (by omega : 1 ≤ j + 1)]; ring
-              simp only [Complex.ofReal_sub]
-              linear_combination -hSstep * Complex.ofReal (((j + 1 : ℕ) : ℝ) ^ (-σ))
-          exact hind N (by omega)
-        rw [hsbp]
-        have hm_rpow : (m : ℝ) * ((m : ℝ) ^ (-σ)) ≤ 1 := by
-          have h1 : (m : ℝ) ^ (-σ) ≤ (m : ℝ) ^ (-1 : ℝ) :=
-            Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hm1) (by linarith)
-          rw [Real.rpow_neg_one] at h1
-          have hmp : (0 : ℝ) < m := by exact_mod_cast hm1
-          calc (m : ℝ) * (m : ℝ) ^ (-σ) ≤ (m : ℝ) * (m : ℝ)⁻¹ :=
-                mul_le_mul_of_nonneg_left h1 hmp.le
-            _ = 1 := mul_inv_cancel₀ hmp.ne'
-        have hmono : ∀ a b : ℕ, 1 ≤ a → a ≤ b → (b : ℝ) ^ (-σ) ≤ (a : ℝ) ^ (-σ) := by
-          intro a b ha hab
-          have ha_pos : (0 : ℝ) < a := by exact_mod_cast (show 0 < a by omega)
-          have hb_pos : (0 : ℝ) < b := by exact_mod_cast (show 0 < b by omega)
-          rw [Real.rpow_neg ha_pos.le, Real.rpow_neg hb_pos.le]
-          exact inv_anti₀ (Real.rpow_pos_of_pos ha_pos σ)
-            (Real.rpow_le_rpow ha_pos.le (by exact_mod_cast hab) (by linarith))
-        have hN_le := hmono m N hm1 hN
-        have hm1_le := hmono m (m + 1) hm1 (by omega)
-        have ht1 : ‖S N * Complex.ofReal ((N : ℝ) ^ (-σ))‖ ≤ 1 := by
-          rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg N) _)]
-          calc ‖S N‖ * (N : ℝ) ^ (-σ) ≤ (m : ℝ) * (m : ℝ) ^ (-σ) :=
-                mul_le_mul (hS_norm N) hN_le (Real.rpow_nonneg (Nat.cast_nonneg N) _) (Nat.cast_nonneg m)
-            _ ≤ 1 := hm_rpow
-        have ht2 : ‖S m * Complex.ofReal (((m + 1 : ℕ) : ℝ) ^ (-σ))‖ ≤ 1 := by
-          rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _)]
-          calc ‖S m‖ * ((m + 1 : ℕ) : ℝ) ^ (-σ) ≤ (m : ℝ) * (m : ℝ) ^ (-σ) :=
-                mul_le_mul (hS_norm m) hm1_le (Real.rpow_nonneg (Nat.cast_nonneg _) _) (Nat.cast_nonneg m)
-            _ ≤ 1 := hm_rpow
-        have ht3 : ‖∑ k ∈ Finset.Icc (m + 1) (N - 1),
-            S k * Complex.ofReal ((k : ℝ) ^ (-σ) - ((k + 1 : ℕ) : ℝ) ^ (-σ))‖ ≤ 1 := by
-          calc _ ≤ ∑ k ∈ Finset.Icc (m + 1) (N - 1),
-                ‖S k * Complex.ofReal ((k : ℝ) ^ (-σ) - ((k + 1 : ℕ) : ℝ) ^ (-σ))‖ := norm_sum_le _ _
-            _ ≤ ∑ k ∈ Finset.Icc (m + 1) (N - 1),
-                (m : ℝ) * ((k : ℝ) ^ (-σ) - ((k + 1 : ℕ) : ℝ) ^ (-σ)) := by
-                refine Finset.sum_le_sum fun k hk => ?_
-                have hk1 : 1 ≤ k := by have := (Finset.mem_Icc.mp hk).1; omega
-                have hdiff_nn := sub_nonneg.mpr (hmono k (k + 1) hk1 (by omega))
-                rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hdiff_nn]
-                exact mul_le_mul_of_nonneg_right (hS_norm k) hdiff_nn
-            _ = (m : ℝ) * ∑ k ∈ Finset.Icc (m + 1) (N - 1),
-                ((k : ℝ) ^ (-σ) - ((k + 1 : ℕ) : ℝ) ^ (-σ)) := by rw [← Finset.mul_sum]
-            _ ≤ (m : ℝ) * (((m + 1 : ℕ) : ℝ) ^ (-σ)) := by
-                refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg m)
-                rcases lt_or_ge (N - 1) (m + 1) with hlt' | hge'
-                · rw [Finset.Icc_eq_empty_of_lt hlt', Finset.sum_empty]
-                  exact Real.rpow_nonneg (Nat.cast_nonneg _) _
-                · have htel : ∀ t : ℕ, m + 1 ≤ t →
-                      ∑ k ∈ Finset.Icc (m + 1) t, ((k : ℝ) ^ (-σ) - ((k + 1 : ℕ) : ℝ) ^ (-σ)) =
-                        ((m + 1 : ℕ) : ℝ) ^ (-σ) - ((t + 1 : ℕ) : ℝ) ^ (-σ) := by
-                    intro t ht
-                    induction t, ht using Nat.le_induction with
-                    | base => simp
-                    | succ j hj ih =>
-                      rw [Finset.sum_Icc_succ_top (by omega), ih]; ring
-                  rw [htel (N - 1) hge']
-                  have : 0 ≤ ((N - 1 + 1 : ℕ) : ℝ) ^ (-σ) := Real.rpow_nonneg (Nat.cast_nonneg _) _
-                  linarith
-            _ ≤ (m : ℝ) * (m : ℝ) ^ (-σ) := mul_le_mul_of_nonneg_left hm1_le (Nat.cast_nonneg m)
-            _ ≤ 1 := hm_rpow
-        have htri1 := norm_add_le (S N * Complex.ofReal ((N : ℝ) ^ (-σ)) - S m * Complex.ofReal (((m + 1 : ℕ) : ℝ) ^ (-σ)))
-          (∑ k ∈ Finset.Icc (m + 1) (N - 1),
-            S k * Complex.ofReal ((k : ℝ) ^ (-σ) - ((k + 1 : ℕ) : ℝ) ^ (-σ)))
-        have htri2 := norm_sub_le (S N * Complex.ofReal ((N : ℝ) ^ (-σ))) (S m * Complex.ofReal (((m + 1 : ℕ) : ℝ) ^ (-σ)))
-        linarith
+    have h2 := norm_dirichlet_tail_le_three hχ hσ hN
     have htri := norm_add_le
       (∑ n ∈ Finset.Icc 1 m, χ (n : ZMod m) * Complex.ofReal ((n : ℝ) ^ (-σ)))
       (∑ n ∈ Finset.Icc (m + 1) N, χ (n : ZMod m) * Complex.ofReal ((n : ℝ) ^ (-σ)))
